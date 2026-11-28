@@ -1,3 +1,10 @@
+## 28-nov-2026 · Medición · A/B en el simulador: Sonnet contra Haiku de vendedor (exp/barrido-modelos)
+
+- **Qué:** criterio de no inferioridad fijado antes de correr
+  (`docs/reportes-historicos/2026-11-28-ab-haiku-PREREGISTRO.md`); el resultado se agrega aquí al terminar.
+- **Por qué:** Manuel quiere decidir si vale la pena un A/B en producción con Haiku de vendedor (28-nov).
+- **Horas:** en curso.
+
 ## 27-nov-2026 · Medición · Barrido de modelos del vendedor (Sonnet low/medium, Haiku medium, Opus low)
 
 - **Qué:** el lote difícil del 24-nov (casos 1–40) repetido en el simulador con cuatro vendedores, Guardián Haiku en
