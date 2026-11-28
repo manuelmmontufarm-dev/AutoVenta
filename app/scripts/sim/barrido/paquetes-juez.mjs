@@ -12,10 +12,12 @@ const argv = process.argv.slice(2);
 const opt = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv.splice(i, 2)[1] : null; };
 const filtro = opt("casos");
 const semillaArg = opt("semilla");
+// `--datos datos/normales-30.json` para otro lote de casos (por defecto, los difíciles).
+const datosArg = opt("datos") ?? "datos/dificiles-50.json";
 const [dirSalida, ...lotes] = argv;
 const enFiltro = (n) => !filtro || filtro.split(",").some((t) => { const [a, b = a] = t.split("-").map(Number); return n >= a && n <= b; });
 const med = resolve(import.meta.dirname, "../mediciones");
-const casos = JSON.parse(readFileSync(resolve(import.meta.dirname, "../datos/dificiles-50.json"), "utf8"));
+const casos = JSON.parse(readFileSync(resolve(import.meta.dirname, "..", datosArg), "utf8"));
 const datos = Object.fromEntries(lotes.map((l) => [l, JSON.parse(readFileSync(resolve(med, `canary-${l}.json`), "utf8")).casos]));
 const textoDe = (t) => (t?.bot ?? []).map((b) => b.texto ?? "").filter(Boolean).join("\n");
 

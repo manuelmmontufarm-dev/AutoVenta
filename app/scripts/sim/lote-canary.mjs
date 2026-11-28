@@ -149,7 +149,8 @@ async function costoDeLaConversacion() {
   const [conv] = await sql`select id from conversations order by id desc limit 1`;
   if (!conv) return { usd: 0, porModelo: {} };
   const filas = await sql`select model, call_type, route, count(*)::int as runs, sum(input_tokens)::int as inp,
-      sum(cached_input_tokens)::int as cached, sum(cache_write_tokens)::int as escritos, sum(output_tokens)::int as outp,
+      sum(cached_input_tokens)::int as cached, sum(cache_write_tokens)::int as escritos,
+      coalesce(sum(cache_write_1h_tokens), 0)::int as escritos1h, sum(output_tokens)::int as outp,
       sum(reasoning_tokens)::int as razonamiento, round(avg(latency_ms))::int as latencia_ms
     from ai_runs where conversation_id=${conv.id} group by model, call_type, route`;
   let usd = 0; const porModelo = {};
@@ -157,7 +158,10 @@ async function costoDeLaConversacion() {
     const t = tarifa(f.model);
     const cached = Math.min(f.cached ?? 0, f.inp ?? 0);
     const escritos = Math.min(f.escritos ?? 0, (f.inp ?? 0) - cached);
-    const u = ((f.inp - cached - escritos) * t.input + cached * t.cachedInput + escritos * (t.cacheWrite ?? t.input) + f.outp * t.output) / 1e6;
+    // Lo escrito por UNA HORA (caché del vendedor, 27-nov) cuesta 2× la entrada, no 1,25×: igual que billing.ts.
+    const escritos1h = Math.min(f.escritos1h ?? 0, escritos);
+    const u = ((f.inp - cached - escritos) * t.input + cached * t.cachedInput + (escritos - escritos1h) * (t.cacheWrite ?? t.input)
+      + escritos1h * (t.cacheWrite ? t.input * 2 : t.input) + f.outp * t.output) / 1e6;
     usd += u;
     const k = `${f.model}·${f.call_type}`;
     const p = porModelo[k] ?? { runs: 0, usd: 0, entrada: 0, en_cache: 0, escritos: 0, salida: 0, razonamiento: 0, ms: 0 };

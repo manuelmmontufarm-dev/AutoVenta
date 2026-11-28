@@ -1,9 +1,15 @@
 ## 28-nov-2026 · Medición · A/B en el simulador: Sonnet contra Haiku de vendedor (exp/barrido-modelos)
 
-- **Qué:** criterio de no inferioridad fijado antes de correr
-  (`docs/reportes-historicos/2026-11-28-ab-haiku-PREREGISTRO.md`); el resultado se agrega aquí al terminar.
+- **Qué:** 50 difíciles × 3 y 17 normales × 2 por brazo, juez a ciegas, criterio fijado antes de correr
+  (`docs/reportes-historicos/2026-11-28-ab-haiku-PREREGISTRO.md`). **Por la regla, Haiku no pasa**, solo por el
+  criterio 3: 39 contra 37 graves vistos en 184 conversaciones (ruido). Nota −0,17 [−0,46; +0,12] y cotización 59
+  contra 59 sí pasan. En difíciles Haiku es peor (−0,35 [−0,64; −0,07]); en normales +0,35 (17 casos).
+  $/conv total 4,1¢ contra 6,1¢. Haiku cae 2,5× más al rescate gpt-5.5. Informe: `2026-11-28-ab-haiku.md`.
 - **Por qué:** Manuel quiere decidir si vale la pena un A/B en producción con Haiku de vendedor (28-nov).
-- **Horas:** en curso.
+- **De paso:** `lote-canary.mjs` cobra la escritura de caché de 1 h a 2× (antes 1,25×). Sin `railway link`, el
+  simulador pisaba el clasificador con el modelo de hace 48 h; el lanzador del barrido usa `--sin-alinear`.
+- **Gasto:** Anthropic $9,05 seguros, hasta $11,01 con las filas mixtas (tope $15).
+- **Horas:** 3.
 
 ## 27-nov-2026 · Medición · Barrido de modelos del vendedor (Sonnet low/medium, Haiku medium, Opus low)
 
