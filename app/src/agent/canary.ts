@@ -22,7 +22,7 @@
  * queda con el sufijo «+canary» en `ai_runs.route` para comparar A contra B.
  */
 import OpenAI from "openai";
-import { config } from "../config.js";
+import { config, type EsfuerzoClaude } from "../config.js";
 import { clienteClaude, esModeloClaude } from "./claudeCliente.js";
 
 export type PiezaCanary = "vendedor" | "guardian";
@@ -42,6 +42,7 @@ type ConModelos = { models: { retrieve(id: string): Promise<unknown> } };
 
 export async function validarCanaryAlArrancar(cliente?: Pick<OpenAI, "models">, claude?: ConModelos): Promise<boolean> {
   await avisarSiUnModeloFijoEsClaudeYNoResponde(claude);
+  await validarABAlArrancar(cliente, claude);
   if (!config.openai.canaryModel) return false;
   try {
     const modelos = new Set([config.openai.canaryModel, config.openai.canaryModelVendedor, config.openai.canaryModelGuardian].filter(Boolean) as string[]);
@@ -81,6 +82,44 @@ async function avisarSiUnModeloFijoEsClaudeYNoResponde(claude?: ConModelos): Pro
   }
 }
 
+/**
+ * A/B DEL VENDEDOR (28-nov-2026). Manuel: «impares el nuevo, empezando solo con
+ * Depot». En el simulador (184 conversaciones por brazo) Haiku 5.5 de vendedor
+ * quedó −0,17 [−0,46; +0,12] en nota contra Sonnet 5.5, cotizó igual y costó
+ * 34 % menos; se mide en producción por paridad del teléfono. Solo cambia el
+ * modelo (y su esfuerzo) del VENDEDOR; el grupo de abajo y todo lo demás sigue.
+ */
+let abApagado = false;
+
+async function validarABAlArrancar(cliente?: Pick<OpenAI, "models">, claude?: ConModelos): Promise<void> {
+  const m = config.openai.abVendedorModel;
+  if (!m || config.openai.abVendedorDigits.size === 0) return;
+  try {
+    if (esModeloClaude(m)) await (claude ?? clienteClaude()).models.retrieve(m);
+    else await (cliente ?? new OpenAI({ apiKey: config.openai.apiKey })).models.retrieve(m);
+    abApagado = false;
+    console.log(`🅰️🅱️ A/B del vendedor: ${m} para dígitos ${[...config.openai.abVendedorDigits].join(",")}`);
+  } catch (error) {
+    abApagado = true;
+    console.error(`🅰️🅱️ A/B del vendedor APAGADO: AI_AB_VENDEDOR_MODEL=${m} no existe o no hay acceso (${error instanceof Error ? error.message : String(error)}).`);
+  }
+}
+
+/** ¿Este teléfono cae en el brazo nuevo del A/B del vendedor? */
+export function enGrupoAB(phone: string | null | undefined): boolean {
+  if (!config.openai.abVendedorModel || abApagado || config.openai.abVendedorDigits.size === 0) return false;
+  const digitos = (phone ?? "").replace(/\D/g, "");
+  if (!digitos) return false;
+  return config.openai.abVendedorDigits.has(digitos.at(-1)!);
+}
+
+/** El esfuerzo de Claude para el vendedor que atiende con `modelo`. */
+export function esfuerzoDelVendedor(modelo: string): EsfuerzoClaude {
+  return modelo === config.openai.abVendedorModel && config.anthropic.effortVendedorAB
+    ? config.anthropic.effortVendedorAB
+    : config.anthropic.effortVendedor;
+}
+
 /** ¿Este teléfono cae en el grupo del modelo barato? */
 export function enGrupoCanary(phone: string | null | undefined): boolean {
   if (!config.openai.canaryModel || apagado) return false;
@@ -91,6 +130,7 @@ export function enGrupoCanary(phone: string | null | undefined): boolean {
 
 /** El modelo que atiende `pieza` para este teléfono: el barato o el de siempre. */
 export function modeloCanary(pieza: PiezaCanary, phone: string | null | undefined, normal: string): string {
+  if (pieza === "vendedor" && enGrupoAB(phone)) return config.openai.abVendedorModel!;
   if (!enGrupoCanary(phone)) return normal;
   if (!config.openai.canaryScope.has(pieza)) return normal;
   const propio = pieza === "vendedor" ? config.openai.canaryModelVendedor : config.openai.canaryModelGuardian;

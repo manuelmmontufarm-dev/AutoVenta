@@ -209,6 +209,14 @@ export const config = {
     canaryScope: new Set(
       envOr("AI_CANARY_SCOPE", "vendedor,guardian").split(/[,\s]+/).map((s) => s.trim()).filter((s) => s === "vendedor" || s === "guardian"),
     ) as Set<"vendedor" | "guardian">,
+    /**
+     * A/B DEL VENDEDOR (28-nov-2026, ver agent/canary.ts): los teléfonos que
+     * terminan en `abVendedorDigits` atienden el VENDEDOR con `abVendedorModel`;
+     * el resto sigue igual. Solo el vendedor: Guardián, rutina, rescate, visión
+     * y clasificador no cambian. Sin AI_AB_VENDEDOR_MODEL no cambia nada.
+     */
+    abVendedorModel: process.env.AI_AB_VENDEDOR_MODEL?.trim() || null,
+    abVendedorDigits: new Set((process.env.AI_AB_VENDEDOR_DIGITS ?? "").split(/[,\s]+/).map((d) => d.trim()).filter((d) => /^\d$/.test(d))),
     classifierModel: envOr("OPENAI_CLASSIFIER_MODEL", "gpt-4o-mini"),
     researchModel: envOr("OPENAI_RESEARCH_MODEL", envOr("OPENAI_MODEL", "gpt-4o-mini")),
     /** Lee fotos del cliente (medida en el costado, etiqueta de la puerta). */
@@ -271,6 +279,8 @@ export const config = {
     apiKey: (process.env.ANTHROPIC_API_KEY ?? "").trim() || null,
     effortVendedor: esfuerzoClaude("AI_CLAUDE_EFFORT_VENDEDOR"),
     effortGuardian: esfuerzoClaude("AI_CLAUDE_EFFORT_GUARDIAN"),
+    /** Esfuerzo del vendedor del A/B (`AI_AB_VENDEDOR_MODEL`); sin él, el de siempre. */
+    effortVendedorAB: process.env.AI_AB_VENDEDOR_EFFORT ? esfuerzoClaude("AI_AB_VENDEDOR_EFFORT") : null,
     /**
      * Si una llamada a Claude falla (Anthropic caído, límite de la cuenta,
      * créditos agotados, clave vencida, rechazo), la MISMA petición se repite

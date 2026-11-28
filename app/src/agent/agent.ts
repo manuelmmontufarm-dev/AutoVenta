@@ -90,7 +90,7 @@ import { hechosDeRestricciones, restriccionesDeLlanta } from "../domain/restricc
 import { business } from "../config.js";
 import { PREGUNTA_DE_LOCAL } from "../domain/storeSelection.js";
 import { avisarSiHayEntrantesDespues, soloLoDelTurno } from "../pipeline/corteDelTurno.js";
-import { modeloCanary, rutaCanary } from "./canary.js";
+import { esfuerzoDelVendedor, modeloCanary, rutaCanary } from "./canary.js";
 
 const openai = nuevoClienteOpenAI();
 
@@ -869,7 +869,7 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
           verbosity: "low" as const,
           prompt_cache_retention: "24h" as const,
         } : {}),
-      }, { esfuerzo: config.anthropic.effortVendedor, cache: "vendedor" });
+      }, { esfuerzo: esfuerzoDelVendedor(modeloUsado), cache: "vendedor" });
     } catch (error) {
       falloEnLoop = true;
       ultimoError = error;
@@ -1096,7 +1096,7 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
         verbosity: "low" as const,
         prompt_cache_retention: "24h" as const,
       } : {}),
-    }, { esfuerzo: config.anthropic.effortVendedor, cache: "vendedor" });
+    }, { esfuerzo: esfuerzoDelVendedor(modeloUsado), cache: "vendedor" });
     modeloUsado = modeloQueAtendio(rescate, modeloUsado);
     const respaldoDelRescate = marcaDelRespaldo(rescate);
     if (respaldoDelRescate && !usedTools.includes(respaldoDelRescate)) usedTools.push(respaldoDelRescate);

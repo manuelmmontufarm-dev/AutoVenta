@@ -1,3 +1,18 @@
+## 28-nov-2026 · Bot · A/B del vendedor en Depot: impares con Haiku 5.5, pares con Sonnet 5.5 (feat/ab-vendedor-haiku)
+
+- **Qué:** segundo grupo por dígito del teléfono, solo para el VENDEDOR: `AI_AB_VENDEDOR_MODEL`,
+  `AI_AB_VENDEDOR_DIGITS`, `AI_AB_VENDEDOR_EFFORT` (`agent/canary.ts`: `enGrupoAB`, `esfuerzoDelVendedor`).
+  Guardián, rutina, rescate, visión y clasificador no cambian. Si el modelo no existe al arrancar, el A/B se
+  apaga solo. Sin las variables no cambia nada (Competimotor no las tiene).
+- **Por qué:** Manuel, 28-nov: «sí, con números pares e impares, los impares siendo el nuevo; empezando solo
+  con Depot». En el simulador (184 conversaciones por brazo, `docs/reportes-historicos/2026-11-28-ab-haiku.md`
+  en `exp/barrido-modelos`) Haiku quedó −0,17 [−0,46; +0,12] en nota, cotizó igual y costó 34 % menos.
+- **Probado:** `test/abVendedor.test.ts` (paridad, esfuerzo propio, se apaga si el modelo no existe); canary,
+  fidelidad y perfilAjeno verdes; simulador con Claude real: teléfono impar → vendedor `claude-haiku-5-5`,
+  Guardián y clasificador Haiku, 0 errores.
+- **Volver atrás:** borrar `AI_AB_VENDEDOR_MODEL` en el servicio `AutoVenta`.
+- **Horas:** 0,5.
+
 ## 27-nov-2026 · Bot · Competimotor: «está caro, solo dos necesito» tras la cotización recotiza por 2 (chat 1974)
 
 - **Qué:** con una cotización a la vista, la respuesta al «está caro» tomaba la cantidad de la cotización (4) y no

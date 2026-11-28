@@ -77,6 +77,11 @@ grupo llevan `+canary` en `ai_runs.route`. Todo lo que llame al Guardián tiene 
 `phone` de la conversación, o ese camino se queda fuera del canary sin avisar (pasó con los
 seguimientos).
 
+**A/B del vendedor (desde el 28-nov-2026, solo Depot):** con `AI_AB_VENDEDOR_MODEL=claude-haiku-5-5`,
+`AI_AB_VENDEDOR_DIGITS=1,3,5,7,9` y `AI_AB_VENDEDOR_EFFORT=medium`, los teléfonos impares atienden el
+vendedor con Haiku 5.5 y los pares con Sonnet 5.5 (`OPENAI_CANARY_MODEL_VENDEDOR`). Solo el vendedor; el
+Guardián es Haiku para todos. Se mide por paridad del teléfono y `ai_runs.model`.
+
 ## Claude como proveedor alterno (rama `feat/proveedor-fable`, 22-nov-2026)
 
 Todo modelo de chat pasa por `app/src/agent/chat.ts` (`completarChat`). Si el nombre empieza
