@@ -173,3 +173,48 @@ describe("avisos en la app", () => {
     expect(pushes.map((p) => p.endpoint)).toEqual(["https://fcm.example.test/carlos-android"]);
   });
 });
+
+describe("solo por la app (avisos_solo_app, 28-nov-2026)", () => {
+  // Carlos Romero tiene la app activada (prueba anterior); Beto no.
+  const CARLOS = "593998545638";
+  const porWhatsApp = () => vi.mocked(wa.sendAdvisorText).mock.calls.map((c) => String(c[1]));
+  const ponerSolo = (telefonos: string[]) => sql`
+    insert into settings (key, value) values ('avisos_solo_app', ${sql.json({ telefonos })})
+    on conflict (key) do update set value = excluded.value
+  `;
+
+  it("lo urgente a quien pidió solo app le llega SOLO por la app; al otro, por WhatsApp", async () => {
+    await ponerSolo([`+${CARLOS}`]);
+    try {
+      await avisar(await conversacion(), "human_requested", "t:solo-urgente");
+      const todas = (await filas("t:solo-urgente")).filter((f) => [CARLOS, SIN_APP].includes(f.recipient_phone));
+      expect(Object.fromEntries(todas.map((f) => [f.recipient_phone, f.channel]))).toEqual({ [CARLOS]: "app", [SIN_APP]: "whatsapp" });
+      expect(porWhatsApp()).not.toContain(CARLOS);
+      expect(porWhatsApp()).toContain(SIN_APP);
+    } finally {
+      await ponerSolo([]);
+    }
+  });
+
+  it("si está en la lista pero NO tiene la app, sigue recibiendo por WhatsApp", async () => {
+    await ponerSolo([SIN_APP]);
+    try {
+      expect((await app.soloPorLaApp()).size).toBe(0);
+      await avisar(await conversacion(), "human_requested", "t:solo-sin-app");
+      expect(porWhatsApp()).toEqual(expect.arrayContaining([CON_APP, SIN_APP]));
+    } finally {
+      await ponerSolo([]);
+    }
+  });
+
+  it("si la app no recibe el aviso, sale por WhatsApp aunque haya pedido solo app", async () => {
+    await ponerSolo([CARLOS]);
+    pushFalla = true;
+    try {
+      await avisar(await conversacion(), "human_requested", "t:solo-push-caido");
+      expect(porWhatsApp()).toEqual(expect.arrayContaining([CARLOS, SIN_APP]));
+    } finally {
+      await ponerSolo([]);
+    }
+  });
+});

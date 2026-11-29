@@ -41,7 +41,7 @@ import { negocio } from "../negocio/index.js";
 import { sendAdvisorTemplate, sendAdvisorText } from "../wa/client.js";
 import { primerNombre } from "./avisoDeLaManana.js";
 import { avisoEnUnaLinea, getConfigAvisoPorPlantilla } from "./avisoPorPlantilla.js";
-import { enviarPushAUsuarios } from "./avisosEnLaApp.js";
+import { enviarPushAUsuarios, esSoloApp, soloPorLaApp } from "./avisosEnLaApp.js";
 import { isBotActive } from "./botPower.js";
 import { usuarioHubPorId } from "./hubUsers.js";
 import { asesorDelUsuario, estadoDeVentana } from "./ventanaDelAsesor.js";
@@ -60,8 +60,8 @@ export type ClaseDeAviso = "caida" | "recordatorio" | "vuelta" | "saldo_bajo" | 
 export interface ResultadoDelAviso {
   /** A cuántos teléfonos salió por la app. */
   push: number;
-  /** Qué pasó con el WhatsApp: «texto», «plantilla», «sin_numero» o «fallo». */
-  whatsapp: "texto" | "plantilla" | "sin_numero" | "fallo";
+  /** Qué pasó con el WhatsApp: «texto», «plantilla», «sin_numero», «fallo» o «solo_app» (pidió todo por la app). */
+  whatsapp: "texto" | "plantilla" | "sin_numero" | "fallo" | "solo_app";
 }
 
 /** El WhatsApp al número de soporte: texto con la ventana abierta, plantilla si no. */
@@ -70,10 +70,13 @@ async function mandarWhatsApp(texto: TextoDeAviso, link: string): Promise<{
 }> {
   let ultimoError: string | null = null;
   let hubo = false;
+  const solo = await soloPorLaApp();
   for (const id of USUARIOS_DE_SOPORTE) {
     const asesor = await asesorDelUsuario({ id, nombre: usuarioHubPorId(id)?.nombre ?? id }).catch(() => null);
     if (!asesor) continue;
     hubo = true;
+    // Pidió todo por la app (`avisos_solo_app`): el push de al lado ya salió.
+    if (esSoloApp(solo, asesor.telefono)) return { estado: "solo_app", detalle: null };
     const ventana = estadoDeVentana(asesor.ventana_hasta);
     try {
       if (ventana === "abierta" || ventana === "por_vencer") {

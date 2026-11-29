@@ -1,3 +1,16 @@
+## 28-nov-2026 · Avisos · Opción «solo por la app» por persona; Manuel solo por la app en Depot y Competimotor (feat/avisos-solo-app)
+
+- **Qué:** `settings.avisos_solo_app = {"telefonos": [...]}` (por base). Quien esté ahí y tenga la app activada
+  recibe TODOS los avisos por push y ninguno por WhatsApp: avisos de clientes (también urgentes y reintentos),
+  avisos globales, reporte del día y avisos a soporte; el aviso de la mañana se le salta. Si el push no sale,
+  sale por WhatsApp como siempre. Sin la fila no cambia nada.
+- **Por qué:** Manuel, 28-nov: «solo a mí me lleguen todas las notificaciones por el app, no por WhatsApp, en
+  Depot y en Competi». Meta pasó `aviso_asesor_v1` a Marketing y frena la mayoría con el 131049.
+- **Probado:** 3 pruebas nuevas en `test/avisosEnLaApp.integration.test.ts`; suite: fallan los mismos 4 archivos
+  que en `main`. Las pre-facturas mensuales (PDF a `BILLING_OWNER_PHONE`) siguen por WhatsApp a propósito.
+- **Volver atrás:** `delete from settings where key='avisos_solo_app'` en la base del cliente.
+- **Horas:** 0,4.
+
 ## 28-nov-2026 · Bot · A/B del vendedor en Depot: impares con Haiku 5.5, pares con Sonnet 5.5 (feat/ab-vendedor-haiku)
 
 - **Qué:** segundo grupo por dígito del teléfono, solo para el VENDEDOR: `AI_AB_VENDEDOR_MODEL`,

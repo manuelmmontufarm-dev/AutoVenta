@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { asesoresConApp, enviarPushAAsesores, vaPorLaApp } from "./avisosEnLaApp.js";
+import { asesoresConApp, enviarPushAAsesores, esSoloApp, soloPorLaApp, vaPorLaApp } from "./avisosEnLaApp.js";
 import { tel9 } from "./fuentes/contifico.js";
 import { config } from "../config.js";
 import { sql } from "../db/client.js";
@@ -556,9 +556,20 @@ export async function avisarAsesoresGlobal(texto: string, general: AvisoGeneral 
     }
     let enviados = 0;
     let ultimoError: string | undefined;
+    const solo = await soloPorLaApp();
     // Cada asesor se cobra aparte, como en notifyAdvisor: que a uno le falle no
     // puede dejar sin aviso a los demás.
     for (const destino of destinatarios) {
+      if (esSoloApp(solo, destino.telefono)) {
+        const [titulo, ...resto] = texto.split("\n");
+        const salio = await enviarPushAAsesores([destino.telefono], {
+          titulo: titulo.replace(/\*/g, "").trim() || "AutoVenta",
+          cuerpo: resto.join(" · ").replace(/\*/g, "").slice(0, 180),
+          ruta: "#/",
+          etiqueta: `global-${general}-${Date.now()}`,
+        });
+        if (salio > 0) { enviados += 1; continue; }
+      }
       try {
         await sendAdvisorText(texto, destino.telefono);
         enviados += 1;
@@ -682,6 +693,9 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
   // los urgentes le salen por los dos lados. Solo con los avisos recién
   // creados: un reintento de WhatsApp no vuelve a sonar en la app.
   let salioPorApp = false;
+  // Quien pidió todo por la app (`avisos_solo_app`) no recibe NINGÚN aviso por
+  // WhatsApp, ni los urgentes ni los reintentos.
+  const solo = await soloPorLaApp();
   if (creadas.length) {
     const conApp = await asesoresConApp();
     const conLaApp = creadas.filter((d) => { const t = tel9(d.recipient_phone); return Boolean(t && conApp.has(t)); });
@@ -694,8 +708,10 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
       });
       // Solo se le quita el WhatsApp si la app de verdad lo recibió: un push
       // que no salió no puede dejar al asesor sin enterarse.
-      if (enviados > 0 && vaPorLaApp(input.eventType)) {
-        const ids = conLaApp.map((d) => d.id);
+      const ids = enviados > 0
+        ? conLaApp.filter((d) => vaPorLaApp(input.eventType) || esSoloApp(solo, d.recipient_phone)).map((d) => d.id)
+        : [];
+      if (ids.length) {
         await sql`
           update advisor_notifications set channel='app', status='sent', sent_at=now(), updated_at=now()
           where id = any(${ids})
@@ -715,6 +731,7 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
       where dedupe_key=${input.dedupeKey} and status='failed' and attempt_count < 3
       returning id, recipient_phone, recipient_name
     `;
+    pendientes = pendientes.filter((d) => !esSoloApp(solo, d.recipient_phone));
   }
   if (!pendientes.length) return { sent: false, skipped: true };
 
