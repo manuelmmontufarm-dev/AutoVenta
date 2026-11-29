@@ -1,3 +1,12 @@
+## 28-nov-2026 · Avisos · Al que recibe solo por la app no se le pide reabrir WhatsApp (fix/solo-app-sin-ventana)
+
+- **Qué:** con `avisos_solo_app`, el panel ya no le muestra «No te están llegando los avisos» / «Tus avisos se
+  apagan pronto» (`miVentana` lo reporta «abierta» y agrega `soloApp`), y `revisarVentanasDeAsesores` no avisa a
+  nadie de que esa persona «dejó de recibir avisos».
+- **Por qué:** Manuel, 28-nov: «que a mí no me pele con el "no te están llegando los avisos"».
+- **Probado:** prueba nueva en `test/avisosEnLaApp.integration.test.ts`; suite: mismos fallos que `main`.
+- **Horas:** 0,2.
+
 ## 28-nov-2026 · Avisos · Opción «solo por la app» por persona; Manuel solo por la app en Depot y Competimotor (feat/avisos-solo-app)
 
 - **Qué:** `settings.avisos_solo_app = {"telefonos": [...]}` (por base). Quien esté ahí y tenga la app activada

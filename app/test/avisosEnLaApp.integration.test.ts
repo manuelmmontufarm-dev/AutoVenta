@@ -217,4 +217,18 @@ describe("solo por la app (avisos_solo_app, 28-nov-2026)", () => {
       await ponerSolo([]);
     }
   });
+
+  it("al que recibe solo por la app el panel no le dice «No te están llegando los avisos»", async () => {
+    const { miVentana } = await import("../src/services/ventanaDelAsesor.js");
+    const usuario = { id: "carlos.romero", nombre: "Carlos Romero" };
+    expect((await miVentana(usuario)).estado).toBe("nunca");
+    await ponerSolo([CARLOS]);
+    try {
+      const v = await miVentana(usuario);
+      expect(v.estado).toBe("abierta");
+      expect(v.soloApp).toBe(true);
+    } finally {
+      await ponerSolo([]);
+    }
+  });
 });
