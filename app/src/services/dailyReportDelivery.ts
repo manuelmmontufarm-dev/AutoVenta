@@ -29,6 +29,7 @@
 import { sql } from "../db/client.js";
 import { sendAdvisorPdf, sendAdvisorText } from "../wa/client.js";
 import { asesoresActivos } from "./advisorNotifications.js";
+import { enviarPushAAsesores, esSoloApp, soloPorLaApp } from "./avisosEnLaApp.js";
 import { buildDailyReport, HORA_DE_CORTE, type ReporteDiario } from "./dailyReport.js";
 import { nombreArchivoReporte, renderDailyReportPdf } from "../render/dailyReportPdf.js";
 import { renderReporteSimplePdf } from "../render/reporteSimplePdf.js";
@@ -254,7 +255,19 @@ export async function enviarReporteDiario(input: { ahora?: Date; forzar?: boolea
   // PDF se cae solo, el asesor tiene lo que necesita.
   const aceptados: { asesor: string; wamid: string }[] = [];
   let entregados = 0;
+  // Quien pidió todo por la app (`avisos_solo_app`) recibe un push que abre el
+  // panel; el reporte completo está ahí.
+  const solo = await soloPorLaApp();
   for (const asesor of destinatarios) {
+    if (esSoloApp(solo, asesor.telefono)) {
+      const salio = await enviarPushAAsesores([asesor.telefono], {
+        titulo: "Reporte del día",
+        cuerpo: texto.replace(/\*/g, "").split("\n").filter(Boolean).slice(0, 4).join(" · ").slice(0, 180),
+        ruta: "#/",
+        etiqueta: `reporte-${nombreArchivoReporte(reporte)}`,
+      });
+      if (salio > 0) { entregados += 1; continue; }
+    }
     try {
       const wamid = await sendAdvisorText(texto, asesor.telefono);
       entregados += 1;

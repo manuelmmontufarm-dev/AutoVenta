@@ -151,6 +151,41 @@ export async function asesoresConApp(): Promise<Set<string>> {
   }
 }
 
+/**
+ * SOLO POR LA APP (28-nov-2026). Manuel pidió que a él, y solo a él, TODOS los
+ * avisos le lleguen por la app y ninguno por WhatsApp, en Depot y en
+ * Competimotor: Meta pasó la plantilla de avisos a «Marketing» y le frena la
+ * mayoría con el 131049.
+ *
+ * La lista vive en `settings.avisos_solo_app` = `{ "telefonos": ["5939…"] }`,
+ * por base (cada cliente la suya). Solo cuenta quien además tiene la app
+ * activada de verdad: si borra la app o la suscripción falla 5 veces, vuelve a
+ * recibir por WhatsApp sin que nadie toque nada. Nadie se queda sin aviso.
+ *
+ * Devuelve los últimos 9 dígitos (`tel9`) de esos teléfonos.
+ */
+export async function soloPorLaApp(): Promise<Set<string>> {
+  try {
+    const [fila] = await sql<{ value: { telefonos?: unknown } | null }[]>`
+      select value from settings where key = 'avisos_solo_app'
+    `;
+    const lista = Array.isArray(fila?.value?.telefonos) ? fila.value.telefonos : [];
+    const pedidos = new Set(lista.map((t) => tel9(String(t))).filter((t): t is string => Boolean(t)));
+    if (!pedidos.size) return pedidos;
+    const conApp = await asesoresConApp();
+    return new Set([...pedidos].filter((t) => conApp.has(t)));
+  } catch (error) {
+    console.error("⚠️ No se pudo leer avisos_solo_app:", error instanceof Error ? error.message : error);
+    return new Set();
+  }
+}
+
+/** ¿Este teléfono está en `soloPorLaApp`? */
+export function esSoloApp(solo: Set<string>, telefono: string | null | undefined): boolean {
+  const t = telefono ? tel9(telefono) : null;
+  return Boolean(t && solo.has(t));
+}
+
 // ── Envío ────────────────────────────────────────────────────────────────────
 
 export interface AvisoPush {

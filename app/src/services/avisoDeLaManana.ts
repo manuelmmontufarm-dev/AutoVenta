@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sql } from "../db/client.js";
+import { esSoloApp, soloPorLaApp } from "./avisosEnLaApp.js";
 import { sendAdvisorTemplate } from "../wa/client.js";
 import { candadoPeriodico } from "./dailyReportDelivery.js";
 
@@ -115,7 +116,11 @@ export async function enviarAvisoDeLaManana(
   `;
   const fallos: ResultadoAvisoManana["fallos"] = [];
   let enviados = 0;
+  // Esta plantilla solo sirve para abrir la ventana de WhatsApp; a quien recibe
+  // todo por la app (`avisos_solo_app`) no le hace falta.
+  const solo = await soloPorLaApp();
   for (const asesor of asesores) {
+    if (esSoloApp(solo, asesor.telefono)) continue;
     try {
       await sendAdvisorTemplate({
         to: asesor.telefono,
