@@ -12,7 +12,7 @@ import { config } from "../config.js";
 import { sql } from "../db/client.js";
 import { getChannelConfig } from "./channel.js";
 import { tel9 } from "./fuentes/contifico.js";
-import { ligarSuscripcionesSinNumero, telefonoDelUsuario } from "./avisosEnLaApp.js";
+import { esSoloApp, ligarSuscripcionesSinNumero, soloPorLaApp, telefonoDelUsuario } from "./avisosEnLaApp.js";
 
 /** Con cuánta anticipación la app avisa que se va a cerrar. Igual que `advisorWindow`. */
 const AVISAR_ANTES_MS = 3 * 60 * 60 * 1000;
@@ -154,6 +154,8 @@ export interface MiVentana {
   numeroDelBot: string | null;
   /** Lo que queda escrito en WhatsApp al tocar el botón. */
   mensaje: string;
+  /** Recibe todo por la app (`avisos_solo_app`): su ventana de WhatsApp no importa. */
+  soloApp: boolean;
 }
 
 export async function miVentana(usuario: { id: string; nombre: string } | null, ahora = new Date()): Promise<MiVentana> {
@@ -161,9 +163,14 @@ export async function miVentana(usuario: { id: string; nombre: string } | null, 
   // Se llama cada vez que se abre la app: un teléfono que se activó sin quedar
   // ligado a su asesor se arregla solo en la próxima apertura.
   if (usuario && asesor) await ligarSuscripcionesSinNumero(usuario.id, asesor.telefono).catch(() => 0);
+  // Quien recibe todo por la app (`avisos_solo_app`, 28-nov-2026) no depende de
+  // la ventana de WhatsApp: se le reporta «abierta» para que el panel no le pida
+  // escribirle al bot («No te están llegando los avisos»).
+  const soloApp = Boolean(asesor && esSoloApp(await soloPorLaApp(), asesor.telefono));
   return {
     asesor: asesor ? { nombre: asesor.nombre, telefono: asesor.telefono } : null,
-    estado: asesor ? estadoDeVentana(asesor.ventana_hasta, ahora) : null,
+    estado: asesor ? (soloApp ? "abierta" : estadoDeVentana(asesor.ventana_hasta, ahora)) : null,
+    soloApp,
     ventanaHasta: asesor?.ventana_hasta?.toISOString() ?? null,
     numeroDelBot: asesor ? await numeroDelBot() : null,
     mensaje: mensajeParaReabrir(asesor?.nombre ?? usuario?.nombre ?? ""),

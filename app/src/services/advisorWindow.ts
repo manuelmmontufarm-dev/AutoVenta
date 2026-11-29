@@ -1,3 +1,4 @@
+import { esSoloApp, soloPorLaApp } from "./avisosEnLaApp.js";
 import { business } from "../config.js";
 import { sql } from "../db/client.js";
 import { avisarAsesoresGlobal } from "./advisorNotifications.js";
@@ -140,7 +141,11 @@ export async function revisarVentanasDeAsesores(ahora = new Date()): Promise<num
     from advisors where active and telefono <> '' order by prioridad, id
   `;
   let avisados = 0;
+  // Quien recibe todo por la app (`avisos_solo_app`) no necesita la ventana:
+  // no se avisa a nadie de que «dejó de recibir avisos».
+  const solo = await soloPorLaApp();
   for (const asesor of asesores) {
+    if (esSoloApp(solo, asesor.telefono)) continue;
     const motivo = debeAvisarVentana(asesor, ahora);
     if (!motivo) continue;
     // Su propia casilla en Ajustes → Avisos (19-nov): antes salía por la de
