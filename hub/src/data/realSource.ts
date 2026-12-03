@@ -60,6 +60,8 @@ export interface Permisos {
   verErrores: boolean;
   /** La pestaña «Validar» (números de compradores). Nace apagado. */
   validarNumeros: boolean;
+  /** Ver la marca hermana desde este panel (el selector de arriba). Lo da soporte. */
+  verOtraMarca: boolean;
 }
 
 export interface Sesion {
@@ -79,6 +81,7 @@ export const PERMISOS_ABIERTOS: Permisos = {
   verAjustes: true,
   verErrores: true,
   validarNumeros: false,
+  verOtraMarca: false,
 };
 
 export function getSesion(): Sesion | null {

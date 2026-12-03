@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useNegocio, type LocalDelNegocio } from "../data/negocio";
+import { seleccionActual, useMarcas } from "../data/marca";
 import { authHeaders } from "../data/realSource";
 import { useHub } from "../store";
 import { Segmented } from "../components/ui";
@@ -1206,6 +1207,8 @@ function SeccionMatrizAvisos({ editable, onError }: { editable: boolean; onError
 interface PermisosHub {
   verInbox: boolean; verKanban: boolean; verOportunidades: boolean; verMetricas: boolean;
   verFinanzas: boolean; usarCotizador: boolean; verAjustes: boolean; verErrores: boolean; validarNumeros?: boolean;
+  /** Ver la marca hermana desde este panel. Solo lo cambia soporte. */
+  verOtraMarca?: boolean;
 }
 
 interface UsuarioHub {
@@ -1270,6 +1273,10 @@ function SeccionUsuarios({ onError }: { onError: (e: string) => void }) {
   const [enlaces, setEnlaces] = useState<Record<string, string>>({});
   const [copiado, setCopiado] = useState<string | null>(null);
   const yo = useHub((s) => s.usuario);
+  // «Ver las dos marcas»: solo existe si este panel tiene otra marca conectada,
+  // y solo lo ve y lo cambia soporte (el servidor igual ignora a cualquier otro).
+  const marcas = useMarcas();
+  const daOtraMarca = Boolean(marcas?.configurada && marcas.daElPermiso);
   const conEnlace = (id: string, codigo?: string) => {
     if (codigo) setEnlaces((x) => ({ ...x, [id]: enlaceDeInvitacion(id, codigo) }));
   };
@@ -1360,6 +1367,11 @@ function SeccionUsuarios({ onError }: { onError: (e: string) => void }) {
       sub="Quién sale en el desplegable del login y qué pestañas ve. Una cuenta nueva entra eligiendo su nombre en el login y creando su clave: basta con mandarle la dirección del panel. El enlace de invitación es opcional (le deja el nombre ya elegido). Si alguien olvida su clave, «Restablecer clave» le deja crear una nueva. Los cambios de acceso se aplican en su próximo inicio de sesión."
     >
       <div className="flex flex-col gap-4">
+        {marcas && seleccionActual() === "hermana" && (
+          <p className="rounded-[8px] border border-line bg-bg px-3 py-2 text-[12.5px] text-text2">
+            Estos son los usuarios de <strong className="text-text">{marcas.propia.nombre}</strong>, el panel por el que entraste. Cada panel tiene los suyos.
+          </p>
+        )}
         {usuarios.map((u) => (
           <div key={u.id} className="rounded-[8px] border border-line bg-bg p-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -1406,6 +1418,18 @@ function SeccionUsuarios({ onError }: { onError: (e: string) => void }) {
                   {permiso.label}
                 </label>
               ))}
+              {daOtraMarca && (
+                <label className="flex items-center gap-1.5 text-[12px] font-semibold" title="Arriba, en el nombre del negocio, le sale el selector: esta marca, la otra o las dos.">
+                  <input
+                    type="checkbox"
+                    data-testid={`otra-marca-${u.id}`}
+                    checked={Boolean(u.permisos.verOtraMarca)}
+                    onChange={(e) => void cambiar(u, { permisos: { verOtraMarca: e.target.checked } })}
+                    className="size-3.5 accent-[var(--color-ok)]"
+                  />
+                  Ver las dos marcas
+                </label>
+              )}
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <input

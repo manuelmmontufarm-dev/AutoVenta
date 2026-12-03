@@ -65,9 +65,11 @@ const PermisosSchema = z.object({
   // Ver `Permisos.validarNumeros`: prendido en los negocios sin sistema contable
   // (Competimotor), apagado en Depot.
   validarNumeros: z.boolean().default(VALIDAR_POR_DEFECTO),
+  // Ver la marca hermana desde este panel: apagado hasta que soporte lo prenda.
+  verOtraMarca: z.boolean().default(false),
 });
 
-export const PERMISOS_COMPLETOS: Permisos = { verInbox: true, verKanban: true, verOportunidades: true, verMetricas: true, verFinanzas: true, usarCotizador: true, verAjustes: true, verErrores: true, validarNumeros: VALIDAR_POR_DEFECTO };
+export const PERMISOS_COMPLETOS: Permisos = { verInbox: true, verKanban: true, verOportunidades: true, verMetricas: true, verFinanzas: true, usarCotizador: true, verAjustes: true, verErrores: true, validarNumeros: VALIDAR_POR_DEFECTO, verOtraMarca: false };
 
 /**
  * El id es el username del desplegable: minúsculas y sin espacios para que

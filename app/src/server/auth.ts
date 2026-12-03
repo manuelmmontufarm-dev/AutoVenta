@@ -78,6 +78,12 @@ export interface Permisos {
    * apagado en Depot, que cruza las ventas con Contífico (ver hubUsers.ts).
    */
   validarNumeros: boolean;
+  /**
+   * Ver la marca hermana desde este mismo panel (3-dic-2026): el selector de
+   * arriba —Competimotor / Mundillantas / las dos—. Nace APAGADO para todos y
+   * lo prende soporte, usuario por usuario (ver `server/marcaHermana.ts`).
+   */
+  verOtraMarca: boolean;
 }
 
 const TODO_PERMITIDO: Permisos = {
@@ -90,6 +96,8 @@ const TODO_PERMITIDO: Permisos = {
   verAjustes: true,
   verErrores: true,
   validarNumeros: PERMISOS_COMPLETOS.validarNumeros,
+  // «Todo permitido» son las pantallas de ESTE panel; la otra marca se da aparte.
+  verOtraMarca: false,
 };
 
 export function permisosDe(_rol: Rol): Permisos {
