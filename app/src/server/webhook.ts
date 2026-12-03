@@ -23,6 +23,7 @@ import {
   toRenderLine,
 } from "../render/quoteImage.js";
 import { createAdminRouter, exigirCredencial } from "./admin.js";
+import { createPuenteRouter } from "./marcaHermana.js";
 import { montarIconoDeLaApp } from "./iconoDeLaApp.js";
 import { paginaPrivacidad } from "./privacidad.js";
 import { createRegistroVentaRouter } from "./registroVenta.js";
@@ -298,6 +299,11 @@ export function createServer(): express.Express {
       res.status(500).json({ ok: false, error: String(err) });
     }
   });
+
+  // La otra marca del mismo dueño, vista desde este panel: se reenvía a su
+  // servicio (ver `marcaHermana.ts`). Va ANTES de cualquier lector de cuerpos:
+  // el puente pasa la petición tal cual llega, archivos incluidos.
+  app.use("/marca-hermana/api", createPuenteRouter(exigirCredencial));
 
   // API del panel en línea (mensajes, configuración de IA, tester).
   app.use("/api", createAdminRouter());

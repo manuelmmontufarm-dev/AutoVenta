@@ -138,6 +138,7 @@ import { PALETTE_NAMES, PALETTES, PRICE_FONT_NAMES } from "../render/depotDesign
 import { descuentoDeLaMuestra, renderPreviewPiece } from "../render/preview.js";
 import { MODOS_PROMOCION } from "../domain/promocion.js";
 import { negocioPublico } from "./negocioPublico.js";
+import { CABECERA_USUARIO, leerUsuarioDelPuente, marcasParaElPanel } from "./marcaHermana.js";
 import { atenderPendientes, reorganizarEtapas } from "../services/hubMaintenance.js";
 import {
   getChannelConfig,
@@ -372,6 +373,11 @@ export function exigirCredencial(
     // Compatibilidad: el bot, los scripts y el panel central siguen mandando
     // la clave cruda y no tienen por qué enterarse de que existen usuarios.
     if (req.header("x-admin-key") === ADMIN_KEY) {
+      // El puente de la marca hermana entra con la clave de este servicio y
+      // dice quién está del otro lado: así acá valen su nivel y su nombre, y un
+      // asesor no pasa a ser «la clave de todo» por mirar la otra marca.
+      const delPuente = leerUsuarioDelPuente(req.header(CABECERA_USUARIO));
+      if (delPuente) req.usuario = delPuente;
       next();
       return;
     }
@@ -558,6 +564,12 @@ export function createAdminRouter(): express.Router {
   // Quién es el negocio de esta instancia, para que el panel no diga Depot en
   // el servicio de otro cliente (MULTICLIENTE.md §3.2).
   router.get("/negocio", (_req, res) => res.json(negocioPublico()));
+
+  // El selector de marca del panel (Competimotor / Mundillantas / las dos):
+  // cuál es esta, si hay otra conectada y si ESTE usuario puede verla.
+  router.get("/marcas", async (req, res) => {
+    res.json({ ok: true, ...(await marcasParaElPanel(req.usuario)) });
+  });
 
   // El espejo de usuarios del hub se puebla al arrancar: el login y el gate lo
   // leen síncrono y no pueden esperar a la base petición por petición.
@@ -3258,7 +3270,22 @@ export function createAdminRouter(): express.Router {
     res.json({ ok: true, usuarios: usuariosHub().map((u) => usuarioParaPanel(u, u)) });
   });
 
-  router.post("/hub-users", exigirNivelMaximo, async (req, res) => {
+  /**
+   * El acceso a la otra marca lo da soporte y nadie más (Manuel, 3-dic-2026:
+   * «que sea un acceso que te lo dé yo»). Un administrador del negocio puede
+   * tocar todo lo demás de un usuario; si su pedido trae ese interruptor, se le
+   * quita y queda como estaba (el panel manda los permisos completos al guardar
+   * cualquiera, así que rechazar el pedido entero le rompería los demás).
+   */
+  const soloSoporteDaOtraMarca = (req: express.Request, _res: express.Response, next: express.NextFunction): void => {
+    const permisos = (req.body as { permisos?: unknown } | null)?.permisos;
+    if (permisos && typeof permisos === "object" && req.usuario && !esUsuarioDeSoporte(req.usuario.id)) {
+      delete (permisos as Record<string, unknown>).verOtraMarca;
+    }
+    next();
+  };
+
+  router.post("/hub-users", exigirNivelMaximo, soloSoporteDaOtraMarca, async (req, res) => {
     try {
       const usuario = await crearUsuarioHub(req.body);
       // El código va UNA vez, fuera del objeto del usuario: el panel arma el
@@ -3269,7 +3296,7 @@ export function createAdminRouter(): express.Router {
     }
   });
 
-  router.patch("/hub-users/:id", exigirNivelMaximo, async (req, res) => {
+  router.patch("/hub-users/:id", exigirNivelMaximo, soloSoporteDaOtraMarca, async (req, res) => {
     try {
       const usuario = await actualizarUsuarioHub(String(req.params.id), req.body);
       res.json({ ok: true, usuario: usuarioParaPanel(usuario, usuario) });
