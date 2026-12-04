@@ -13,7 +13,7 @@ export type Route =
   | { vista: "ajustes" }
   | { vista: "settings" }
   // El resumen de las dos marcas (Competimotor + Mundillantas): `data/marca.ts`.
-  | { vista: "las-dos" }
+  | { vista: "las-dos"; sub?: string }
   | { vista: "ticket"; id: number };
 
 function parse(): Route {
@@ -30,7 +30,7 @@ function parse(): Route {
   if (seg === "avisos") return { vista: "avisos" };
   if (seg === "ajustes") return { vista: "ajustes" };
   if (seg === "settings") return { vista: "settings" };
-  if (seg === "las-dos") return { vista: "las-dos" };
+  if (seg === "las-dos") return { vista: "las-dos", sub: id || undefined };
   return { vista: "inbox" };
 }
 

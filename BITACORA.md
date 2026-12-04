@@ -1,3 +1,17 @@
+## 4-dic-2026 · Panel · «Las dos»: todo combinado y cada cosa con el logo de su marca (feat/las-dos-todo-combinado)
+
+- **Qué:** Con «Las dos» elegida arriba, el panel ahora tiene Resumen, Inbox, Pipeline, Para cerrar y
+  Promociones de Competimotor y Mundillantas JUNTOS (menú de la izquierda y pestañas arriba; rutas
+  `#/las-dos/inbox`, `/pipeline`, `/para-cerrar`, `/promociones`). Resumen suma los números del mes y trae
+  el embudo de las dos por etapa. Cada chat, tarjeta, cliente por cerrar y promoción lleva el logo de su
+  marca (`hub/public/marcas/`) y un borde de color; arriba se filtra «Las dos / una / la otra». Tocar algo
+  cambia el panel a esa marca y lo abre ahí. `hub/src/screens/LasDos.tsx`.
+- **Lo que NO hace:** no se contesta, mueve ni prende nada desde la vista combinada: cada marca es su
+  servicio y su base y los números de chat se repiten entre las dos. Se trabaja entrando a la marca.
+- **Por qué:** Manuel: «en verdad todo combinado… y que salga claro con algún label, con los logos, en cada
+  chat o cuadrado o promo, cuál es de cuál».
+- **Horas:** 1,5
+
 ## 4-dic-2026 · Bot + Panel · Competimotor/Mundillantas: lista de pedido, llantas que se consiguen el mismo día (feat/inventario-secundario)
 
 - **Qué:** segundo inventario para Competimotor y Mundillantas (`politica.listaDePedido`). Panel → Inventario
