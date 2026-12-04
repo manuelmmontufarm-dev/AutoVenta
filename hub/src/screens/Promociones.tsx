@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { IconAlert, IconCheck, IconDoc, IconEtiqueta, IconPlus } from "../components/icons";
 import { Panel, Segmented } from "../components/ui";
-import { Interruptor, SeccionBeneficios, SeccionDiseno, SeccionTemporada, VistaPrevia, usePiezas } from "../components/piezas";
+import { Insignia, Interruptor, SeccionBeneficios, SeccionDiseno, SeccionTemporada, VistaPrevia, usePiezas, type Piezas } from "../components/piezas";
 import {
   bajarExcel, cambiar, crear, detalle, leerExcel, listar, quitar,
-  type Estado, type FueraDeLaVista, type LlantaDeLaVista, type Parametros, type PromocionGuardada,
-  type TipoDePromocion, type TipoParaElPanel, type Vista,
+  type BorradorDePromocion, type EjemploDeBorrador, type Estado, type FocoDeVistaPrevia, type FueraDeLaVista,
+  type LlantaDeLaVista, type Parametros, type PromocionGuardada, type TipoDePromocion, type TipoParaElPanel, type Vista,
 } from "../data/promociones";
 
 /**
@@ -22,6 +22,13 @@ import {
  * tres pasos —el precio, lo que incluye, cómo se ve— y a la derecha la
  * cotización tal como le llega al cliente, que cambia con cada toque
  * (`components/piezas.tsx`).
+ *
+ * 3-dic-2026 — Manuel: «ya está bien, pero no puedo VER lo que estoy armando».
+ * La imagen de la derecha ahora sigue a lo que se toca: prender o apagar una
+ * promoción la muestra en una de SUS llantas, y «Nueva promoción» la dibuja
+ * mientras se llena el formulario, sin guardar nada (la arma el servidor con
+ * los mismos renderizadores de la cotización real). Cada promoción lleva su
+ * insignia («−25 %», «−$20», «4x3», «Regalo») para no confundir una con otra.
  */
 
 const plata = (n: number) => `$${n.toFixed(2)}`;
@@ -83,13 +90,12 @@ export function Promociones() {
     refrescar();
   };
 
-  // El asistente de una promoción nueva trae tablas anchas: ocupa todo y la
-  // vista previa vuelve cuando se guarda.
-  const conVista = !creando;
-
+  // La vista previa se queda SIEMPRE a la derecha, también al armar una
+  // promoción nueva: es donde se ve lo que se está armando. (Hasta el 3-dic se
+  // escondía mientras se creaba, justo cuando más falta hacía.)
   return (
     <div className="h-full overflow-y-auto">
-      <div className={`mx-auto grid items-start gap-4 px-5 pt-3 pb-12 md:px-8 md:pt-0 ${conVista ? "max-w-[1360px] xl:grid-cols-[minmax(0,1fr)_420px]" : "max-w-[920px]"}`}>
+      <div className="mx-auto grid max-w-[1360px] items-start gap-4 px-5 pt-3 pb-12 md:px-8 md:pt-0 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="flex min-w-0 flex-col gap-4">
           {!creando && (
             <div className="overflow-x-auto">
@@ -107,10 +113,10 @@ export function Promociones() {
                   <div className="min-w-0">
                     <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Sus promociones</h2>
                     <p className="mt-0.5 text-[13px] text-text2">
-                      El bot las cotiza solo, con el precio tachado y el porcentaje. Usted las prende y las apaga.
+                      El bot las cotiza solo, con el precio tachado y el porcentaje. Usted las prende y las apaga, y a la derecha ve cómo le llega al cliente.
                     </p>
                   </div>
-                  <button type="button" className="btn-signal inline-flex h-11 items-center gap-2 rounded-[6px] px-5 text-[14px] font-semibold" onClick={() => setCreando(true)} data-testid="nueva-promocion">
+                  <button type="button" className="btn-signal inline-flex h-11 items-center gap-2 rounded-[6px] px-5 text-[14px] font-semibold" onClick={() => { piezas.mirar(null); setCreando(true); }} data-testid="nueva-promocion">
                     <IconPlus size={16} /> Nueva promoción
                   </button>
                 </Panel>
@@ -120,8 +126,15 @@ export function Promociones() {
                 <Asistente
                   tipos={tipos}
                   llantasEnInventario={llantas}
-                  onCancelar={() => setCreando(false)}
-                  onGuardada={() => { setCreando(false); void cargar(); refrescar(); }}
+                  p={piezas}
+                  onCancelar={() => { setCreando(false); piezas.mirar(null); }}
+                  onGuardada={(nueva) => {
+                    setCreando(false);
+                    void cargar();
+                    refrescar();
+                    // Recién guardada: se queda a la vista, ya como promoción de verdad.
+                    piezas.mirar({ clase: "promocion", id: nueva.id }, nueva.nombre);
+                  }}
                 />
               )}
 
@@ -138,7 +151,14 @@ export function Promociones() {
               )}
 
               {promos?.map((p) => (
-                <Tarjeta key={p.id} promo={p} onCambio={reemplazar} onQuitada={() => { void cargar(); refrescar(); }} />
+                <Tarjeta
+                  key={p.id} promo={p} p={piezas} onCambio={reemplazar}
+                  onQuitada={() => {
+                    if (piezas.foco && "id" in piezas.foco && piezas.foco.id === p.id) piezas.mirar(null);
+                    void cargar();
+                    refrescar();
+                  }}
+                />
               ))}
 
               {!creando && <SeccionTemporada onError={(e) => setError(e || null)} onCambio={refrescar} />}
@@ -149,7 +169,7 @@ export function Promociones() {
           {paso === "diseno" && !piezas.cargando && <SeccionDiseno p={piezas} />}
         </div>
 
-        {conVista && <VistaPrevia p={piezas} />}
+        <VistaPrevia p={piezas} />
       </div>
     </div>
   );
@@ -319,8 +339,15 @@ function ExcelDeIdaYVuelta({ tipo, parametros, bajar, onVista, bloqueado }: {
   );
 }
 
-function TablaDeLlantas({ entran, noEntran, sinLlenar }: { entran: LlantaDeLaVista[]; noEntran: FueraDeLaVista[]; sinLlenar?: number }) {
+function TablaDeLlantas({ entran, noEntran, sinLlenar, onElegir, elegida }: {
+  entran: LlantaDeLaVista[]; noEntran: FueraDeLaVista[]; sinLlenar?: number;
+  /** Tocar una llanta la dibuja a la derecha. */
+  onElegir?: (codigo: string) => void;
+  /** La que se está viendo a la derecha. */
+  elegida?: string | null;
+}) {
   const [todas, setTodas] = useState(false);
+  const esLaElegida = (codigo: string) => Boolean(elegida) && elegida!.trim().toLowerCase() === codigo.trim().toLowerCase();
   const visibles = todas ? entran : entran.slice(0, 12);
   const conAviso = entran.filter((l) => l.advertencias.length).length;
   const porCantidad = entran.some((l) => l.porCantidad);
@@ -339,9 +366,12 @@ function TablaDeLlantas({ entran, noEntran, sinLlenar }: { entran: LlantaDeLaVis
         <Aviso tono="ojo"><b>Revise {conAviso === 1 ? "esta llanta" : `estas ${conAviso} llantas`} antes de guardar:</b> están marcadas abajo. Si están bien, puede guardar igual.</Aviso>
       )}
 
+      {entran.length > 0 && onElegir && (
+        <p className="text-[12px] text-text2">Toque una llanta para ver a la derecha cómo le llega al cliente.</p>
+      )}
       {entran.length > 0 && (
         <div className="overflow-x-auto rounded-[6px] border border-line">
-          <table className="w-full min-w-[560px] text-left text-[13px]">
+          <table className="w-full min-w-[520px] text-left text-[13px]">
             <thead className="bg-bg text-[12px] text-text2">
               <tr>
                 <th className="px-3 py-2 font-semibold">Llanta</th>
@@ -352,9 +382,19 @@ function TablaDeLlantas({ entran, noEntran, sinLlenar }: { entran: LlantaDeLaVis
             </thead>
             <tbody className="divide-y divide-line">
               {visibles.map((l) => (
-                <tr key={l.codigo} className={l.advertencias.length ? "bg-warn/5" : ""}>
+                <tr
+                  key={l.codigo}
+                  onClick={onElegir ? () => onElegir(l.codigo) : undefined}
+                  data-testid={`llanta-${l.codigo}`}
+                  className={`${esLaElegida(l.codigo) ? "bg-signal-tint" : l.advertencias.length ? "bg-warn/5" : ""} ${onElegir ? "cursor-pointer hover:bg-bg" : ""}`}
+                >
                   <td className="px-3 py-2">
-                    <span className="font-semibold">{l.nombre}</span> <span className="text-text2">{l.medida}</span>
+                    {onElegir ? (
+                      <button type="button" className="text-left font-semibold underline-offset-2 hover:underline" aria-pressed={esLaElegida(l.codigo)} onClick={(e) => { e.stopPropagation(); onElegir(l.codigo); }}>
+                        {l.nombre}
+                      </button>
+                    ) : <span className="font-semibold">{l.nombre}</span>} <span className="text-text2">{l.medida}</span>
+                    {esLaElegida(l.codigo) && <span className="ml-1.5 rounded-full bg-signal px-1.5 py-px text-[11px] font-semibold text-white">a la derecha</span>}
                     <span className="block text-[12px] text-text3">
                       {l.codigo} · stock {l.stock}
                       {l.regla ? ` · ${l.regla}` : ""}
@@ -368,7 +408,8 @@ function TablaDeLlantas({ entran, noEntran, sinLlenar }: { entran: LlantaDeLaVis
                       <span key={a} className="mt-0.5 flex items-start gap-1 text-[12px] font-semibold text-warn"><IconAlert size={13} className="mt-px shrink-0" />{a}</span>
                     ))}
                   </td>
-                  <td className="px-3 py-2 text-right font-mono text-text2 line-through">{plata(l.precioHoy)}</td>
+                  {/* Tachado solo si hay un precio nuevo al lado: en un regalo el precio de hoy sigue valiendo. */}
+                  <td className={`px-3 py-2 text-right font-mono text-text2 ${l.precioPromo !== null ? "line-through" : ""}`}>{plata(l.precioHoy)}</td>
                   <td className="px-3 py-2 text-right font-mono font-semibold">{l.precioPromo !== null ? plata(l.precioPromo) : "—"}</td>
                   <td className="px-3 py-2 text-right font-mono">{l.porcentaje !== null ? `−${l.porcentaje}%` : "—"}</td>
                 </tr>
@@ -404,11 +445,78 @@ function TablaDeLlantas({ entran, noEntran, sinLlenar }: { entran: LlantaDeLaVis
 
 // ── Nueva promoción, paso a paso ────────────────────────────────────────────
 
-function Asistente({ tipos, llantasEnInventario, onCancelar, onGuardada }: {
+/** Los tipos, agrupados por lo que mueven: así «porcentaje» y «4x3» no se leen como lo mismo. */
+const GRUPOS: { id: TipoParaElPanel["grupo"]; titulo: string }[] = [
+  { id: "precio", titulo: "Baja el precio de cada llanta" },
+  { id: "cantidad", titulo: "El precio depende de cuántas llantas lleva" },
+  { id: "regalo", titulo: "No cambia el precio" },
+];
+
+/** Los tipos cuyo valor va llanta por llanta en el Excel: mientras no hay Excel, se prueba con uno de ejemplo. */
+const CON_EJEMPLO: TipoDePromocion[] = ["precio_nuevo", "porcentaje", "monto", "por_llanta", "juego"];
+
+const numeroDe = (v: string): number | undefined => (v.trim() === "" || !Number.isFinite(Number(v)) ? undefined : Number(v));
+
+/**
+ * El valor con el que se dibuja la promoción mientras no hay Excel. No se
+ * guarda: el de verdad lo pone el negocio llanta por llanta. Vacío, el servidor
+ * usa uno razonable para la llanta de ejemplo y lo devuelve (va de sugerencia).
+ */
+function CamposDeEjemplo({ tipo, valor, sugerido, onCambio }: {
+  tipo: TipoDePromocion; valor: EjemploDeBorrador; sugerido: EjemploDeBorrador | undefined; onCambio: (e: EjemploDeBorrador) => void;
+}) {
+  const sug = (n: number | null | undefined) => (typeof n === "number" ? String(n) : "");
+  const campo = (rotulo: string, actual: number | null | undefined, sugerencia: string, poner: (n: number | undefined) => EjemploDeBorrador, ayuda?: string, testid?: string) => (
+    <Etiqueta texto={rotulo} ayuda={ayuda}>
+      <input
+        className={CAMPO} type="number" min={0} step="any" inputMode="decimal" data-testid={testid}
+        value={actual ?? ""} placeholder={sugerencia}
+        onChange={(e) => onCambio(poner(numeroDe(e.target.value)))}
+      />
+    </Etiqueta>
+  );
+  let campos: ReactNode = null;
+  if (tipo === "precio_nuevo") campos = campo("Precio de promoción ($)", valor.precio, sug(sugerido?.precio), (n) => ({ ...valor, precio: n }), "Tiene que ser menor que el precio de hoy", "ejemplo-precio");
+  if (tipo === "porcentaje") campos = campo("% de descuento", valor.porcentaje, sug(sugerido?.porcentaje), (n) => ({ ...valor, porcentaje: n }), "Sobre el precio de hoy", "ejemplo-porcentaje");
+  if (tipo === "monto") campos = campo("Dólares menos por llanta", valor.monto, sug(sugerido?.monto), (n) => ({ ...valor, monto: n }), undefined, "ejemplo-monto");
+  if (tipo === "por_llanta") {
+    const lista = [0, 1, 2, 3].map((k) => valor.porLlanta?.[k] ?? null);
+    campos = (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {lista.map((v, k) => (
+          <div key={k}>
+            {campo(`Precio de la ${k + 1}.ª ($)`, v, sug(sugerido?.porLlanta?.[k]) || "normal", (n) => ({ ...valor, porLlanta: lista.map((x, q) => (q === k ? n ?? null : x)) }), undefined, `ejemplo-llanta-${k + 1}`)}
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (tipo === "juego") {
+    campos = (
+      <div className="grid grid-cols-2 gap-3">
+        {campo("El par por ($)", valor.juego2, sug(sugerido?.juego2) || "normal", (n) => ({ ...valor, juego2: n ?? null }), undefined, "ejemplo-juego2")}
+        {campo("El juego de 4 por ($)", valor.juego4, sug(sugerido?.juego4) || "normal", (n) => ({ ...valor, juego4: n ?? null }), undefined, "ejemplo-juego4")}
+      </div>
+    );
+  }
+  if (!campos) return null;
+  return (
+    <div className="flex flex-col gap-2 rounded-[8px] border border-dashed border-line-strong p-4" data-testid="ejemplo">
+      <p className="text-[13px] font-semibold">Pruebe un valor y véalo a la derecha</p>
+      <p className="text-[12px] text-text2">
+        Es solo para la imagen. En la promoción de verdad cada llanta lleva el valor que usted escriba en el Excel del paso 3.
+      </p>
+      {campos}
+    </div>
+  );
+}
+
+function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
   tipos: TipoParaElPanel[];
   llantasEnInventario: number;
+  p: Piezas;
   onCancelar: () => void;
-  onGuardada: () => void;
+  onGuardada: (nueva: PromocionGuardada) => void;
 }) {
   const [tipo, setTipo] = useState<TipoParaElPanel | null>(null);
   const [nombre, setNombre] = useState("");
@@ -416,57 +524,91 @@ function Asistente({ tipos, llantasEnInventario, onCancelar, onGuardada }: {
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [parametros, setParametros] = useState<Parametros>({});
+  const [ejemplo, setEjemplo] = useState<EjemploDeBorrador>({});
   const [vista, setVista] = useState<Vista | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { actualizarFoco, setCantidad, setCodigo, tecla } = p;
 
   const falta = !tipo ? null
     : !nombre.trim() ? "Póngale un nombre a la promoción para poder bajar el Excel."
     : desde && hasta && desde > hasta ? "La fecha de fin es anterior a la de inicio."
     : faltaDelTipo(tipo, parametros);
 
+  // Lo que hay en el formulario AHORA, sin guardar: el servidor lo monta sobre
+  // una llanta y lo dibuja. Cada cambio vuelve a pedir la imagen.
+  const subida = vista?.subida ?? null;
+  const foco = useMemo<FocoDeVistaPrevia | null>(() => {
+    if (!tipo) return null;
+    const borrador: BorradorDePromocion = { tipo: tipo.id, nombre, textoExtra: texto, desde: desde || null, hasta: hasta || null, parametros, ejemplo };
+    return { clase: "borrador", borrador, subida };
+  }, [tipo, nombre, texto, desde, hasta, parametros, ejemplo, subida]);
+  useEffect(() => { actualizarFoco(foco, nombre.trim() || "Promoción nueva"); }, [foco, nombre, actualizarFoco]);
+  // Otro tipo u otro Excel: la cantidad y la llanta de la imagen se vuelven a elegir solas.
+  useEffect(() => { setCantidad(null); setCodigo(null); }, [tipo, subida, setCantidad, setCodigo]);
+
   const guardar = async (activa: boolean) => {
     if (!tipo || !vista?.subida) return;
     setGuardando(true);
     setError(null);
     try {
-      await crear({ nombre, tipo: tipo.id, textoExtra: texto, desde: desde || null, hasta: hasta || null, parametros, activa, subida: vista.subida });
-      onGuardada();
+      const r = await crear({ nombre, tipo: tipo.id, textoExtra: texto, desde: desde || null, hasta: hasta || null, parametros, activa, subida: vista.subida });
+      onGuardada(r.promocion);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar la promoción");
       setGuardando(false);
     }
   };
 
+  const conEjemplo = tipo !== null && CON_EJEMPLO.includes(tipo.id) && !vista;
+  const alcance = p.foco?.clase === "borrador" ? p.info?.alcance : undefined;
+
+  // Se abre desde cualquier punto de la página: que empiece a la vista, no a media pantalla.
+  const inicio = useRef<HTMLDivElement>(null);
+  useEffect(() => { inicio.current?.scrollIntoView({ block: "start" }); }, []);
+
   return (
     <Panel className="flex flex-col gap-5 p-5 md:p-6" >
-      <div className="flex items-start justify-between gap-3">
+      <div ref={inicio} className="flex scroll-mt-4 items-start justify-between gap-3">
         <div>
           <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Nueva promoción</h2>
-          <p className="mt-0.5 text-[13px] text-text2">Nada cambia para los clientes hasta que usted guarde.</p>
+          <p className="mt-0.5 text-[13px] text-text2">
+            Mientras la llena, a la derecha ve cómo le llegaría al cliente. Nada cambia para los clientes hasta que usted guarde.
+          </p>
         </div>
-        <button type="button" className="btn-quiet h-9 rounded-[6px] px-3 text-[13px]" onClick={onCancelar}>Cancelar</button>
+        <button type="button" className="btn-quiet h-9 shrink-0 rounded-[6px] px-3 text-[13px]" onClick={onCancelar}>Cancelar</button>
       </div>
 
       <section className="flex flex-col gap-3">
         <p className="text-[13px] font-semibold">1. ¿Qué tipo de promoción es?</p>
-        <div className="grid gap-2 md:grid-cols-3" role="radiogroup" aria-label="Tipo de promoción">
-          {tipos.map((t) => {
-            const elegido = tipo?.id === t.id;
+        <div className="flex flex-col gap-3" role="radiogroup" aria-label="Tipo de promoción">
+          {GRUPOS.map((g) => {
+            const delGrupo = tipos.filter((t) => (t.grupo ?? "precio") === g.id);
+            if (!delGrupo.length) return null;
             return (
-              <button
-                key={t.id}
-                type="button"
-                role="radio"
-                aria-checked={elegido}
-                data-testid={`tipo-${t.id}`}
-                onClick={() => { setTipo(t); setParametros({}); setVista(null); }}
-                className={`flex flex-col gap-1 rounded-[8px] border p-3 text-left transition-colors ${elegido ? "border-signal bg-signal-tint" : "border-line hover:border-line-strong"}`}
-              >
-                <span className="text-[14px] font-semibold">{t.nombre}</span>
-                <span className="text-[12px] text-text2">{t.queHace}</span>
-                <span className="mt-auto pt-1 text-[12px] text-text3">Ej.: {t.ejemplo}</span>
-              </button>
+              <div key={g.id} className="flex flex-col gap-1.5">
+                <p className="text-[12px] font-semibold text-text2">{g.titulo}</p>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {delGrupo.map((t) => {
+                    const elegido = tipo?.id === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={elegido}
+                        data-testid={`tipo-${t.id}`}
+                        onClick={() => { setTipo(t); setParametros({}); setEjemplo({}); setVista(null); }}
+                        className={`flex flex-col items-start gap-1.5 rounded-[8px] border p-3 text-left transition-colors ${elegido ? "border-signal bg-signal-tint ring-1 ring-signal" : "border-line hover:border-line-strong"}`}
+                      >
+                        {t.insignia && <Insignia texto={t.insignia} grande apagada={!elegido} />}
+                        <span className="text-[14px] font-semibold">{t.nombre}</span>
+                        <span className="text-[12px] text-text2">{t.queHace}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </div>
@@ -477,10 +619,10 @@ function Asistente({ tipos, llantasEnInventario, onCancelar, onGuardada }: {
           <p className="text-[13px] font-semibold">2. Nombre, texto y fechas</p>
           <div className="grid gap-3 md:grid-cols-2">
             <Etiqueta texto="Nombre" ayuda="Sale en la cotización: «Semana Kenda», «Navidad»…">
-              <input className={CAMPO} maxLength={40} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Semana Kenda" data-testid="promo-nombre" />
+              <input className={CAMPO} maxLength={40} value={nombre} onChange={(e) => { tecla(); setNombre(e.target.value); }} placeholder="Semana Kenda" data-testid="promo-nombre" />
             </Etiqueta>
             <Etiqueta texto="Texto extra (opcional)" ayuda="Una frase que acompaña al nombre">
-              <input className={CAMPO} maxLength={140} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Incluye alineación y balanceo" />
+              <input className={CAMPO} maxLength={140} value={texto} onChange={(e) => { tecla(); setTexto(e.target.value); }} placeholder="Incluye alineación y balanceo" />
             </Etiqueta>
             <Etiqueta texto="Empieza (opcional)" ayuda="Vacío = desde hoy">
               <input className={CAMPO} type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
@@ -489,12 +631,36 @@ function Asistente({ tipos, llantasEnInventario, onCancelar, onGuardada }: {
               <input className={CAMPO} type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} data-testid="promo-hasta" />
             </Etiqueta>
           </div>
-          <CamposDelTipo tipo={tipo} valor={parametros} onCambio={(p) => { setParametros(p); setVista(null); }} />
+          <CamposDelTipo tipo={tipo} valor={parametros} onCambio={(v) => { tecla(); setParametros(v); setVista(null); }} />
+          {conEjemplo && (
+            <CamposDeEjemplo
+              tipo={tipo.id} valor={ejemplo}
+              sugerido={p.foco?.clase === "borrador" ? p.info?.ejemplo : undefined}
+              onCambio={(v) => { tecla(); setEjemplo(v); }}
+            />
+          )}
+          {tipo.id === "regalo" && (
+            <div className="rounded-[8px] border border-dashed border-line-strong p-4 text-[13px]" data-testid="regalo-quien">
+              <p><b>Dónde sale:</b> abajo en la cotización, en «Incluido con tu compra», con el nombre de la promoción al lado. El precio no cambia.</p>
+              <p className="mt-1">
+                <b>Quién lo recibe:</b>{" "}
+                {alcance
+                  ? `quien cotice cualquiera de las ${alcance.llantas} ${alcance.llantas === 1 ? "llanta" : "llantas"} que marcó en el Excel${alcance.marcas.length ? ` (${alcance.marcas.join(", ")})` : ""}. Las demás llantas no lo llevan.`
+                  : "quien cotice una de las llantas que usted marque en el Excel del paso 3. Las demás llantas no lo llevan."}
+              </p>
+            </div>
+          )}
           {tipo.porCantidad && (
             <p className="text-[12px] text-text2">
-              En este tipo el precio depende de cuántas llantas lleva el cliente. La cotización lo calcula sola y lo muestra como precio por llanta con su porcentaje.
+              En este tipo el precio depende de cuántas llantas lleva el cliente. A la derecha puede cambiar la cantidad (1, 2, 3, 4) y ver cuándo rebaja y cuándo no.
             </p>
           )}
+          <button
+            type="button" className="btn-quiet h-9 self-start rounded-[6px] px-3 text-[13px] xl:hidden"
+            onClick={() => document.getElementById("vista-previa")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          >
+            Ver cómo le llegaría al cliente ↓
+          </button>
         </section>
       )}
 
@@ -518,7 +684,11 @@ function Asistente({ tipos, llantasEnInventario, onCancelar, onGuardada }: {
       {tipo && vista && (
         <section className="flex flex-col gap-3">
           <p className="text-[13px] font-semibold">4. Así queda</p>
-          <TablaDeLlantas entran={vista.entran} noEntran={vista.noEntran} sinLlenar={vista.sinLlenar} />
+          <TablaDeLlantas
+            entran={vista.entran} noEntran={vista.noEntran} sinLlenar={vista.sinLlenar}
+            onElegir={vista.subida ? setCodigo : undefined}
+            elegida={p.foco?.clase === "borrador" ? p.info?.codigo : null}
+          />
           {error && <Aviso tono="mal">{error}</Aviso>}
           {vista.subida && (
             <div className="flex flex-wrap gap-2">
@@ -538,7 +708,7 @@ function Asistente({ tipos, llantasEnInventario, onCancelar, onGuardada }: {
 
 // ── Una promoción guardada ──────────────────────────────────────────────────
 
-function Tarjeta({ promo, onCambio, onQuitada }: { promo: PromocionGuardada; onCambio: (p: PromocionGuardada) => void; onQuitada: () => void }) {
+function Tarjeta({ promo, p, onCambio, onQuitada }: { promo: PromocionGuardada; p: Piezas; onCambio: (p: PromocionGuardada) => void; onQuitada: () => void }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<"llantas" | "editar" | "excel" | "quitar" | null>(null);
@@ -564,10 +734,21 @@ function Tarjeta({ promo, onCambio, onQuitada }: { promo: PromocionGuardada; onC
     }
   };
 
+  // ¿Es esta la que se está viendo a la derecha? (Ella misma, o su Excel nuevo sin guardar.)
+  const enFoco = p.foco?.clase === "promocion" && p.foco.id === promo.id;
+  const conExcelNuevo = p.foco?.clase === "borrador" && p.foco.reemplaza === promo.id;
+  const ver = () => p.mirar({ clase: "promocion", id: promo.id }, promo.nombre);
+  /** El Excel recién subido, sin guardar: se dibuja en lugar de la versión guardada. */
+  const verExcelNuevo = (subida: string) => p.mirar({
+    clase: "borrador", subida, reemplaza: promo.id,
+    borrador: { tipo: promo.tipo, nombre: promo.nombre, textoExtra: promo.textoExtra ?? "", desde: promo.desde, hasta: promo.hasta, parametros: promo.parametros },
+  }, `${promo.nombre}, con el Excel nuevo`);
+
   const abrir = (cual: typeof abierto) => {
     const nuevo = abierto === cual ? null : cual;
     setAbierto(nuevo);
     setVista(null);
+    if (conExcelNuevo) ver();
     if (nuevo === "llantas") {
       setLlantas(null);
       void detalle(promo.id).then((d) => setLlantas({ entran: d.entran, noEntran: d.noEntran })).catch((e) => setError(e instanceof Error ? e.message : "No se pudo leer"));
@@ -581,10 +762,11 @@ function Tarjeta({ promo, onCambio, onQuitada }: { promo: PromocionGuardada; onC
   const sinExcel = paraTodas || deTemporada;
 
   return (
-    <Panel className="flex flex-col gap-3 p-5 md:px-6" >
+    <Panel className={`flex flex-col gap-3 p-5 md:px-6 ${enFoco || conExcelNuevo ? "ring-1 ring-signal" : ""}`} >
       <div className="flex items-start justify-between gap-3" data-testid={`promo-${promo.id}`}>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
+            {promo.insignia && <Insignia texto={promo.insignia} apagada={promo.estado !== "activa"} />}
             <h3 className="text-[16px] font-semibold tracking-[-0.01em]">{promo.nombre}</h3>
             <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${estado.clase}`}>{estado.texto}</span>
           </div>
@@ -617,13 +799,20 @@ function Tarjeta({ promo, onCambio, onQuitada }: { promo: PromocionGuardada; onC
             prendido={promo.activa}
             ocupado={ocupado}
             etiqueta={`${promo.activa ? "Apagar" : "Prender"} ${promo.nombre}`}
-            onCambio={(v) => void hacer(async () => (await cambiar(promo.id, { activa: v })).promocion)}
+            onCambio={(v) => { ver(); void hacer(async () => (await cambiar(promo.id, { activa: v })).promocion); }}
           />
           <span className="text-[12px] text-text2">{promo.activa ? "Prendida" : "Apagada"}</span>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button" aria-pressed={enFoco} data-testid={`ver-promo-${promo.id}`}
+          className={`h-9 rounded-[6px] px-3 text-[13px] ${enFoco ? "border border-signal bg-signal-tint font-semibold text-signal" : "btn-quiet"}`}
+          onClick={() => (enFoco ? p.mirar(null) : ver())}
+        >
+          {enFoco ? "Viéndola a la derecha" : "Ver cómo le llega al cliente"}
+        </button>
         {!sinExcel && <button type="button" className="btn-quiet h-9 rounded-[6px] px-3 text-[13px]" onClick={() => abrir("llantas")}>{abierto === "llantas" ? "Ocultar llantas" : "Ver llantas"}</button>}
         <button type="button" className="btn-quiet h-9 rounded-[6px] px-3 text-[13px]" onClick={() => abrir("editar")}>Nombre y fechas</button>
         {!sinExcel && <button type="button" className="btn-quiet h-9 rounded-[6px] px-3 text-[13px]" onClick={() => abrir("excel")}>Cambiar llantas o precios</button>}
@@ -633,7 +822,13 @@ function Tarjeta({ promo, onCambio, onQuitada }: { promo: PromocionGuardada; onC
       {error && <Aviso tono="mal">{error}</Aviso>}
 
       {abierto === "llantas" && (llantas
-        ? <TablaDeLlantas entran={llantas.entran} noEntran={llantas.noEntran} />
+        ? (
+          <TablaDeLlantas
+            entran={llantas.entran} noEntran={llantas.noEntran}
+            onElegir={(codigo) => { if (!enFoco) ver(); p.setCodigo(codigo); }}
+            elegida={enFoco ? p.info?.codigo : null}
+          />
+        )
         : <p className="text-[13px] text-text2">Leyendo las llantas…</p>)}
 
       {abierto === "editar" && (
@@ -649,7 +844,7 @@ function Tarjeta({ promo, onCambio, onQuitada }: { promo: PromocionGuardada; onC
               type="button"
               disabled={ocupado}
               className="btn-signal h-10 rounded-[6px] px-4 text-[13px] font-semibold"
-              onClick={() => void hacer(async () => (await cambiar(promo.id, { nombre, textoExtra: texto, desde: desde || null, hasta: hasta || null })).promocion).then((ok) => ok && setAbierto(null))}
+              onClick={() => void hacer(async () => (await cambiar(promo.id, { nombre, textoExtra: texto, desde: desde || null, hasta: hasta || null })).promocion).then((ok) => { if (ok) { setAbierto(null); p.mirar({ clase: "promocion", id: promo.id }, nombre.trim() || promo.nombre); } })}
             >
               {ocupado ? "Guardando…" : "Guardar cambios"}
             </button>
@@ -661,14 +856,23 @@ function Tarjeta({ promo, onCambio, onQuitada }: { promo: PromocionGuardada; onC
       {abierto === "excel" && (
         <div className="flex flex-col gap-3 rounded-[8px] border border-line p-4">
           <p className="text-[13px] text-text2">El Excel baja con lo que ya tiene la promoción. Cámbielo, súbalo y revise antes de guardar.</p>
-          <ExcelDeIdaYVuelta tipo={promo.tipo} parametros={promo.parametros} bajar={() => bajarExcel({ id: promo.id })} onVista={setVista} />
-          {vista && <TablaDeLlantas entran={vista.entran} noEntran={vista.noEntran} sinLlenar={vista.sinLlenar} />}
+          <ExcelDeIdaYVuelta
+            tipo={promo.tipo} parametros={promo.parametros} bajar={() => bajarExcel({ id: promo.id })}
+            onVista={(v) => { setVista(v); if (v?.subida) verExcelNuevo(v.subida); }}
+          />
+          {vista && (
+            <TablaDeLlantas
+              entran={vista.entran} noEntran={vista.noEntran} sinLlenar={vista.sinLlenar}
+              onElegir={vista.subida ? p.setCodigo : undefined}
+              elegida={conExcelNuevo ? p.info?.codigo : null}
+            />
+          )}
           {vista?.subida && (
             <button
               type="button"
               disabled={ocupado}
               className="btn-signal h-10 self-start rounded-[6px] px-4 text-[13px] font-semibold"
-              onClick={() => void hacer(async () => (await cambiar(promo.id, { subida: vista.subida! })).promocion).then((ok) => ok && setAbierto(null))}
+              onClick={() => void hacer(async () => (await cambiar(promo.id, { subida: vista.subida! })).promocion).then((ok) => { if (ok) { setAbierto(null); ver(); } })}
             >
               {ocupado ? "Guardando…" : "Guardar estas llantas"}
             </button>

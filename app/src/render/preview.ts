@@ -11,9 +11,12 @@ import type { ConfigDeColores } from "../domain/coloresDePieza.js";
 import { ensureCatalogReady, searchByText } from "../services/catalog.js";
 import { normalizeContificoProduct, type CatalogItem } from "../domain/catalog.js";
 import { brandProfilesForRender } from "../services/brandProfiles.js";
-import { segundaLlantaDe } from "../domain/promocionDeTemporada.js";
 import { politica } from "../negocio/politica.js";
 import { anchoDeVistaPrevia, renderCompareImage, renderOptionsImage, renderQuoteImage, toRenderLine } from "./quoteImage.js";
+import { catalogoParaPromociones } from "../services/catalog.js";
+import { listarPromociones } from "../services/promociones.js";
+import { productoParaCantidad, textosDeRegalos, type Promocion } from "../domain/promociones.js";
+import { prepararMuestra, type FocoDeVistaPrevia, type InfoDeVistaPrevia } from "../services/vistaPreviaDeOferta.js";
 
 export interface PreviewOptions {
   pieza: string;
@@ -26,6 +29,22 @@ export interface PreviewOptions {
   /** «porcentaje» o «3x4»: cómo se nombra la rebaja (26-oct). */
   promocion?: string;
   beneficios?: readonly string[];
+  /**
+   * Los beneficios según la llanta y la cantidad que se terminan dibujando
+   * (un beneficio «desde 4 llantas» no sale con 2). Si viene, manda sobre
+   * `beneficios`.
+   */
+  beneficiosPara?: (ctx: { marca: string; cantidad: number }) => readonly string[] | Promise<readonly string[]>;
+  /**
+   * Lo que el negocio está mirando (3-dic-2026): una promoción guardada, una
+   * que se está armando sin guardar, o «cómo se dice el descuento». Decide qué
+   * llanta se dibuja; ver `services/vistaPreviaDeOferta.ts`.
+   */
+  foco?: FocoDeVistaPrevia | null;
+  /** Una llanta puntual del inventario. */
+  codigo?: string | null;
+  /** Cuántas llantas lleva la cotización de muestra; sin valor, se elige sola. */
+  cantidad?: number | null;
   /** La marca comercial de la muestra (id de identidad); sin ella, la de la presentación. */
   identidad?: string;
   /** El tema que se está eligiendo en Ajustes (cinta de Navidad, personalizada…). */
@@ -95,13 +114,37 @@ export async function descuentoDeLaMuestra(): Promise<number | null> {
 }
 
 export async function renderPreviewPiece(options: PreviewOptions): Promise<Buffer> {
+  return (await renderPreviewConInfo(options)).png;
+}
+
+/** La pieza y, en palabras, qué llanta se dibujó y qué pasó con lo que se quería ver. */
+export async function renderPreviewConInfo(options: PreviewOptions): Promise<{ png: Buffer; info: InfoDeVistaPrevia }> {
   const ancho = Number(options.ancho);
   if (!Number.isFinite(ancho) || ancho <= 0) return dibujar(options);
   return anchoDeVistaPrevia.run(Math.round(Math.min(2400, Math.max(320, ancho))), () => dibujar(options));
 }
 
-async function dibujar(options: PreviewOptions): Promise<Buffer> {
-  const productos = await muestra();
+/** Las promociones guardadas; si la base no contesta, la vista previa sigue sin ellas. */
+async function promocionesGuardadas(): Promise<Promocion[]> {
+  try {
+    return await listarPromociones();
+  } catch {
+    return [];
+  }
+}
+
+async function dibujar(options: PreviewOptions): Promise<{ png: Buffer; info: InfoDeVistaPrevia }> {
+  const deSiempre = await muestra();
+  const { items, bases } = catalogoParaPromociones();
+  const { productos, cantidad, producto, segundaLlanta, info } = prepararMuestra({
+    items, bases, deSiempre,
+    promos: await promocionesGuardadas(),
+    foco: options.foco ?? null,
+    codigo: options.codigo ?? null,
+    cantidad: options.cantidad ?? null,
+    temporada: politica.promocionDeTemporada,
+    juegoCompleto: politica.juegoCompleto,
+  });
   const tema = {
     paleta: options.paleta,
     fuente: options.fuente,
@@ -118,46 +161,50 @@ async function dibujar(options: PreviewOptions): Promise<Buffer> {
   });
 
   if (options.pieza === "comparativa") {
-    return renderCompareImage({
+    const png = await renderCompareImage({
       dateLabel: fecha,
       sizeLabel: productos[0]?.sizeLabel ?? null,
       products: await Promise.all(productos.slice(0, 3).map((p) => toRenderLine(p))),
       ...tema,
     });
+    return { png, info };
   }
 
   if (options.pieza === "opciones") {
-    return renderOptionsImage({
+    const png = await renderOptionsImage({
       dateLabel: fecha,
       sizeLabel: productos[0]?.sizeLabel ?? null,
-      products: await Promise.all(productos.map((p) => toRenderLine(p))),
-      // Como en el chat: juego de 4 y la del medio como recomendada.
-      cantidad: 4,
+      // Como en el chat: juego completo, con la promoción por cantidad de esa
+      // cantidad ya puesta (`lineasDeOpciones` del Cotizador hace lo mismo).
+      products: await Promise.all(productos.map((p) => toRenderLine(productoParaCantidad(p, politica.juegoCompleto)))),
+      cantidad: politica.juegoCompleto,
       codigoRecomendado: productos.length >= 3 ? productos[1].code : null,
       ...tema,
     });
+    return { png, info: { ...info, cantidad: politica.juegoCompleto } };
   }
 
-  // Cotización: 4 unidades del primer producto, con un descuento de ejemplo
-  // para que se vea la franja dorada y la insignia de ahorro.
-  // Con la promo de temporada vigente y una marca que entra, la muestra sale
-  // como la cotización real: con la 2.ª llanta y su total.
-  const producto = productos[0];
-  const cantidad = 4;
+  // Cotización: la misma cuenta que firma el bot y el Cotizador del panel
+  // (`cuentaDelPanel`): la llanta con la promoción de esa cantidad, y la 2.ª
+  // llanta de temporada solo si la deja más barata.
   const linea = await toRenderLine(producto, cantidad);
-  linea.segundaLlanta = segundaLlantaDe(politica.promocionDeTemporada, producto.brand, cantidad,
-    { hoyConIva: producto.minimumPriceWithTax, listaConIva: producto.customerPriceWithTax });
+  linea.segundaLlanta = segundaLlanta;
   // Como la cotización real: con Black Friday la línea va a precio de lista.
-  if (linea.segundaLlanta) linea.unitConIva = linea.segundaLlanta.precioNormalConIva;
-  const total = linea.segundaLlanta?.totalConIva ?? producto.minimumPriceWithTax * cantidad;
-  return renderQuoteImage({
+  if (segundaLlanta) linea.unitConIva = segundaLlanta.precioNormalConIva;
+  const total = segundaLlanta?.totalConIva ?? producto.minimumPriceWithTax * cantidad;
+  const beneficios = options.beneficiosPara
+    ? await options.beneficiosPara({ marca: producto.brand, cantidad })
+    : options.beneficios ?? [];
+  const png = await renderQuoteImage({
     number: "COT-EJEMPLO",
     dateLabel: fecha,
     lines: [linea],
     subtotal: total / (1 + producto.taxRate),
     iva: total - total / (1 + producto.taxRate),
     total,
-    benefits: options.beneficios,
+    // Los regalos de la pestaña Promociones van dibujados con los beneficios, como en el chat.
+    benefits: [...beneficios, ...textosDeRegalos(producto)],
     ...tema,
   });
+  return { png, info };
 }

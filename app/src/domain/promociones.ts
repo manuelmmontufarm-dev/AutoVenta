@@ -120,6 +120,13 @@ export interface TipoParaElPanel {
   pide: Array<"lleva_paga" | "posicion_porcentaje" | "escalones" | "regalo">;
   /** ¿El precio depende de cuántas llantas lleva? */
   porCantidad: boolean;
+  /**
+   * El tipo dicho en tres o cuatro signos, como lo ve el cliente: «−15 %»,
+   * «−$10», «4x3». Con eso «porcentaje» y «dólares» no se confunden (3-dic-2026).
+   */
+  insignia: string;
+  /** Qué le hace al precio: lo baja parejo, depende de la cantidad, o no lo toca. */
+  grupo: "precio" | "cantidad" | "regalo";
 }
 
 export const COL = {
@@ -147,46 +154,55 @@ export const TIPOS_PARA_EL_PANEL: readonly TipoParaElPanel[] = [
     id: "precio_nuevo", nombre: "Precio de promoción",
     queHace: "Cada llanta tiene su precio nuevo. El de hoy sale tachado y el bot calcula el porcentaje.",
     ejemplo: "Kenda KR20 de $130 a $115", columnas: [COL.precioNuevo], pide: [], porCantidad: false,
+    insignia: "$115", grupo: "precio",
   },
   {
     id: "porcentaje", nombre: "Porcentaje de descuento",
     queHace: "Usted escribe el % de cada llanta y el bot calcula el precio.",
     ejemplo: "15 % menos en las Falken", columnas: [COL.porcentaje], pide: [], porCantidad: false,
+    insignia: "−15 %", grupo: "precio",
   },
   {
     id: "monto", nombre: "Dólares de descuento",
     queHace: "Tantos dólares menos por cada llanta.",
     ejemplo: "$10 menos en cada llanta", columnas: [COL.monto], pide: [], porCantidad: false,
+    insignia: "−$10", grupo: "precio",
   },
   {
     id: "por_llanta", nombre: "Precio por llanta 1, 2, 3 y 4",
     queHace: "Un precio distinto para la 1.ª, la 2.ª, la 3.ª y la 4.ª llanta. Deje vacía la que va a precio normal.",
     ejemplo: "La 4.ª llanta a $50", columnas: [COL.llanta1, COL.llanta2, COL.llanta3, COL.llanta4], pide: [], porCantidad: true,
+    insignia: "4.ª a $50", grupo: "cantidad",
   },
   {
     id: "nxm", nombre: "Lleva N, paga M",
     queHace: "Lleva tantas y paga menos: 4x3, 3x2, 2x1.",
     ejemplo: "4x3: lleva 4 y paga 3", columnas: [COL.aplica], pide: ["lleva_paga"], porCantidad: true,
+    insignia: "4x3", grupo: "cantidad",
   },
   {
     id: "enesima", nombre: "La 2.ª (o la N.ª) llanta con descuento",
     queHace: "Cada segunda, tercera o cuarta llanta va con un % menos. Con 100 % es gratis.",
     ejemplo: "La 2.ª llanta a mitad de precio", columnas: [COL.aplica], pide: ["posicion_porcentaje"], porCantidad: true,
+    insignia: "2.ª −50 %", grupo: "cantidad",
   },
   {
     id: "juego", nombre: "Precio por par o por juego",
     queHace: "Un precio cerrado por el par y/o por el juego de 4.",
     ejemplo: "El juego de 4 por $399", columnas: [COL.juego2, COL.juego4], pide: [], porCantidad: true,
+    insignia: "4 por $399", grupo: "cantidad",
   },
   {
     id: "escalonado", nombre: "Descuento por cantidad",
     queHace: "Mientras más llantas lleva, más descuento en todas.",
     ejemplo: "2 llantas 5 % · 4 llantas 10 %", columnas: [COL.aplica], pide: ["escalones"], porCantidad: true,
+    insignia: "4+ −10 %", grupo: "cantidad",
   },
   {
     id: "regalo", nombre: "Regalo o beneficio",
     queHace: "No cambia el precio: la cotización dice lo que se lleva de regalo.",
     ejemplo: "Alineación gratis con el juego", columnas: [COL.aplica], pide: ["regalo"], porCantidad: false,
+    insignia: "Regalo", grupo: "regalo",
   },
 ];
 

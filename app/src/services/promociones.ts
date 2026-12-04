@@ -456,6 +456,68 @@ export interface PromocionParaElPanel extends Omit<Promocion, "filas"> {
   entranHoy: number;
   noEntranHoy: number;
   resumen: string | null;
+  /** La promoción en tres o cuatro signos, con SUS números: «−25 %», «−$20», «4x3», «desde $75». */
+  insignia: string;
+}
+
+const sinCeros = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+/** «15» si todas dicen lo mismo, «10 a 20» si no; null sin valores. */
+function rango(valores: number[], antes = ""): string | null {
+  const v = valores.filter((n) => Number.isFinite(n) && n > 0);
+  if (!v.length) return null;
+  const [min, max] = [Math.min(...v), Math.max(...v)];
+  return min === max ? `${antes}${sinCeros(min)}` : `${antes}${sinCeros(min)} a ${antes}${sinCeros(max)}`;
+}
+
+/**
+ * LA PROMOCIÓN DE UN VISTAZO (3-dic-2026). Manuel: «porcentaje de descuento y
+ * dólares de descuento no se distinguen». Cada tarjeta lleva su tipo con sus
+ * propios números, que es como se le explica a un cliente: «−25 %», «−$20»,
+ * «4x3», «2.ª −60 %». Sale de lo guardado; el panel no hace cuentas.
+ */
+export function insigniaDePromocion(promo: Pick<Promocion, "tipo" | "parametros" | "filas">, vista: Pick<VistaPrevia, "entran">): string {
+  const p = promo.parametros;
+  const generica = tipoParaElPanel(promo.tipo).nombre;
+  switch (promo.tipo) {
+    case "porcentaje": {
+      const r = p.todas ? rango([p.porcentaje ?? NaN]) : rango(promo.filas.map((f) => f.porcentaje ?? NaN));
+      return r ? `−${r} %` : generica;
+    }
+    case "monto": {
+      const r = rango(promo.filas.map((f) => f.monto ?? NaN), "$");
+      return r ? `−${r}` : generica;
+    }
+    case "precio_nuevo": {
+      const deHoy = vista.entran.map((l) => l.precioPromo ?? NaN).filter((n) => n > 0);
+      const precios = deHoy.length ? deHoy : promo.filas.map((f) => f.precio ?? NaN).filter((n) => n > 0);
+      return precios.length ? `${precios.length > 1 ? "desde " : ""}$${sinCeros(Math.min(...precios))}` : generica;
+    }
+    case "nxm":
+      return Number.isInteger(p.lleva) && Number.isInteger(p.paga) ? `${p.lleva}x${p.paga}` : generica;
+    case "enesima":
+      if (!p.posicion || !p.porcentaje) return generica;
+      return p.porcentaje >= 100 ? `${p.posicion}.ª gratis` : `${p.posicion}.ª −${sinCeros(p.porcentaje)} %`;
+    case "escalonado": {
+      const mayor = [...(p.escalones ?? [])].sort((a, b) => b.porcentaje - a.porcentaje)[0];
+      return mayor ? `${mayor.desde}+ −${sinCeros(mayor.porcentaje)} %` : generica;
+    }
+    case "juego": {
+      const j4 = promo.filas.map((f) => f.juego4 ?? NaN).filter((n) => n > 0);
+      const j2 = promo.filas.map((f) => f.juego2 ?? NaN).filter((n) => n > 0);
+      if (j4.length) return `4 por $${sinCeros(Math.min(...j4))}`;
+      return j2.length ? `2 por $${sinCeros(Math.min(...j2))}` : generica;
+    }
+    case "por_llanta": {
+      // De la 4.ª a la 1.ª: la primera posición que tenga precio propio.
+      for (const i of [3, 2, 1, 0]) {
+        const precios = promo.filas.map((f) => f.porLlanta?.[i]).filter((n): n is number => typeof n === "number");
+        if (precios.length) return Math.min(...precios) <= 0 ? `${i + 1}.ª gratis` : `${i + 1}.ª a $${sinCeros(Math.min(...precios))}`;
+      }
+      return generica;
+    }
+    case "regalo":
+      return "Regalo";
+  }
 }
 
 const marcaBonita = (m: string) => m.charAt(0) + m.slice(1).toLowerCase();
@@ -486,6 +548,7 @@ export function paraElPanel(
     entranHoy: p.todas ? items.length : p.temporada ? deLasMarcas(items, p.marcas) : vista.entran.length,
     noEntranHoy: vista.noEntran.length,
     resumen,
+    insignia: insigniaDePromocion(promo, vista),
   };
 }
 

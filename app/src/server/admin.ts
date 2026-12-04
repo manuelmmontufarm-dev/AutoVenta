@@ -129,13 +129,14 @@ import { authorizeAdvisorTemplatePlan, previewAdvisorTemplatePlan } from "../ser
 import { resumeBotIfUnanswered } from "../services/resumeBot.js";
 import { getPhaseFlags, savePhaseFlags } from "../services/phases.js";
 import {
-  applicableBenefitTexts, createBenefit, deleteBenefit, listBenefits, updateBenefit,
+  applicableBenefits, applicableBenefitTexts, createBenefit, deleteBenefit, listBenefits, updateBenefit, type Benefit,
 } from "../services/benefits.js";
 import {
   brandProfilesForRender, deleteBrandProfile, listBrandProfiles, saveBrandProfile,
 } from "../services/brandProfiles.js";
 import { PALETTE_NAMES, PALETTES, PRICE_FONT_NAMES } from "../render/depotDesign.js";
-import { descuentoDeLaMuestra, renderPreviewPiece } from "../render/preview.js";
+import { descuentoDeLaMuestra, renderPreviewConInfo } from "../render/preview.js";
+import type { BorradorDePromocion, FocoDeVistaPrevia } from "../services/vistaPreviaDeOferta.js";
 import { MODOS_PROMOCION } from "../domain/promocion.js";
 import { negocioPublico } from "./negocioPublico.js";
 import { CABECERA_USUARIO, leerUsuarioDelPuente, marcasParaElPanel } from "./marcaHermana.js";
@@ -3360,6 +3361,44 @@ export function createAdminRouter(): express.Router {
    * Usa el catálogo real cuando hay; si no, un ejemplo, para que la pantalla de
    * ajustes funcione aunque Contífico esté caído.
    */
+  /** El foco que manda el panel, limpio. Lo que no se entiende es «sin foco»: la vista previa de siempre. */
+  const focoDelPedido = (crudo: unknown): FocoDeVistaPrevia | null => {
+    if (!crudo) return null;
+    const f = jsonDelPedido(crudo);
+    if (f.clase === "descuento") return { clase: "descuento" };
+    if (f.clase === "promocion" && Number.isInteger(Number(f.id))) return { clase: "promocion", id: Number(f.id) };
+    if (f.clase === "borrador" && f.borrador && typeof f.borrador === "object") {
+      const borrador = f.borrador as BorradorDePromocion;
+      if (!tipoDelPedido(borrador.tipo)) return null;
+      // El Excel ya subido (y todavía sin guardar): sus filas, por la llave de la subida.
+      const subida = typeof f.subida === "string" ? subidasDePromocion.get(f.subida) : undefined;
+      const reemplaza = Number.isInteger(Number(f.reemplaza)) && Number(f.reemplaza) > 0 ? Number(f.reemplaza) : null;
+      return { clase: "borrador", borrador, filas: subida && subida.tipo === borrador.tipo ? subida.filas : null, reemplaza };
+    }
+    return null;
+  };
+  /** Los beneficios como los tiene el panel en pantalla: solo los prendidos y sin vencer. */
+  const beneficiosDelPedido = (crudo: unknown): Benefit[] => {
+    let lista: unknown;
+    try { lista = JSON.parse(String(crudo)); } catch { return []; }
+    if (!Array.isArray(lista)) return [];
+    const ahora = Date.now();
+    return lista.slice(0, 40).flatMap((b, i): Benefit[] => {
+      const text = String((b as { text?: unknown })?.text ?? "").trim().slice(0, 200);
+      const x = b as { brand?: unknown; minQuantity?: unknown; store?: unknown; expiresAt?: unknown };
+      const vence = x.expiresAt ? Date.parse(String(x.expiresAt)) : NaN;
+      if (!text || (Number.isFinite(vence) && vence <= ahora)) return [];
+      const minimo = Number(x.minQuantity);
+      return [{
+        id: i, text, position: i, active: true,
+        brand: String(x.brand ?? "").trim() || null,
+        minQuantity: Number.isFinite(minimo) && minimo > 0 ? minimo : null,
+        store: String(x.store ?? "").trim() || null,
+        startsAt: null, expiresAt: null,
+      }];
+    });
+  };
+
   router.get("/pieces/preview.png", async (req, res) => {
     try {
       const pieza = String(req.query.pieza ?? "cotizacion");
@@ -3371,16 +3410,29 @@ export function createAdminRouter(): express.Router {
       // El tema llega como JSON ({ id, personalizado }); lo limpia `cintaDelTema` al dibujar.
       const tema = req.query.tema ? jsonDelPedido(req.query.tema) as never : undefined;
       const colores = req.query.colores ? jsonDelPedido(req.query.colores) as never : undefined;
-      const beneficios = req.query.beneficios
-        ? String(req.query.beneficios).split("|").map((b) => b.trim()).filter(Boolean)
-        // La vista previa dibuja un juego completo: con esa cantidad entran
-        // también los beneficios con mínimo (alineación de Mundillantas).
-        : await applicableBenefitTexts({ quantity: politica.juegoCompleto });
+      // Los beneficios se filtran por la llanta y la cantidad que se terminan
+      // dibujando, como en la cotización real: uno «desde 4 llantas» no sale
+      // con 2, ni uno «solo Kenda» en una Falken. El panel manda los suyos
+      // (con lo que se está escribiendo, sin guardar); sin eso, los guardados.
+      const delPanel = req.query.beneficiosJson ? beneficiosDelPedido(req.query.beneficiosJson) : null;
+      const sueltos = req.query.beneficios ? String(req.query.beneficios).split("|").map((b) => b.trim()).filter(Boolean) : null;
+      const beneficiosPara = async ({ marca, cantidad }: { marca: string; cantidad: number }): Promise<readonly string[]> =>
+        delPanel ? applicableBenefits(delPanel, { brands: [marca], quantity: cantidad }).map((b) => b.text)
+          : sueltos ?? await applicableBenefitTexts({ brands: [marca], quantity: cantidad });
       // El panel pide la imagen al ancho de su recuadro: llega mucho antes (render/quoteImage.ts).
       const ancho = req.query.ancho ? Number(req.query.ancho) : undefined;
-      const png = await comoVistaPrevia(() => renderPreviewPiece({ pieza, paleta, fuente, plantilla, modo, promocion, beneficios, tema, colores, ancho }));
+      // Qué se está mirando (3-dic-2026): una promoción guardada, una que se
+      // arma sin guardar o «cómo se dice el descuento». Decide la llanta.
+      const foco = focoDelPedido(req.query.foco);
+      const codigo = req.query.codigo ? String(req.query.codigo).slice(0, 80) : null;
+      const cantidad = req.query.cantidad ? Number(req.query.cantidad) : null;
+      const { png, info } = await comoVistaPrevia(() => renderPreviewConInfo({
+        pieza, paleta, fuente, plantilla, modo, promocion, beneficiosPara, tema, colores, ancho, foco, codigo, cantidad,
+      }));
       res.setHeader("Content-Type", "image/png");
       res.setHeader("Cache-Control", "no-store");
+      // Qué llanta se dibujó y qué pasó con lo que se quería ver, en palabras.
+      res.setHeader("X-Vista-Previa", encodeURIComponent(JSON.stringify(info)));
       res.send(png);
     } catch (error) {
       console.error("❌ Vista previa de pieza falló:", error);
