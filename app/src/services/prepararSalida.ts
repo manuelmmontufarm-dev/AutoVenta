@@ -123,6 +123,7 @@ import { equivalentesDevueltos } from "../domain/equivalentesPorMostrar.js";
 import { soloLoDelTurno } from "../pipeline/corteDelTurno.js";
 import { LINEA_ASESOR_REVISANDO, pideElPrecio, sinNoHay } from "../domain/sinNoHay.js";
 import { avisarPedidoSinStock, codigosMostrados } from "./sinStockAlAsesor.js";
+import { avisarLlantaDePedido } from "./llantaDePedidoAlAsesor.js";
 
 /**
  * De qué puerta viene el texto.
@@ -769,6 +770,26 @@ export const PASOS: readonly PasoDeSalida[] = [
         return limpio;
       }
       return sinNoHay(texto, { hayOpciones });
+    },
+  },
+  {
+    // LA LISTA DE PEDIDO (Competimotor/Mundillantas, 4-dic-2026): si el turno
+    // mostró o cotizó una llanta que no está en Fénix sino en la lista de las
+    // que se consiguen el mismo día, el asesor se entera para conseguirla. El
+    // texto al cliente no cambia: se le habla como si estuviera en stock.
+    // Sin `politica.listaDePedido` (Depot) no hace nada.
+    nombre: "llanta_de_pedido",
+    corre: ["respuesta", "retomada"],
+    async aplicar(texto, ctx) {
+      if (!politica.listaDePedido) return texto;
+      await avisarLlantaDePedido({
+        conversation: ctx.conversation,
+        huella: ctx.huella ?? [],
+        textoDelCliente: ctx.textoDelCliente,
+      }).catch((e: unknown) => {
+        console.error(`⚠️ Conv ${ctx.conversation.id}: no salió el aviso de llanta de pedido:`, e instanceof Error ? e.message : e);
+      });
+      return texto;
     },
   },
   {

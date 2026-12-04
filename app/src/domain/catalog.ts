@@ -59,6 +59,13 @@ export interface CatalogItem {
    */
   preciosPorPago?: { tarjetaConIva: number; efectivoConIva: number };
   /**
+   * Llanta de la LISTA DE PEDIDO (Competimotor/Mundillantas, 4-dic-2026): no está
+   * en el inventario de Fénix, el negocio la consigue el mismo día. El bot solo
+   * la ve cuando el inventario principal no tiene la medida (o el tipo) pedida
+   * y al asesor le llega un aviso. Ver `services/fuentes/listaDePedido.ts`.
+   */
+  deLaListaDePedido?: boolean;
+  /**
    * La promoción de precio que esta llanta lleva HOY (Black Friday de
    * Competimotor, 20-nov-2026): la pone `aplicarPreciosEspeciales` al armar el
    * catálogo y la quita la siguiente sincronización pasada la fecha. Con ella,

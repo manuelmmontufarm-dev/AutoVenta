@@ -140,7 +140,8 @@ import { descuentoDeLaMuestra, renderPreviewConInfo } from "../render/preview.js
 import type { BorradorDePromocion, FocoDeVistaPrevia } from "../services/vistaPreviaDeOferta.js";
 import { MODOS_PROMOCION } from "../domain/promocion.js";
 import { negocioPublico } from "./negocioPublico.js";
-import { CABECERA_USUARIO, leerUsuarioDelPuente, marcasParaElPanel } from "./marcaHermana.js";
+import { CABECERA_USUARIO, configDelPuente, leerUsuarioDelPuente, marcasParaElPanel } from "./marcaHermana.js";
+import { estadoListaDePedido, importarListaDePedido, ListaRechazada, quitarListaDePedido } from "../services/fuentes/listaDePedido.js";
 import { atenderPendientes, reorganizarEtapas } from "../services/hubMaintenance.js";
 import {
   getChannelConfig,
@@ -2033,6 +2034,65 @@ export function createAdminRouter(): express.Router {
         error: error instanceof Error ? error.message : "No se pudo importar el catálogo",
       });
     }
+  });
+
+  // ── Lista de pedido: llantas que se consiguen el mismo día (4-dic-2026) ──────
+  // Competimotor y Mundillantas: UNA subida vale para las dos marcas. El panel
+  // que la recibe la guarda, la usa y se la reenvía a la marca hermana por el
+  // puente (`MARCA_HERMANA_URL` + `MARCA_HERMANA_KEY`); la que llega con
+  // ?desdeHermana=1 no se reenvía otra vez. Sin `politica.listaDePedido`
+  // (Depot) estas rutas dicen que no existe.
+  const reenviarALaHermana = async (
+    metodo: "POST" | "DELETE",
+    ruta: string,
+    cuerpo?: Buffer,
+  ): Promise<{ ok: boolean; error?: string } | null> => {
+    const puente = configDelPuente();
+    if (!puente) return null;
+    try {
+      const r = await fetch(`${puente.url}/api${ruta}`, {
+        method: metodo,
+        headers: { "x-admin-key": puente.clave, ...(cuerpo ? { "content-type": "application/octet-stream" } : {}) },
+        ...(cuerpo ? { body: new Uint8Array(cuerpo) } : {}),
+        signal: AbortSignal.timeout(60_000),
+      });
+      const dato = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      return r.ok && dato.ok !== false ? { ok: true } : { ok: false, error: dato.error ?? `respondió ${r.status}` };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : "no contestó" };
+    }
+  };
+
+  router.get("/catalog/pedido", async (_req, res) => {
+    if (!politica.listaDePedido) return res.json({ ok: true, habilitada: false, lista: null });
+    res.json({ ok: true, habilitada: true, lista: await estadoListaDePedido(), conHermana: Boolean(configDelPuente()) });
+  });
+
+  router.post("/catalog/pedido/import", archivoCrudo, async (req, res) => {
+    if (!politica.listaDePedido) return res.status(404).json({ ok: false, error: "Este negocio no usa lista de pedido." });
+    const cuerpo = cuerpoDelArchivo(req);
+    if (!cuerpo) return res.status(400).json({ ok: false, error: "Falta el archivo (cuerpo vacío)" });
+    const desdeHermana = req.query.desdeHermana === "1";
+    const nombre = nombreDelArchivo(req);
+    try {
+      const importado = await importarListaDePedido(nombre, cuerpo, { origen: desdeHermana ? "marca hermana" : negocio.nombre });
+      const hermana = desdeHermana
+        ? null
+        : await reenviarALaHermana("POST", `/catalog/pedido/import?desdeHermana=1&nombre=${encodeURIComponent(nombre)}`, cuerpo);
+      res.json({ ok: true, ...importado, hermana, lista: await estadoListaDePedido() });
+    } catch (error) {
+      res.status(error instanceof ListaRechazada ? 400 : 500).json({
+        ok: false,
+        error: error instanceof Error ? error.message : "No se pudo cargar la lista",
+      });
+    }
+  });
+
+  router.delete("/catalog/pedido", async (req, res) => {
+    if (!politica.listaDePedido) return res.status(404).json({ ok: false, error: "Este negocio no usa lista de pedido." });
+    await quitarListaDePedido();
+    const hermana = req.query.desdeHermana === "1" ? null : await reenviarALaHermana("DELETE", "/catalog/pedido?desdeHermana=1");
+    res.json({ ok: true, hermana });
   });
 
   router.get("/catalog/mapeo", async (_req, res) => {

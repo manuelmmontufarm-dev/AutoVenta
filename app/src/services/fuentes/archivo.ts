@@ -125,12 +125,12 @@ export const MAPEO_FACTURAS_DEFECTO: FacturasMapeo = {
   },
 };
 
-async function leerSetting(key: string): Promise<unknown> {
+export async function leerSetting(key: string): Promise<unknown> {
   const [row] = await sql<{ value: unknown }[]>`select value from settings where key = ${key}`;
   return row?.value ?? null;
 }
 
-async function guardarSetting(key: string, value: unknown): Promise<void> {
+export async function guardarSetting(key: string, value: unknown): Promise<void> {
   await sql`
     insert into settings (key, value) values (${key}, ${sql.json(value as never)})
     on conflict (key) do update set value = excluded.value, updated_at = now()
@@ -362,7 +362,7 @@ const esXlsViejo = (cuerpo: Buffer) =>
 const esZip = (cuerpo: Buffer) => cuerpo.length > 1 && cuerpo[0] === 0x50 && cuerpo[1] === 0x4b;
 
 /** Todas las hojas del archivo, decidido por el CONTENIDO y no por el nombre. */
-async function hojasDelArchivo(cuerpo: Buffer): Promise<HojaCruda[]> {
+export async function hojasDelArchivo(cuerpo: Buffer): Promise<HojaCruda[]> {
   if (esXlsViejo(cuerpo)) return hojasDeSheetJs(cuerpo);
   if (esZip(cuerpo)) return hojasDeXlsx(cuerpo);
   const texto = textoDelArchivo(cuerpo);

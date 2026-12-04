@@ -35,6 +35,8 @@ export const POLITICA_MUNDILLANTAS: PoliticaComercial = {
   // con B (las 6 cuotas también) y el C se ofrece si paga en efectivo o por
   // transferencia, o si pide descuento. El A no se usa en ningún lado.
   precioDeCotizacion: "tarjeta",
+  // Carlos, 2-dic-2026: la «lista de precio mayorista» de llantas que consiguen el mismo día.
+  listaDePedido: true,
   // Manuel, 20-nov-2026 (capacitación con Carlos): la lista de 2 o 3 opciones
   // cierra con botones 1 / 2 / 3 para tocar, en vez de escribir el número.
   botonesDeOpciones: true,

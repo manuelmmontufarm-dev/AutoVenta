@@ -627,9 +627,11 @@ function opcionesEnAro(aro: number, tipo: string | null, medidaConfirmada?: stri
   // La medida en pulgadas que el negocio vende como la suya (Competimotor:
   // 30X9.5R15 = 235/75R15, `equivalenciasEnPulgadas`) no tiene ancho en mm y
   // el filtro la sacaba: entra igual, y la escalera la trata como equivalente.
+  // La lista de pedido (Competimotor) se asoma según su medida, su ancho y el tipo pedido.
+  const delAro = searchByRim(aro, { tipo: pedido, medida: medidaConfirmada ?? null, ancho });
   const enElAro = ancho === null
-    ? searchByRim(aro)
-    : searchByRim(aro).filter((item) => item.size?.width === ancho || equivalenciaEnPulgadas(medidaConfirmada, item.sizeLabel));
+    ? delAro
+    : delAro.filter((item) => item.size?.width === ancho || equivalenciaEnPulgadas(medidaConfirmada, item.sizeLabel));
   // Sin tipo pedido pero con una camioneta sobre la mesa, el aro se filtra a
   // lo que una camioneta monta. Ver `domain/claseDeVehiculo.ts`.
   const delTipo = pedido
@@ -2289,7 +2291,7 @@ export function buildTools(ctx: AgentContext) {
         ? coherentes[0]
         : null;
       const poolDeLaMedida = reglaPorMarca && medidaUnica?.size
-        ? searchBySize(medidaUnica.size).filter(
+        ? searchBySize(medidaUnica.size, { tipo: tipoPedido }).filter(
             (p) => p.sizeLabel === medidaUnica.sizeLabel && !violaRestriccionesDeLlanta(p.sizeLabel, restricciones),
           )
         : null;
