@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { DETALLE_VENTA, ETAPA_META, estadoDeLaVenta, type Ticket } from "../data/types";
-import { horaLista } from "../lib/format";
+import { coincideTelefono, horaLista, telefonoLegible } from "../lib/format";
 import { navigate } from "../router";
 import { useHub, useNow } from "../store";
 import { IconSearch } from "../components/icons";
 import { IconAsesor } from "../components/icons";
+import { NombreCliente } from "../components/cliente";
 import { AtiendePill, CierreBadge, EmptyState, MarcaAsesor, MedidaChip, PageHeader, SkeletonRows, StageBadge, primeroElAsesor } from "../components/ui";
 
 /**
@@ -31,7 +32,6 @@ const COLUMNAS = "minmax(200px,1.4fr) 130px minmax(0,1fr) 88px 130px";
 function Fila({ ticket, now }: { ticket: Ticket; now: number }) {
   const espera = ticket.estado === "abierto" && ticket.sinLeer > 0;
   const cerrado = ticket.estado === "cerrado";
-  const titulo = ticket.nombre ?? ticket.telefono;
   const hora = horaLista(ticket.ultimaActividad, now);
 
   const asesor = !cerrado && ticket.atiende === "humano";
@@ -56,7 +56,7 @@ function Fila({ ticket, now }: { ticket: Ticket; now: number }) {
     >
       {/* Escritorio: una fila de tabla */}
       <div className="hidden h-14 items-center gap-5 px-5 md:grid" style={{ gridTemplateColumns: COLUMNAS }}>
-        <span className={`truncate text-[14px] ${espera ? "font-semibold" : "font-medium"}`}>{titulo}</span>
+        <NombreCliente nombre={ticket.nombre} telefono={ticket.telefono} enFila className={`text-[14px] ${espera ? "font-semibold" : "font-medium"}`} />
         <span>{ticket.medida ? <MedidaChip medida={ticket.medida} /> : <span className="text-[13px] text-text2">Sin medida</span>}</span>
         <span className={`truncate text-[13px] ${espera ? "font-medium text-text" : "text-text2"}`}>{ETAPA_META[ticket.etapa].nombre}</span>
         <span className={`tnum text-right font-mono text-[12px] whitespace-nowrap ${espera ? "font-bold text-signal" : "font-medium text-text2"}`}>{hora}</span>
@@ -66,7 +66,7 @@ function Fila({ ticket, now }: { ticket: Ticket; now: number }) {
       {/* Teléfono: la misma fila, apilada */}
       <div className="flex flex-col gap-1.5 px-4 py-3 md:hidden">
         <div className="flex items-baseline justify-between gap-2.5">
-          <span className={`truncate text-[15px] ${espera ? "font-semibold" : "font-medium"}`}>{titulo}</span>
+          <NombreCliente nombre={ticket.nombre} telefono={ticket.telefono} enFila className={`text-[15px] ${espera ? "font-semibold" : "font-medium"}`} />
           <span className={`tnum shrink-0 font-mono text-[12px] ${espera ? "font-bold text-signal" : "font-medium text-text2"}`}>{hora}</span>
         </div>
         <div className="flex items-center gap-3">
@@ -108,9 +108,10 @@ export function Inbox() {
     const texto = q.trim().toLowerCase();
     if (!texto) return abiertos;
     const hallados = [...tickets].sort(ordenar).filter((t) => {
-      // El teléfono también como se escribe acá: «0991234567» encuentra al 593991234567.
-      const local = t.telefono.replace(/\D/g, "").replace(/^593/, "0");
-      const blob = `${t.nombre ?? ""} ${t.telefono} ${local} ${t.medida ?? ""} ${t.vehiculo ?? ""}`.toLowerCase();
+      // El número como lo escribe un asesor —«099 123 4567», «0991234567»,
+      // «991234567», «+593 99…»— encuentra al 593991234567 (helper en lib/format).
+      if (coincideTelefono(t.telefono, texto)) return true;
+      const blob = `${t.nombre ?? ""} ${telefonoLegible(t.telefono)} ${t.medida ?? ""} ${t.vehiculo ?? ""}`.toLowerCase();
       return blob.includes(texto);
     });
     // Buscando también: los abiertos de un asesor primero.
@@ -127,7 +128,7 @@ export function Inbox() {
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Buscar por nombre, medida o vehículo"
+        placeholder="Nombre, número, medida o vehículo"
         aria-label="Buscar conversaciones"
         // 16 px en el teléfono: por debajo iOS hace zoom al enfocar y la pantalla queda corrida.
         className="min-w-0 flex-1 bg-transparent text-[16px] outline-none md:text-[13px]"

@@ -16,7 +16,8 @@ import { SelectorDeMes, etiquetaDeMes } from "../components/mes";
 import { BlockTitle, MarcaAsesor, MedidaChip, Modal, PageHeader } from "../components/ui";
 import { authHeaders } from "../data/realSource";
 import { ETAPAS, ETAPA_META, TODOS, type Etapa, type FinalStage, type Ticket } from "../data/types";
-import { horaLista, money, relTime } from "../lib/format";
+import { clienteConTelefono, horaLista, money, relTime } from "../lib/format";
+import { NombreCliente } from "../components/cliente";
 import { navigate } from "../router";
 import { useHub, useNow } from "../store";
 import { CerrarSheet } from "./TicketDetail";
@@ -47,9 +48,18 @@ function Tarjeta({ ticket, now, arrastrando = false, onMover }: { ticket: Ticket
       className={`flex w-full flex-col gap-2 rounded-[8px] border bg-surface px-3.5 py-3 text-left ${espera ? "border-signal/40" : "border-line"} ${asesor && !arrastrando ? "shadow-[inset_3px_0_0_var(--color-text)]" : ""} ${arrastrando ? "shadow-pop" : ""}`}
       style={{ cursor: arrastrando ? "grabbing" : "pointer" }}
     >
-      <div className="flex items-baseline justify-between gap-2.5">
-        <span className={`truncate text-[14px] md:text-[14px] ${espera ? "font-semibold" : "font-medium"}`}>{ticket.nombre ?? ticket.telefono}</span>
-        <span className={`tnum shrink-0 font-mono text-[11px] ${espera ? "font-bold text-signal" : "font-medium text-text2"}`}>{horaLista(ticket.ultimaActividad, now)}</span>
+      {/* Columna angosta: el número va debajo del nombre, no al lado, para que
+          el nombre no quede en tres letras. */}
+      <div className="flex items-start justify-between gap-2.5">
+        <NombreCliente
+          nombre={ticket.nombre}
+          telefono={ticket.telefono}
+          apilado
+          enFila
+          className={`text-[14px] ${espera ? "font-semibold" : "font-medium"}`}
+          telClassName="text-[11.5px]"
+        />
+        <span className={`tnum shrink-0 pt-[3px] font-mono text-[11px] ${espera ? "font-bold text-signal" : "font-medium text-text2"}`}>{horaLista(ticket.ultimaActividad, now)}</span>
       </div>
       <div className="flex items-center justify-between gap-2">
         {ticket.medida ? <MedidaChip medida={ticket.medida} /> : <span className="text-[13px] text-text2">Sin medida</span>}
@@ -213,7 +223,10 @@ function PanelFinal({ data, now, onCerrar }: { data: FinalStage; now: number; on
                     onClick={() => { onCerrar(); navigate(`ticket/${t.id}`); }}
                     className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-baseline gap-4 border-b border-line py-2.5 text-left text-[13px] hover:bg-bg"
                   >
-                    <span className="truncate font-medium">{t.nombre ?? t.telefono}{t.medida && <span className="ml-2 font-mono text-[12px] text-text2">{t.medida}</span>}</span>
+                    <span className="flex min-w-0 items-baseline gap-2">
+                      <NombreCliente nombre={t.nombre} telefono={t.telefono} enFila className="font-medium" />
+                      {t.medida && <span className="hidden shrink-0 font-mono text-[12px] text-text2 sm:inline">{t.medida}</span>}
+                    </span>
                     <span className={t.cierre === "ganado" ? "font-medium text-ok" : t.cierre === "perdido" ? "font-medium text-signal" : "text-text2"}>
                       {t.cierre === "ganado" ? "Ganado" : t.cierre === "perdido" ? "Perdido" : "Sigue abierto"}
                       {t.cierre === "ganado" && t.venta !== undefined && t.venta !== "completa" && (
@@ -263,15 +276,15 @@ function AccionesPuestaAlDia({ onListo }: { onListo: () => void }) {
         const n = d.movimientos.length;
         setPrevio({ accion, n, texto: n === 0 ? "No hay tarjetas que mover: todas están donde corresponde."
           : `Se moverían ${n} tarjeta${n === 1 ? "" : "s"}, solo las que ya tienen medida o visita identificada:\n` +
-            d.movimientos.slice(0, 8).map((m: { nombre: string; de: string; a: string; motivo: string }) =>
-              `· ${m.nombre ?? "sin nombre"}: ${m.de} → ${m.a} (${m.motivo})`).join("\n") +
+            d.movimientos.slice(0, 8).map((m: { nombre: string | null; telefono?: string; de: string; a: string; motivo: string }) =>
+              `· ${clienteConTelefono(m.nombre, m.telefono) || "sin nombre"}: ${m.de} → ${m.a} (${m.motivo})`).join("\n") +
             (n > 8 ? `\n… y ${n - 8} más` : "") });
       } else {
         const n = d.candidatos;
         setPrevio({ accion, n, texto: n === 0 ? "No hay conversaciones sin responder dentro de las 24 h."
           : `El bot le escribiría a ${n} cliente${n === 1 ? "" : "s"} que quedaron sin respuesta y siguen dentro de las 24 h:\n` +
-            d.resultados.slice(0, 8).map((x: { nombre: string; telefono: string }) =>
-              `· ${x.nombre ?? x.telefono}`).join("\n") + (n > 8 ? `\n… y ${n - 8} más` : "") });
+            d.resultados.slice(0, 8).map((x: { nombre: string | null; telefono: string }) =>
+              `· ${clienteConTelefono(x.nombre, x.telefono)}`).join("\n") + (n > 8 ? `\n… y ${n - 8} más` : "") });
       }
     } catch (e) {
       setResultado(e instanceof Error ? e.message : "Falló");
@@ -333,7 +346,7 @@ function MoverSheet({ ticket, onMover, onCerrarTicket, onCancelar }: {
       <div className="p-5">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-[15px] font-semibold">{ticket.nombre ?? ticket.telefono}</p>
+            <p className="flex min-w-0"><NombreCliente nombre={ticket.nombre} telefono={ticket.telefono} className="text-[15px] font-semibold" telClassName="text-[12.5px]" /></p>
             <p className="mt-0.5 text-[13px] text-text2">Está en {ETAPA_META[ticket.etapa].nombre}. ¿A dónde lo movemos?</p>
           </div>
           <button onClick={onCancelar} className="text-text2" aria-label="Cancelar"><IconX size={17} /></button>

@@ -5,7 +5,8 @@ import { IconBack, IconDoc, IconRefresh, IconX } from "../components/icons";
 import { BlockTitle, Campo, CierreBadge, CierreIcon, MedidaChip, Modal, Segmented } from "../components/ui";
 import { CIERRE_META, DETALLE_VENTA, ETAPA_META, enlaceRegistrarVenta, estadoDeLaVenta, ventaCompleta, type AccionDelHistorial, type Cierre, type DatosCierreGanado, type Mensaje, type Ticket } from "../data/types";
 import { AgregarFactura, CamposCierreGanado, DATOS_VACIOS, faltaParaCerrar } from "../components/venta";
-import { diaDelChat, etiquetaVisita, money, relTime } from "../lib/format";
+import { clienteConTelefono, diaDelChat, etiquetaVisita, money, relTime } from "../lib/format";
+import { NombreCliente } from "../components/cliente";
 import { navigate } from "../router";
 import { source, useHub, useNow } from "../store";
 
@@ -160,8 +161,15 @@ export function TicketDetail({ id }: { id: number }) {
           <button onClick={() => navigate("inbox")} className="grid h-9 w-9 shrink-0 place-items-center self-center rounded-[6px] text-text2 md:hidden" aria-label="Volver al Inbox">
             <IconBack size={20} />
           </button>
-          <h1 className="truncate text-[17px] font-semibold tracking-[-0.01em] md:text-[22px]">{ticket.nombre ?? ticket.telefono}</h1>
-          {ticket.nombre && <span className="tnum hidden font-mono text-[13px] text-text2 lg:inline">{ticket.telefono}</span>}
+          <h1 className="flex min-w-0">
+            <NombreCliente
+              nombre={ticket.nombre}
+              telefono={ticket.telefono}
+              apilado="movil"
+              className="text-[17px] leading-tight font-semibold tracking-[-0.01em] md:text-[22px]"
+              telClassName="text-[12.5px] font-normal md:text-[13px]"
+            />
+          </h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {abierto && (
@@ -803,7 +811,7 @@ export function CerrarSheet({
           </button>
         </div>
         <p className="mb-5 text-[13px] text-text2">
-          {ticket.nombre ?? ticket.telefono}
+          {clienteConTelefono(ticket.nombre, ticket.telefono)}
           {ticket.cotizacion && ` · ${money(ticket.cotizacion.total)}`}
         </p>
         <div className="flex flex-col gap-2" role="radiogroup" aria-label="Motivo del cierre">

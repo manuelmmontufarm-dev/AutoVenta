@@ -66,6 +66,7 @@ export interface MetricasComprobables {
   registradas: Array<{
     ticketId: number;
     nombre: string | null;
+    telefono?: string;
     facturas: Array<{ numero: string; dia: string; monto: number; vendedor: string }>;
     total: number;
     dia: string;                     // "YYYY-MM-DD" del primer registro con factura

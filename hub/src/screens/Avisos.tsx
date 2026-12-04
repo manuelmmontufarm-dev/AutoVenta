@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { IconCampana, IconChevronR } from "../components/icons";
 import { EmptyState, PageHeader } from "../components/ui";
+import { NombreCliente } from "../components/cliente";
 import { activarPush, configPush, desactivarPush, esIos, estadoPush, instalada, useAvisos, type Aviso, type ConfigPush, type EstadoPush } from "../data/avisos";
 import { diaDelChat, horaCorta } from "../lib/format";
 import { navigate } from "../router";
@@ -96,7 +97,14 @@ function Fila({ aviso }: { aviso: Aviso }) {
         <span className="tnum w-11 shrink-0 pt-0.5 font-mono text-[13px] text-text2">{horaCorta(aviso.cuando)}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-[14px] font-semibold">{enFrase(aviso.titulo)}</span>
-          <span className="block truncate text-[13px] text-text2">{aviso.cliente ? `${aviso.cliente} · ` : ""}{resumen}</span>
+          {/* El cliente en su propia línea, con el número entero: compartiendo
+              renglón con el resumen, en el teléfono el nombre quedaba en «Carl…». */}
+          {aviso.cliente && (
+            <span className="flex min-w-0 text-[13px]">
+              <NombreCliente nombre={aviso.cliente} telefono={aviso.telefono} enFila className="font-medium text-text" />
+            </span>
+          )}
+          {resumen && <span className="block truncate text-[13px] text-text2">{resumen}</span>}
         </span>
         <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${aviso.canal === "app" ? "bg-text text-white" : "border border-line text-text2"}`}>
           {aviso.canal === "app" ? "App" : aviso.estado === "failed" ? "WhatsApp falló" : "WhatsApp"}
