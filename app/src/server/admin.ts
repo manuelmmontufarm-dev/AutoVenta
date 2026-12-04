@@ -61,6 +61,7 @@ import {
   searchByText,
   catalogoParaPromociones,
   syncCatalog,
+  reaplicarPromocionesAlCatalogo,
 } from "../services/catalog.js";
 import { TIPOS_DE_PROMOCION, TIPOS_PARA_EL_PANEL, errorDeParametros, productoParaCantidad, textosDeRegalos, tipoParaElPanel, type FilaDePromocion, type TipoDePromocion } from "../domain/promociones.js";
 import {
@@ -2079,7 +2080,8 @@ export function createAdminRouter(): express.Router {
     });
   /** Tras un cambio: el catálogo se vuelve a armar ya, para que el bot cotice con la promo al momento. */
   const reaplicarPromociones = async () => {
-    await syncCatalog().catch((error) => console.warn("⚠️ No se pudo rearmar el catálogo tras cambiar una promoción:", error instanceof Error ? error.message : error));
+    // Con el inventario que ya está en memoria: el interruptor no espera a Contífico.
+    await reaplicarPromocionesAlCatalogo().catch((error) => console.warn("⚠️ No se pudo rearmar el catálogo tras cambiar una promoción:", error instanceof Error ? error.message : error));
   };
 
   router.get("/promociones", exigirPromociones, async (_req, res) => {

@@ -164,6 +164,18 @@ export function muestraFranjaDeTemporada(tema: Partial<ConfigDeTema> | null | un
 }
 
 /**
+ * ¿La pieza NOMBRA la promoción del panel que lleva la llanta («4X3», «SEMANA
+ * KENDA»)? Con «Normal» SÍ (4-dic-2026). «Normal» apaga la franja de la promo
+ * de temporada, no el nombre de una promoción que el negocio armó y prendió:
+ * Manuel creó un 4x3 con el tema Normal y «el PDF no dice nada de 4x3» — el
+ * precio bajaba y nada decía por qué. Sigue valiendo «un solo encabezado»: si
+ * el tema trae su propia cinta (Navidad, personalizado…), va esa y no esta.
+ */
+export function muestraFranjaDePromocion(tema: Partial<ConfigDeTema> | null | undefined): boolean {
+  return cintaDelTema(tema, { hayFranjaDeTemporada: true }) === null;
+}
+
+/**
  * El tema que el PANEL marca como elegido. «automatico» ya no es una opción:
  * equivale a Black Friday mientras la promo de temporada corre y a Normal el
  * resto del tiempo, que es exactamente lo que sale en la pieza.

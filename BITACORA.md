@@ -1,3 +1,29 @@
+## 4-dic-2026 · Panel · «Oferta y diseño»: al instante, y cada promoción se ve en acción (fix/oferta-diseno-instantaneo)
+
+- **Qué:** (1) Prender o apagar una promoción ya no vuelve a bajar el inventario: el catálogo se rearma con
+  lo que está en memoria (`reaplicarPromocionesAlCatalogo` en `services/catalog.ts`; los armados van en
+  fila, así dos toques seguidos publican siempre lo último). El interruptor cambia en la pantalla en el
+  mismo toque y, si el servidor falla, vuelve atrás y lo dice. La lista va dibujando cada promoción por
+  adelantado, así «Ver cómo le llega al cliente» sale de memoria. (2) La imagen de una promoción se dibuja
+  SIEMPRE con la promoción puesta —apagada, vencida, programada o con «Quién la ve» en Nadie— y la nota de
+  arriba dice por qué hoy ningún cliente la recibe. Vale para las de Excel, el «Descuento de siempre» y la
+  de temporada (`segundaLlantaDeMuestra`, solo para dibujar). (3) «Nueva promoción»: cada tipo nace con los
+  números de su insignia (4x3, 2.ª −50 %, 4+ −10 %) y se dibuja al elegirlo; si falta un dato se dibuja con
+  un ejemplo y la nota dice qué falta. Pasos en otro orden: tipo → números y «Qué va a pasar» (en palabras
+  y con la cuenta de 1, 2, 3 y 4 llantas) → nombre y fechas (opcional; sin nombre se llama «4x3») → llantas
+  → así queda. La misma cuenta de 1 a 4 llantas sale sobre la imagen y tocarla cambia la cantidad.
+- **Por qué:** Manuel, 4-dic, con capturas de Depot: «se demora demasiado en activar y apagar», Black
+  Friday prendida (vencida el 30-nov) y la imagen seguía con el −25 %, y eligió «4x3» y la imagen no decía
+  nada de 4x3. «Cada PDF tiene que mostrar un ejemplo de cómo se vería esta promo en acción».
+- **Lo único que cambia para el cliente:** con el tema «Normal» (el de Depot) la pieza ahora NOMBRA la
+  promoción del panel que lleva la llanta (franja «4X3 · PRECIO ESPECIAL −N %»); antes el precio bajaba y
+  nada decía por qué (`muestraFranjaDePromocion`). La franja de temporada sigue apagada con «Normal». Una
+  promoción apagada o vencida sigue sin cotizarse; «en acción» es solo la imagen del panel.
+- **Probado:** `test/reaplicarPromociones.test.ts` (3: sin volver a la fuente, sin colgarse de una
+  sincronización lenta, orden de dos toques), `test/vistaPreviaDeOferta.test.ts` (35), promociones,
+  temporada, fuentes y catálogo por archivo en verde; typecheck de app y hub. En el navegador: ver el PR.
+- **Horas:** 3.
+
 ## 3-dic-2026 · Panel · «Oferta y diseño»: la vista previa muestra lo que se está armando (claude/oferta-diseno-vista-previa)
 
 - **Qué:** la imagen de la derecha sigue a lo que se toca. Prender o apagar una promoción la muestra en una

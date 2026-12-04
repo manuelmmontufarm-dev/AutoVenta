@@ -211,6 +211,12 @@ export interface Piezas {
   probar: (cambio: Partial<Apariencia>) => void;
   /** El cursor está sobre una opción: se va dibujando para que el clic no espere. */
   asomar: (cambio: Partial<Apariencia>, otroFoco?: FocoDeVistaPrevia) => void;
+  /**
+   * Va dibujando por adelantado lo que el negocio puede tocar después (cada
+   * promoción de la lista), de a una, para que al tocarla ya esté lista.
+   * Devuelve cómo cancelarlo.
+   */
+  adelantar: (focos: FocoDeVistaPrevia[]) => () => void;
   sinAplicar: boolean;
   guardando: boolean;
   aplicar: () => Promise<void>;
@@ -340,6 +346,18 @@ export function usePiezas(): Piezas {
     espera.current = setTimeout(() => { void imagen(consultaDe({ ...apariencia, ...cambio }, otroFoco)).catch(() => undefined); }, 140);
   }, [apariencia, consultaDe]);
 
+  const adelantar = useCallback((focos: FocoDeVistaPrevia[]) => {
+    let vivo = true;
+    void (async () => {
+      for (const f of focos) {
+        if (!vivo) return;
+        // De a una: el servidor dibuja primero lo que el negocio está mirando.
+        await imagen(consultaDe(apariencia, f)).catch(() => undefined);
+      }
+    })();
+    return () => { vivo = false; };
+  }, [apariencia, consultaDe]);
+
   const actualizarFoco = useCallback((f: FocoDeVistaPrevia | null, r = "") => { setFoco(f); setRotulo(f ? r : ""); }, []);
   const mirar = useCallback((f: FocoDeVistaPrevia | null, r = "") => {
     actualizarFoco(f, r);
@@ -371,7 +389,7 @@ export function usePiezas(): Piezas {
   };
 
   return {
-    cargando, error, setError, apariencia, opciones, probar, asomar,
+    cargando, error, setError, apariencia, opciones, probar, asomar, adelantar,
     sinAplicar, guardando, aplicar,
     deshacer: () => guardada && setApariencia(guardada),
     benefits, setBenefits,
@@ -1058,6 +1076,46 @@ export function SeccionTemporada({ onError, onCambio }: { onError: (v: string) =
 // ── La vista previa ─────────────────────────────────────────────────────────
 
 const CANTIDADES = [1, 2, 3, 4];
+const plata = (n: number) => `$${n.toFixed(2)}`;
+
+/**
+ * La cuenta con 1, 2, 3 y 4 llantas, en números: con cuántas rebaja y cuánto
+ * se ahorra el cliente (4-dic-2026). Una promoción por cantidad (4x3, la 2.ª a
+ * mitad) se entiende de un vistazo acá; en la imagen sola hay que ir probando
+ * cantidades. No sale si con ninguna cantidad cambia el precio (un regalo, el
+ * precio de hoy).
+ */
+export function Cuentas({ info, elegida, onElegir }: {
+  info: InfoDeVistaPrevia | null;
+  /** La cantidad que está dibujada a la derecha. */
+  elegida?: number | null;
+  /** Tocar una cantidad la dibuja. */
+  onElegir?: (n: number) => void;
+}) {
+  const cuentas = info?.cuentas ?? [];
+  if (!cuentas.some((c) => c.antes - c.total > 0.005)) return null;
+  return (
+    <div className="mt-2 grid grid-cols-4 gap-1.5" data-testid="cuentas">
+      {cuentas.map((c) => {
+        const ahorro = c.antes - c.total;
+        const rebaja = ahorro > 0.005;
+        const contenido = (
+          <>
+            <span className="text-[11px] text-text2">{c.cantidad} {c.cantidad === 1 ? "llanta" : "llantas"}</span>
+            <span className="font-mono text-[13px] font-semibold text-text">{plata(c.total)}</span>
+            {rebaja
+              ? <span className="text-[11px] font-semibold text-ok">ahorra {plata(ahorro)}</span>
+              : <span className="text-[11px] text-text3">sin rebaja</span>}
+          </>
+        );
+        const clase = `flex min-w-0 flex-col items-start rounded-[6px] border px-2 py-1.5 text-left ${c.cantidad === elegida ? "border-signal bg-signal-tint" : rebaja ? "border-ok/30" : "border-line"}`;
+        return onElegir
+          ? <button key={c.cantidad} type="button" className={`${clase} hover:border-line-strong`} aria-pressed={c.cantidad === elegida} onClick={() => onElegir(c.cantidad)} data-testid={`cuenta-${c.cantidad}`}>{contenido}</button>
+          : <div key={c.cantidad} className={clase} data-testid={`cuenta-${c.cantidad}`}>{contenido}</div>;
+      })}
+    </div>
+  );
+}
 
 /**
  * Lo que recibiría el cliente ahora mismo. Un toque la cambia sin espera; la
@@ -1118,6 +1176,8 @@ export function VistaPrevia({ p }: { p: Piezas }) {
           </div>
         ) : armando ? (
           <p className="mb-3 text-[13px] text-text2"><b className="text-text">Así le llegaría al cliente.</b> Todavía no está guardada: nadie la recibe.</p>
+        ) : foco && info?.enAccion ? (
+          <p className="mb-3 text-[13px] text-text2"><b className="text-text">Así se vería en la cotización.</b> Hoy ningún cliente la recibe.</p>
         ) : (
           <p className="mb-3 text-[13px] text-text2">Así le llega al cliente ahora mismo, en imagen y en PDF.</p>
         )}
@@ -1179,6 +1239,7 @@ export function VistaPrevia({ p }: { p: Piezas }) {
               </p>
             )}
             {info.nota && <p className="mt-1 text-text2">{info.nota}</p>}
+            {foco && <Cuentas info={info} elegida={cantidadVista} onElegir={pieza === "cotizacion" ? p.setCantidad : undefined} />}
             {info.llanta && (
               <p className="mt-1.5 text-[12px] text-text3">
                 Llanta de ejemplo: {info.llanta}{info.codigo ? ` · ${info.codigo}` : ""}

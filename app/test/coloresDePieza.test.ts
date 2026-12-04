@@ -104,6 +104,11 @@ describe("el tema Normal y el automático de antes", () => {
   it("Normal no muestra la franja de temporada; Black Friday y el automático sí", () => {
     expect(T.muestraFranjaDeTemporada({ id: "ninguno" })).toBe(false);
     expect(T.muestraFranjaDeTemporada({ id: "automatico" })).toBe(true);
+    // 4-dic-2026: una promoción del panel (4x3, Semana Kenda) SÍ se nombra con «Normal»;
+    // lo que «Normal» apaga es la franja de temporada. Con cinta propia, un solo encabezado.
+    expect(T.muestraFranjaDePromocion({ id: "ninguno" })).toBe(true);
+    expect(T.muestraFranjaDePromocion({ id: "automatico" })).toBe(true);
+    expect(T.muestraFranjaDePromocion({ id: "navidad" })).toBe(false);
     expect(T.muestraFranjaDeTemporada({ id: "blackFriday" })).toBe(true);
     expect(T.muestraFranjaDeTemporada(null)).toBe(true);
     // Un solo encabezado: el tema con cinta propia reemplaza a la franja.

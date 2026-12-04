@@ -111,24 +111,44 @@ describe("mirar una promoción guardada: prenderla y apagarla cambia la imagen",
     expect(m.info.alcance).toEqual({ llantas: 2, marcas: ["Winrun", "Kenda"] });
   });
 
-  it("apagada: la MISMA llanta, a su precio de hoy, y la nota dice que está apagada", () => {
+  // 4-dic-2026 — Manuel: «cada PDF tiene que mostrar un ejemplo de cómo se
+  // vería esta promo en acción». Apagada o vencida se dibuja igual, y la nota
+  // dice que hoy ningún cliente la recibe.
+  it("apagada: la MISMA llanta, dibujada CON la promoción, y la nota dice que está apagada", () => {
     const bf = { ...BLACK_FRIDAY(), activa: false };
     const c = catalogo([...R16, ...R18], [bf]);
     const m = V.prepararMuestra(entrada(c, { foco: { clase: "promocion", id: bf.id } }));
     expect(m.producto.code).toBe("A0545");
-    expect(m.producto.promocionDePrecio).toBeUndefined();
-    expect(m.producto.minimumPriceWithTax).toBe(98.9);
+    expect(m.producto.promocionDePrecio?.nombre).toBe("Black Friday");
+    expect(m.producto.minimumPriceWithTax).toBe(75);
     expect(m.info.estado).toBe("apagada");
+    expect(m.info.enAccion).toBe(true);
     expect(m.info.titulo).toBe("«Black Friday» está apagada");
+    expect(m.info.nota).toContain("ningún cliente la recibe");
+    // El catálogo de verdad no se tocó: el bot sigue cotizando sin ella.
+    expect(c.items.find((i) => i.code === "A0545")?.minimumPriceWithTax).toBe(98.9);
   });
 
-  it("vencida: sin la promo, y dice cuándo terminó", () => {
+  it("vencida: se dibuja en acción, y dice cuándo terminó", () => {
     const bf = { ...BLACK_FRIDAY(), hasta: "2026-11-30" };
     const c = catalogo([...R16, ...R18], [bf]);
     const m = V.prepararMuestra(entrada(c, { foco: { clase: "promocion", id: bf.id } }));
-    expect(m.producto.promocionDePrecio).toBeUndefined();
+    expect(m.producto.minimumPriceWithTax).toBe(75);
     expect(m.info.estado).toBe("vencida");
+    expect(m.info.enAccion).toBe(true);
     expect(m.info.nota).toContain("30 nov");
+  });
+
+  it("la cuenta con 1, 2, 3 y 4 llantas va con la imagen: cuánto paga y cuánto pagaría sin la promo", () => {
+    const bf = BLACK_FRIDAY();
+    const c = catalogo([...R16, ...R18], [bf]);
+    const m = V.prepararMuestra(entrada(c, { foco: { clase: "promocion", id: bf.id } }));
+    expect(m.info.cuentas).toEqual([
+      { cantidad: 1, total: 75, antes: 98.9 },
+      { cantidad: 2, total: 150, antes: 197.8 },
+      { cantidad: 3, total: 225, antes: 296.7 },
+      { cantidad: 4, total: 300, antes: 395.6 },
+    ]);
   });
 
   it("programada: todavía no corre", () => {
@@ -209,14 +229,32 @@ describe("armar una promoción y verla antes de guardar", () => {
     expect(borrador({ tipo: "porcentaje", ejemplo: { porcentaje: 20 } }).m.info.dondeMirar).toBeUndefined();
   });
 
-  it("a medio llenar (lleva sin paga, regalo sin texto): no se rompe ni aplica nada", () => {
-    const nxm = borrador({ tipo: "nxm", parametros: { lleva: 4 } }).m;
+  // 4-dic-2026 — captura de Manuel: eligió «4x3» y la imagen no decía nada de
+  // 4x3 («Falta un dato para dibujarla»). Ahora el tipo se dibuja desde que se elige.
+  it("recién elegido el tipo (sin datos todavía): se dibuja con un ejemplo y dice qué falta", () => {
+    const nxm = borrador({ tipo: "nxm", parametros: {} }).m;
     expect(nxm.info.estado).toBe("incompleta");
+    expect(nxm.info.enAccion).toBe(true);
+    expect(nxm.info.titulo).toContain("4x3");
     expect(nxm.info.nota).toContain("cuántas lleva y cuántas paga");
-    expect(nxm.producto.minimumPriceWithTax).toBe(62.1);
-    expect(nxm.producto.promocionDePrecio).toBeUndefined();
-    expect(borrador({ tipo: "regalo", parametros: { regalo: "  " } }).m.info.estado).toBe("incompleta");
-    expect(borrador({ tipo: "escalonado", parametros: { escalones: [] } }).m.info.estado).toBe("incompleta");
+    expect(nxm.cantidad).toBe(4);
+    expect(nxm.producto.minimumPriceWithTax).toBe(46.57);
+    expect(nxm.producto.promocionDePrecio?.detalle).toContain("4x3");
+    expect(nxm.info.cuentas?.[3]).toEqual({ cantidad: 4, total: 186.28, antes: 248.4 });
+    expect(nxm.info.cuentas?.[2]).toEqual({ cantidad: 3, total: 186.3, antes: 186.3 });
+
+    const segunda = borrador({ tipo: "enesima", parametros: {} }).m;
+    expect(segunda.info.titulo).toContain("2.ª llanta a mitad de precio");
+    expect(segunda.producto.promocionDePrecio).toBeDefined();
+
+    const regalo = borrador({ tipo: "regalo", parametros: { regalo: "  " } }).m;
+    expect(regalo.info.estado).toBe("incompleta");
+    expect(regalo.producto.regalosDePromocion?.[0]?.texto).toBe("Alineación gratis");
+    expect(regalo.info.dondeMirar).toBe("beneficios");
+
+    const escalon = borrador({ tipo: "escalonado", parametros: { escalones: [] } }).m;
+    expect(escalon.info.estado).toBe("incompleta");
+    expect(escalon.producto.minimumPriceWithTax).toBe(55.89);
     // Un tipo que no existe: la vista de siempre.
     expect(borrador({ tipo: "inventado" as never }).m.info.estado).toBe("normal");
   });
@@ -363,6 +401,44 @@ describe("Depot: el descuento de siempre y el Black Friday de temporada", () => 
     const tres = V.prepararMuestra(entrada(c, { temporada: TEMPORADA, foco: { clase: "promocion", id: temporada.id }, cantidad: 3 }));
     expect(tres.segundaLlanta).toBeNull();
     expect(tres.info.estado).toBe("no_rebaja");
+  });
+
+  // 4-dic-2026 — captura de Manuel en Depot: Black Friday prendida pero vencida
+  // el 30-nov, y la imagen seguía mostrando el −25 %.
+  it("Black Friday vencida, apagada o cerrada: se dibuja igual con la 2.ª llanta, y dice por qué nadie la recibe", () => {
+    const vencida = { ...temporada, hasta: "2026-11-30" };
+    const c = catalogo(depot, [vencida, deSiempre]);
+    const m = V.prepararMuestra(entrada(c, { temporada: { ...TEMPORADA, hasta: "2026-11-30" }, foco: { clase: "promocion", id: vencida.id } }));
+    expect(m.producto.brand).toBe("FALKEN");
+    expect(m.segundaLlanta?.totalConIva).toBe(280);
+    expect(m.info.estado).toBe("vencida");
+    expect(m.info.enAccion).toBe(true);
+    expect(m.info.nota).toContain("30 nov");
+    expect(m.info.cuentas?.map((x) => x.total)).toEqual([75, 140, 225, 280]);
+
+    const apagada = { ...temporada, activa: false };
+    const c2 = catalogo(depot, [apagada, deSiempre]);
+    const m2 = V.prepararMuestra(entrada(c2, { temporada: TEMPORADA, foco: { clase: "promocion", id: apagada.id } }));
+    expect(m2.info.estado).toBe("apagada");
+    expect(m2.segundaLlanta?.porcentaje).toBe(60);
+
+    const tres = V.prepararMuestra(entrada(c2, { temporada: TEMPORADA, foco: { clase: "promocion", id: apagada.id }, cantidad: 3 }));
+    expect(tres.segundaLlanta).toBeNull();
+    expect(tres.info.enAccion).toBeUndefined();
+    expect(tres.info.titulo).toContain("con 3 llantas no se aplica");
+  });
+
+  it("el descuento de siempre apagado: la llanta está a precio de lista y se dibuja con el −25 % encima", () => {
+    const apagado = { ...deSiempre, activa: false };
+    const aLista = depot.map((i) => ({ ...i, minimumPriceWithTax: 100 }));
+    const c = catalogo(aLista, [apagado]);
+    const m = V.prepararMuestra(entrada(c, { deSiempre: c.items, foco: { clase: "promocion", id: apagado.id } }));
+    expect(m.info.estado).toBe("apagada");
+    expect(m.info.enAccion).toBe(true);
+    expect(m.producto.minimumPriceWithTax).toBe(75);
+    expect(m.producto.customerPriceWithTax).toBe(100);
+    expect(m.info.cuentas?.[3]).toEqual({ cantidad: 4, total: 300, antes: 400 });
+    expect(c.items[0].minimumPriceWithTax).toBe(100);
   });
 
   it("una promoción nueva se prueba en una marca libre, para que se vea sola", () => {

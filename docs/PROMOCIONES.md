@@ -6,11 +6,14 @@ cambiar, prender o apagar una promoción.
 
 ## Cómo la usa el negocio
 
-1. **Nueva promoción** → elige el tipo.
-2. Nombre (sale en la cotización), texto extra opcional y fechas opcionales (día de inicio y último día).
-3. **Baja el Excel**: trae todas sus llantas con stock y precio de hoy (con IVA). Llena solo las columnas amarillas.
-4. **Sube el Excel lleno** y ve cómo queda cada llanta (precio de hoy tachado, precio de promo, %),
-   cuáles no entran y por qué. Nada cambia hasta que guarda.
+1. **Nueva promoción** → elige el tipo. Desde ese toque la promoción ya se dibuja a la derecha: los
+   tipos con números nacen con los de su insignia (4x3, la 2.ª con 50 %, 10 % desde 4 llantas).
+2. Los números de la promoción y, debajo, **«Qué va a pasar»**: la regla en una frase y la cuenta
+   con 1, 2, 3 y 4 llantas en una llanta de ejemplo (cuánto paga y cuánto ahorra).
+3. Nombre, texto extra y fechas: todo opcional. Sin nombre, se llama como lo que es («4x3»).
+4. **Baja el Excel** (todas sus llantas con stock y precio de hoy, con IVA), llena solo las columnas
+   amarillas y lo **sube**: ve cómo queda cada llanta, cuáles no entran y por qué. Nada cambia
+   hasta que guarda.
 5. **Guardar y prender** (o guardar apagada). Después: interruptor, «Nombre y fechas»,
    «Cambiar llantas o precios» (baja el Excel con lo guardado) y «Quitar» (se archiva).
 
@@ -122,6 +125,28 @@ cliente (`hub/src/components/piezas.tsx`):
 
 La vista previa se pide al ancho del recuadro (`/api/pieces/preview.png?ancho=860`): mismo dibujo,
 menos píxeles, ~0,3 s. La pieza que recibe el cliente sale a su tamaño de siempre.
+
+## Al instante, y cada promoción «en acción» (4-dic-2026)
+
+Manuel: «se demora demasiado en activar y apagar», «está prendida la 2.ª −60 % y sigue saliendo el
+porcentaje», «elegí 4x3 y el PDF no dice nada de 4x3».
+
+- **El interruptor no espera al inventario.** Cambiar una promoción rearma el catálogo con el
+  inventario que ya está en memoria (`reaplicarPromocionesAlCatalogo`, `services/catalog.ts`): de
+  varios segundos (bajar Contífico entero) a milisegundos. Los armados van en fila: dos cambios
+  seguidos publican siempre el último. En la pantalla el interruptor cambia en el mismo toque y al
+  servidor va un cambio a la vez; si falla, vuelve atrás y lo dice.
+- **La imagen de una promoción la muestra siempre funcionando**, aunque esté apagada, vencida,
+  programada o con «Quién la ve» en Nadie; la nota de arriba dice por qué hoy ningún cliente la
+  recibe (`info.enAccion`, y `estado` con el motivo). Solo es la imagen del panel: una promoción
+  que no corre sigue sin cotizarse. «Ver lo de hoy» muestra lo que recibe el cliente de verdad.
+- **La cuenta de 1 a 4 llantas** (`info.cuentas`) va sobre la imagen y en «Qué va a pasar»; tocar
+  una cantidad la dibuja.
+- **La pieza nombra la promoción también con el tema «Normal»** (`muestraFranjaDePromocion`):
+  «Normal» apaga la franja de la promo de temporada, no el nombre de una promoción del panel. Esto
+  SÍ cambia lo que recibe el cliente: una llanta con promoción del panel sale con la franja
+  «4X3 · PRECIO ESPECIAL −N %». Con un tema de cinta propia (Navidad…) sigue yendo solo la cinta.
+- La lista dibuja cada promoción por adelantado, así «Ver cómo le llega al cliente» sale de memoria.
 
 ## La vista previa sigue a lo que se toca (3-dic-2026)
 

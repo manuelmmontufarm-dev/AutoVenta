@@ -26,7 +26,7 @@ import { promocionesParaElCatalogo } from "./promociones.js";
 import { fijarTemporadaDelPanel } from "../domain/promocionDeTemporada.js";
 import { fijarPromocionesDelPanel } from "../domain/promocionesComoHecho.js";
 import { politica } from "../negocio/politica.js";
-import { fuenteDeCatalogo, type IdFuente } from "./fuentes/index.js";
+import { fuenteDeCatalogo, type IdFuente, type ResultadoDeCatalogo } from "./fuentes/index.js";
 import {
   ensureInterbotPricesFresh,
   interbotDisponible,
@@ -102,6 +102,76 @@ export function applyInterbotPrices(list: CatalogItem[], opciones: { conPromocio
 
 let promosDelCatalogo: Promocion[] = [];
 
+/**
+ * Lo último que trajo la fuente, TAL COMO LLEGÓ (antes de precios y
+ * promociones). Con esto una promoción que se prende o se apaga en el panel
+ * vuelve a armar el catálogo en milisegundos, sin bajar otra vez el inventario
+ * (4-dic-2026: el interruptor esperaba a Contífico entero, varios segundos).
+ */
+let crudo: { resultado: ResultadoDeCatalogo; fuente: IdFuente } | null = null;
+
+/** Todo lo que pasa DESPUÉS de traer el inventario: precios, promociones y publicar. Modifica `resultado.items`. */
+async function armarCatalogo(resultado: ResultadoDeCatalogo, fuente: IdFuente): Promise<SyncReport> {
+  // Las promociones se leen ANTES de poner precios: el «Descuento de
+  // siempre» (−25 % de Depot) es parte del precio de hoy de cada llanta.
+  const { promos, politicaSembrada, descuentoDeSiempre: descuento, temporada } = await promocionesParaElCatalogo();
+  fijarDescuentoDeSiempre(descuento);
+  // El Black Friday (promo de temporada) lo prende y le pone fechas el panel.
+  fijarTemporadaDelPanel(politica.promocionDeTemporada, temporada);
+  // Lo que el vendedor y el Guardián saben de las promos del panel (25-nov):
+  // la lista entera, no solo la pegada a la llanta que se buscó en el turno.
+  const marcas = new Map(resultado.items.map((i) => [i.code, i.brand] as const));
+  fijarPromocionesDelPanel({ promos, descuentoDeSiempre: descuento, marcaDe: (codigo) => marcas.get(codigo) ?? null });
+  if (fuente === "contifico") {
+    await asegurarPreciosDeFacturacion();
+    applyInterbotPrices(resultado.items);
+  }
+  // La foto de precios ANTES de toda promoción: de aquí sale el Excel que
+  // el negocio baja en la pestaña Promociones y la base de sus cuentas.
+  const bases = preciosBaseDe(resultado.items);
+  // Precios de promoción por código escritos en el código (Black Friday de
+  // Competimotor, 20-nov-2026). Desde el 24-nov esa lista se siembra en la
+  // tabla `promociones` y la maneja el negocio; acá solo se aplica directo
+  // mientras no esté sembrada (o si la base no contesta). Cada
+  // sincronización arma el catálogo de cero, así que vencida desaparece.
+  if (politica.preciosEspeciales && !politicaSembrada) {
+    const promo = aplicarPreciosEspeciales(resultado.items, politica.preciosEspeciales);
+    if (promo.aplicadas || promo.omitidas.length) {
+      console.log(`🖤 ${politica.preciosEspeciales.nombre}: ${promo.aplicadas} llantas con precio especial`
+        + (promo.omitidas.length ? `, ${promo.omitidas.length} sin aplicar (${promo.omitidas.slice(0, 5).map((o) => `${o.codigo}: ${o.motivo}`).join("; ")})` : ""));
+    }
+  }
+  // Las promociones que el negocio arma en el panel (pestaña Promociones).
+  for (const informe of aplicarPromociones(resultado.items, promos, new Date(), bases)) {
+    const firma = `${informe.promocionId}:${informe.aplicadas}:${informe.omitidas.length}`;
+    if (firmasDePromociones.get(informe.promocionId) === firma) continue;
+    firmasDePromociones.set(informe.promocionId, firma);
+    console.log(`🏷️ Promoción «${informe.nombre}»: ${informe.aplicadas} llantas`
+      + (informe.omitidas.length ? `, ${informe.omitidas.length} sin aplicar (${informe.omitidas.slice(0, 5).map((o) => `${o.codigo}: ${o.motivo}`).join("; ")})` : ""));
+  }
+  programarCambioDePrecios(promos, politicaSembrada);
+  promosDelCatalogo = promos;
+  preciosBase = bases;
+  items = resultado.items;
+  cargarArosDelCatalogo(resultado.aros);
+  lastReport = resultado.report;
+  lastError = null;
+  return lastReport;
+}
+
+/**
+ * Un armado a la vez. Dos interruptores tocados seguidos (o uno justo cuando
+ * corre la sincronización de cada 5 minutos) leían las promociones en un orden
+ * y publicaban en otro: el panel decía «apagada» y la cotización seguía con el
+ * descuento. En fila, el último en entrar es el último en publicar.
+ */
+let fila: Promise<unknown> = Promise.resolve();
+function enFila<T>(trabajo: () => Promise<T>): Promise<T> {
+  const turno = fila.then(trabajo, trabajo);
+  fila = turno.catch(() => undefined);
+  return turno;
+}
+
 export async function syncCatalog(): Promise<SyncReport> {
   if (syncInFlight) return syncInFlight;
   syncInFlight = (async () => {
@@ -114,51 +184,11 @@ export async function syncCatalog(): Promise<SyncReport> {
         await ensureInterbotPricesFresh();
       }
       const resultado = await fuente.sincronizar();
-      // Las promociones se leen ANTES de poner precios: el «Descuento de
-      // siempre» (−25 % de Depot) es parte del precio de hoy de cada llanta.
-      const { promos, politicaSembrada, descuentoDeSiempre: descuento, temporada } = await promocionesParaElCatalogo();
-      fijarDescuentoDeSiempre(descuento);
-      // El Black Friday (promo de temporada) lo prende y le pone fechas el panel.
-      fijarTemporadaDelPanel(politica.promocionDeTemporada, temporada);
-      // Lo que el vendedor y el Guardián saben de las promos del panel (25-nov):
-      // la lista entera, no solo la pegada a la llanta que se buscó en el turno.
-      const marcas = new Map(resultado.items.map((i) => [i.code, i.brand] as const));
-      fijarPromocionesDelPanel({ promos, descuentoDeSiempre: descuento, marcaDe: (codigo) => marcas.get(codigo) ?? null });
-      if (fuente.id === "contifico") {
-        await asegurarPreciosDeFacturacion();
-        applyInterbotPrices(resultado.items);
-      }
-      // La foto de precios ANTES de toda promoción: de aquí sale el Excel que
-      // el negocio baja en la pestaña Promociones y la base de sus cuentas.
-      const bases = preciosBaseDe(resultado.items);
-      // Precios de promoción por código escritos en el código (Black Friday de
-      // Competimotor, 20-nov-2026). Desde el 24-nov esa lista se siembra en la
-      // tabla `promociones` y la maneja el negocio; acá solo se aplica directo
-      // mientras no esté sembrada (o si la base no contesta). Cada
-      // sincronización arma el catálogo de cero, así que vencida desaparece.
-      if (politica.preciosEspeciales && !politicaSembrada) {
-        const promo = aplicarPreciosEspeciales(resultado.items, politica.preciosEspeciales);
-        if (promo.aplicadas || promo.omitidas.length) {
-          console.log(`🖤 ${politica.preciosEspeciales.nombre}: ${promo.aplicadas} llantas con precio especial`
-            + (promo.omitidas.length ? `, ${promo.omitidas.length} sin aplicar (${promo.omitidas.slice(0, 5).map((o) => `${o.codigo}: ${o.motivo}`).join("; ")})` : ""));
-        }
-      }
-      // Las promociones que el negocio arma en el panel (pestaña Promociones).
-      for (const informe of aplicarPromociones(resultado.items, promos, new Date(), bases)) {
-        const firma = `${informe.promocionId}:${informe.aplicadas}:${informe.omitidas.length}`;
-        if (firmasDePromociones.get(informe.promocionId) === firma) continue;
-        firmasDePromociones.set(informe.promocionId, firma);
-        console.log(`🏷️ Promoción «${informe.nombre}»: ${informe.aplicadas} llantas`
-          + (informe.omitidas.length ? `, ${informe.omitidas.length} sin aplicar (${informe.omitidas.slice(0, 5).map((o) => `${o.codigo}: ${o.motivo}`).join("; ")})` : ""));
-      }
-      programarCambioDePrecios(promos, politicaSembrada);
-      promosDelCatalogo = promos;
-      preciosBase = bases;
-      items = resultado.items;
-      cargarArosDelCatalogo(resultado.aros);
-      lastReport = resultado.report;
-      lastError = null;
-      return lastReport;
+      const copia = structuredClone(resultado);
+      return await enFila(async () => {
+        crudo = { resultado: copia, fuente: fuente.id };
+        return armarCatalogo(resultado, fuente.id);
+      });
     } catch (error) {
       lastError = error instanceof Error ? error.message : "Error de sincronización";
       throw error;
@@ -167,6 +197,26 @@ export async function syncCatalog(): Promise<SyncReport> {
     }
   })();
   return syncInFlight;
+}
+
+/**
+ * CAMBIÓ UNA PROMOCIÓN: el catálogo se vuelve a armar YA, con el inventario
+ * que ya está en memoria. No espera a la fuente (Contífico tarda segundos) ni
+ * se cuelga de una sincronización que empezó antes del cambio y que por eso
+ * publicaría las promociones viejas. Sin inventario en memoria todavía, hace
+ * la sincronización completa.
+ */
+export async function reaplicarPromocionesAlCatalogo(): Promise<void> {
+  if (!crudo) {
+    // Una que ya venía corriendo pudo leer las promociones antes del cambio.
+    if (syncInFlight) await syncInFlight.catch(() => undefined);
+    else { await syncCatalog(); return; }
+    if (!crudo) { await syncCatalog(); return; }
+  }
+  await enFila(async () => {
+    const { resultado, fuente } = crudo!;
+    await armarCatalogo(structuredClone(resultado), fuente);
+  });
 }
 
 /**
