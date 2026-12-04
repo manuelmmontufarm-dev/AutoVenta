@@ -1,3 +1,12 @@
+## 4-dic-2026 · Panel · «Las dos»: sección Métricas (feat/las-dos-metricas)
+
+- **Qué:** Nueva sección «Métricas» en «Las dos» (`#/las-dos/metricas`): una tabla con cada número de
+  Competimotor, de Mundillantas y de las dos juntas (ventas, lo de hoy, atención y seguimientos), las
+  conversaciones por día apiladas por marca, el embudo, y un selector de período (este mes, los cinco
+  anteriores, todo). Los porcentajes y promedios de «Las dos» se recalculan con los totales, no se suman.
+- **Por qué:** Manuel: «necesito un tab de métricas también».
+- **Horas:** 0,5
+
 ## 4-dic-2026 · Panel · «Las dos»: todo combinado y cada cosa con el logo de su marca (feat/las-dos-todo-combinado)
 
 - **Qué:** Con «Las dos» elegida arriba, el panel ahora tiene Resumen, Inbox, Pipeline, Para cerrar y
