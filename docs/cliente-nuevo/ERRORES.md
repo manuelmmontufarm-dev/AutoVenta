@@ -170,6 +170,15 @@ página de privacidad con el nombre de Depot.
 ✅ Antes de mostrarle nada al cliente, recorrer el panel entero y abrir una cotización en imagen y
 en PDF.
 
+**E-45 · Levantar la segunda marca de un perfil sin haber visto una sola pieza suya.**
+El servicio de Mundillantas (3-dic) nació con el perfil que se había pulido mirando solo a
+Competimotor: no existía su logo (caía al combinado, con la otra marca), su teléfono seguía en
+`[PENDIENTE]` (salía así en `/privacy` y en el aviso al asesor) y nadie había corrido el simulador
+con esa marca.
+✅ Antes de crear el servicio: `npm run sim -- --perfil <id> --identidad <marca>` y
+`scripts/muestras/piezas-de-marca.ts` con esa `IDENTIDAD`. Mirar cada pieza. Cada marca tiene su
+prueba espejo (`test/<marca>MarcaUnica.test.ts`).
+
 **E-35 · Ningún asesor con Nivel 1.**
 El reporte diario no le llegaba a nadie.
 ✅ Cargar al menos un Nivel 1 (PREGUNTAS C5).

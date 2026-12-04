@@ -8,8 +8,9 @@
  * 31:12–32:20) Jenny pidió lo contrario: dos marcas que se venden por separado,
  * cada una con su número, sus asesores y sus ventas. Desde entonces CADA
  * SERVICIO ES UNA MARCA (`identidadPorDefecto` + la variable `IDENTIDAD`, ver
- * `perfilDelServicio`): el de hoy, «Competimotor Online», es Competimotor y
- * nada más; Mundillantas levantará el suyo con `IDENTIDAD=mundillantas`.
+ * `perfilDelServicio`): «Competimotor Online» es Competimotor y nada más, y
+ * desde el 3-dic-2026 Mundillantas tiene el suyo con `IDENTIDAD=mundillantas`
+ * (su número, sus 2 locales, su logo: `test/mundillantasMarcaUnica.test.ts`).
  *
  * Acá va SOLO lo confirmado en el pitch, en las respuestas de Jenny del
  * 6-nov y del 8-nov-2026 (`docs/clientes/mundillantas-arranque.md`) y en la ficha
@@ -128,9 +129,12 @@ export const MUNDILLANTAS: PerfilDeNegocio = {
       nombre: "Mundillantas",
       locales: ["matriz", "local2"],
       delServicio: {
-        // Tienen 3 números (uno por local) y se quedan con uno por marca
-        // (acta 18-nov, 02:30); el de Mundillantas no lo eligieron todavía.
-        telefono: "[PENDIENTE] número de WhatsApp de Mundillantas",
+        // 3-dic-2026: se conectó el WhatsApp de Mundillantas y nació su
+        // servicio en Railway («Mundillantas», `IDENTIDAD=mundillantas`). Es
+        // el 0969837513 que Jenny dio el 6-nov como el celular de Moroni
+        // Pazmiño, el asesor de Mundillantas: igual que pasó con Carlos André
+        // en Competimotor, sus avisos tienen que ir a OTRO número.
+        telefono: "+593 96 983 7513",
         piezas: { respaldo: respaldoCon(LOCALES_MUNDILLANTAS) },
       },
     },
