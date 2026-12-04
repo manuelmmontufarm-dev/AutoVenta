@@ -86,9 +86,11 @@ describe("permisos", () => {
     // Todo lo de siempre está prendido. La única excepción es «Validar números»
     // (22-nov-2026), que nace APAGADO para todos: es de los negocios sin sistema
     // contable (Competimotor) y se prende usuario por usuario; Depot no la ve.
-    const { validarNumeros, ...deSiempre } = admin;
+    const { validarNumeros, verOtraMarca, ...deSiempre } = admin;
     expect(Object.values(deSiempre).every(Boolean)).toBe(true);
     expect(validarNumeros).toBe(false);
+    // La marca hermana no entra en «todo permitido»: la da soporte, aparte.
+    expect(verOtraMarca).toBe(false);
     expect(asesor).toEqual(admin);
 
     // Se devuelve una COPIA: si alguna pantalla o endpoint le apaga un permiso

@@ -41,6 +41,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/api": process.env.AUTOVENTA_DEV_API_URL ?? "http://localhost:3000",
+      // El puente a la marca hermana vive en el mismo servidor (`data/marca.ts`).
+      "/marca-hermana": process.env.AUTOVENTA_DEV_API_URL ?? "http://localhost:3000",
     },
   },
 });

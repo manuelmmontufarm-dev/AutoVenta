@@ -16,6 +16,7 @@ import {
   type UsuarioSesion,
 } from "./data/realSource";
 import type { DataSource } from "./data/source";
+import { olvidarMarca } from "./data/marca";
 import { updateFavicon } from "./lib/favicon";
 import { pingNotificacion, pingVenta, sonidoArranque, sonidoPitStop } from "./lib/sound";
 
@@ -558,6 +559,8 @@ export const useHub = create<HubState>((set, get) => {
     salir() {
       cerrarSesion();
       saveStoredAdminKey("");
+      // Quien entre después empieza en la marca de este panel.
+      olvidarMarca();
       set({ usuario: null, permisos: PERMISOS_ABIERTOS, conexion: "clave-invalida" });
       window.location.reload();
     },

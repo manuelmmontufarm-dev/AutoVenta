@@ -12,6 +12,27 @@
 - **Falta del cliente:** pin de Kenda, logo original, nombre del vendedor, otro número para Moroni
   (`docs/clientes/mundillantas-arranque.md`, «3-dic-2026»).
 - **Horas:** 3.
+## 3-dic-2026 · Panel · Competimotor, Mundillantas o las dos desde un solo panel (feat/panel-dos-marcas)
+
+- **Qué:** el nombre del negocio, arriba, es un selector para quien tenga el acceso: esta marca, la otra o
+  «Las dos». Elegir la otra cambia TODO el panel a ella; «Las dos» muestra los números de cada una con el
+  total y los chats abiertos de ambas en una lista (tocar uno cambia a esa marca y lo abre). El panel pide
+  `/marca-hermana/api/…` y el servidor reenvía al otro servicio con su clave (`server/marcaHermana.ts`):
+  el navegador nunca ve esa clave. Permiso nuevo por usuario, `verOtraMarca`, apagado para todos; solo lo
+  prende soporte en Ajustes → Usuarios («Ver las dos marcas»). No cruzan el login, los usuarios ni las
+  notificaciones del teléfono; las credenciales de WhatsApp de la otra marca, solo soporte.
+- **Por qué:** Manuel, 3-dic: «que la Jen y yo podamos ver todo en el mismo dashboard… que sea un acceso que
+  te lo dé yo». Mundillantas ya tiene su servicio aparte (segundo número).
+- **Para prenderlo:** `MARCA_HERMANA_URL` + `MARCA_HERMANA_KEY` cruzadas en los servicios `Competimotors` y
+  `Mundillantas` (ver `app/.env.example`). Sin ellas no cambia nada: Depot no las tiene.
+- **Probado:** `test/marcaHermana.test.ts` (31: quién pasa, qué no cruza, salirse de `/api/`, archivos y
+  eventos en vivo, permiso quitado con el panel abierto); en el navegador con dos servicios locales y dos
+  bases: selector, cambio de marca, «Las dos», abrir un chat de la otra, acceso por usuario, teléfono.
+  Suite: fallan los mismos 6 archivos que en `main`.
+- **Límite conocido:** en «Las dos» se mira; para contestar o cotizar se entra a la marca. Las notificaciones
+  del teléfono siguen siendo solo las del panel por el que se entró.
+- **Volver atrás:** borrar las dos variables en ambos servicios.
+- **Horas:** 1,5.
 
 ## 28-nov-2026 · Avisos · Al que recibe solo por la app no se le pide reabrir WhatsApp (fix/solo-app-sin-ventana)
 

@@ -23,6 +23,9 @@ import { actualizarApp, hayVersionNueva, useVersionNueva } from "./lib/versionNu
 import { AvisosAlAbrir } from "./components/avisosAlAbrir";
 import { avisosNuevos, useAvisos } from "./data/avisos";
 import { Settings } from "./screens/Settings";
+import { LasDos } from "./screens/LasDos";
+import { SelectorDeMarca } from "./components/marca";
+import { cargarMarcas, seleccionActual } from "./data/marca";
 import { useHub } from "./store";
 import { recargarNegocio, useNegocio } from "./data/negocio";
 import { faltanHoy, useParaCerrar } from "./data/paraCerrar";
@@ -106,6 +109,7 @@ const TITULOS: Record<string, { titulo: string; sub: string }> = {
   inventario: { titulo: "Inventario", sub: "El Excel de Fénix con el que el bot cotiza: súbalo cada día" },
   promociones: { titulo: "Oferta y diseño", sub: "Promociones, lo que incluye la compra y cómo se ve la cotización que recibe el cliente" },
   settings: { titulo: "Configuración técnica", sub: "WhatsApp, encendido y manual del bot" },
+  "las-dos": { titulo: "Las dos marcas", sub: "Los números de cada una y sus chats abiertos, juntos" },
   ticket: { titulo: "Conversación", sub: "" },
 };
 
@@ -166,12 +170,16 @@ export default function App() {
   // pestaña. `index.html` dice «AutoVenta» y acá se pone el de verdad.
   const negocio = useNegocio();
   useEffect(() => {
-    document.title = `${negocio.nombre} · Hub`;
+    document.title = `${seleccionActual() === "ambas" ? "Las dos marcas" : negocio.nombre} · Hub`;
   }, [negocio.nombre]);
   // Con la credencial nueva (login o conexión recuperada) se vuelve a pedir:
   // antes del login `/api/negocio` contesta 401 y quedaba el respaldo.
   useEffect(() => {
-    if (dataMode === "real" && conexion === "conectada") void recargarNegocio();
+    if (dataMode === "real" && conexion === "conectada") {
+      void recargarNegocio();
+      // …y si este usuario puede ver la otra marca (el selector de arriba).
+      void cargarMarcas(true);
+    }
   }, [dataMode, conexion, usuario?.id]);
 
   // El inventario por archivo (Competimotor): con Contífico `porArchivo` es
@@ -187,7 +195,10 @@ export default function App() {
   }, [dataMode, conexion, usuario?.id, cargarInventario]);
   const porArchivo = inventario.porArchivo === true;
 
-  const navVisible = NAV.filter((item) =>
+  // «Las dos»: se mira el resumen de las dos marcas y nada más. Las pantallas
+  // de siempre son de UNA marca; ahí se entra eligiéndola (data/marca.ts).
+  const lasDos = dataMode === "real" && seleccionActual() === "ambas";
+  const navVisible = lasDos ? [] : NAV.filter((item) =>
     (!item.requiere || phases[item.requiere]) && pantallaPermitida(item.id, phases, permisos, porArchivo));
   const navMovil = navVisible.filter((item) => !item.soloEscritorio);
   // «Herramientas»: Inventario, Promociones, Validar y Cotizador, plegadas al final del rail.
@@ -209,8 +220,16 @@ export default function App() {
   const bloqueado =
     dataMode === "real" && (conexion === "clave-invalida" || conexion === "sin-conexion");
 
+  // El resumen de las dos solo existe con «Las dos» elegida, y con ella elegida
+  // no hay otra pantalla: un enlace a mano no deja el panel a medias.
+  useEffect(() => {
+    if (lasDos && route.vista !== "las-dos") navigate("las-dos");
+    if (!lasDos && route.vista === "las-dos") navigate("inbox");
+  }, [lasDos, route.vista]);
+
   // Si la fase que habilitaba esta pantalla se apaga, se vuelve al Inbox.
   useEffect(() => {
+    if (lasDos) return;
     // Mientras no se sabe si el negocio va por archivo, no se echa a nadie de Inventario.
     if (route.vista === "inventario" && inventario.porArchivo === null) return;
     if (!pantallaPermitida(route.vista, phases, permisos, porArchivo)) {
@@ -277,10 +296,13 @@ export default function App() {
         {/* ── Rail (escritorio) ── */}
         <aside className="hidden w-56 shrink-0 flex-col border-r border-line px-4 pt-[22px] pb-5 md:flex">
           <div className="flex flex-col gap-0.5 px-3 pb-[26px]">
-            <span className="text-[15px] font-semibold tracking-[-0.01em]">{negocio.nombre}</span>
+            <SelectorDeMarca nombre={negocio.nombre} />
             <span className="text-[12px] text-text2">Hub de ventas</span>
           </div>
           <nav className="flex flex-col gap-0.5" aria-label="Principal">
+            {lasDos && (
+              <NavItem activo onClick={() => navigate("las-dos")} icon={<IconChart size={18} />} label="Las dos marcas" />
+            )}
             {navVisible.filter((item) => !item.herramienta).map((item) => (
               <NavItem
                 key={item.id}
@@ -328,7 +350,7 @@ export default function App() {
           </nav>
 
           <div className="mt-auto flex flex-col gap-0.5">
-            <EstadoBot activo={power.activo} />
+            {!lasDos && <EstadoBot activo={power.activo} />}
             <button
               type="button"
               onClick={toggleSonido}
@@ -338,7 +360,7 @@ export default function App() {
               {audioOn ? <IconSonido size={18} /> : <IconSilencio size={18} />}
               <span className="flex-1 text-left">{audioOn ? "Sonido activado" : "Sonido apagado"}</span>
             </button>
-            {dataMode === "real" && (
+            {dataMode === "real" && !lasDos && (
               <NavItem
                 activo={enAvisos}
                 onClick={() => navigate("avisos")}
@@ -347,7 +369,7 @@ export default function App() {
                 aside={nuevos || undefined}
               />
             )}
-            {pantallaPermitida("ajustes", phases, permisos) && (
+            {!lasDos && pantallaPermitida("ajustes", phases, permisos) && (
               <NavItem
                 activo={enAjustes}
                 onClick={() => navigate("ajustes")}
@@ -389,23 +411,27 @@ export default function App() {
           {!enTicket && (
             <header className="flex items-center justify-between px-5 pt-[calc(14px+env(safe-area-inset-top))] pb-1 md:hidden">
               <div className="flex flex-col gap-0.5">
+                {/* Con acceso a las dos marcas: de cuál es lo que se está viendo, y se cambia tocándolo. */}
+                {dataMode === "real" && <SelectorDeMarca nombre={negocio.nombre} compacto />}
                 <h1 className="text-[20px] font-semibold tracking-[-0.01em]">{meta.titulo}</h1>
-                <EstadoBot activo={power.activo} compacto />
+                {!lasDos && <EstadoBot activo={power.activo} compacto />}
               </div>
               <div className="flex items-center">
-                {dataMode === "real" && (
+                {dataMode === "real" && !lasDos && (
                   <button type="button" onClick={() => navigate("avisos")} aria-label={nuevos ? `Avisos: ${nuevos} nuevos` : "Avisos"} data-testid="campana" className={`relative grid h-11 w-11 place-items-center ${enAvisos ? "text-signal" : "text-text"}`}>
                     <IconCampana size={20} />
                     {nuevos > 0 && <span className="tnum absolute top-1.5 right-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-signal px-1 font-mono text-[10px] font-bold text-white">{nuevos > 9 ? "9+" : nuevos}</span>}
                   </button>
                 )}
-                <button type="button" onClick={() => void refrescarTodo()} aria-label="Refrescar" data-testid="refrescar" className="grid h-11 w-11 place-items-center text-text">
-                  <IconRefresh size={20} className={refrescando ? "animate-spin" : ""} />
-                </button>
+                {!lasDos && (
+                  <button type="button" onClick={() => void refrescarTodo()} aria-label="Refrescar" data-testid="refrescar" className="grid h-11 w-11 place-items-center text-text">
+                    <IconRefresh size={20} className={refrescando ? "animate-spin" : ""} />
+                  </button>
+                )}
                 <button type="button" onClick={toggleSonido} aria-pressed={audioOn} aria-label={audioOn ? "Apagar sonidos" : "Activar sonidos"} className="grid h-11 w-11 place-items-center text-text2">
                   {audioOn ? <IconSonido size={20} /> : <IconSilencio size={20} />}
                 </button>
-                {pantallaPermitida("ajustes", phases, permisos) && (
+                {!lasDos && pantallaPermitida("ajustes", phases, permisos) && (
                   <button type="button" onClick={() => navigate("ajustes")} aria-label="Ajustes" className={`grid h-11 w-11 place-items-center ${enAjustes ? "text-signal" : "text-text"}`}>
                     <IconAjustes size={20} />
                   </button>
@@ -421,7 +447,7 @@ export default function App() {
             </div>
           )}
 
-          {porArchivo && route.vista !== "inventario" && !enTicket && inventarioViejo(inventario.estado) && (
+          {porArchivo && !lasDos && route.vista !== "inventario" && !enTicket && inventarioViejo(inventario.estado) && (
             <AvisoInventarioViejo estado={inventario.estado} movil={movil} />
           )}
 
@@ -437,7 +463,7 @@ export default function App() {
             </button>
           )}
 
-          <main className={`min-h-0 flex-1 ${enTicket ? "" : "pb-[92px] md:pb-0"}`}>
+          <main className={`min-h-0 flex-1 ${enTicket || lasDos ? "" : "pb-[92px] md:pb-0"}`}>
             {/* Cambiar la `key` desmonta la pantalla anterior de inmediato. Sin
                 animación de entrada: el producto abre en una tarea, no en una
                 coreografía. */}
@@ -453,6 +479,7 @@ export default function App() {
               {route.vista === "validar" && <Validar />}
               {route.vista === "avisos" && <Avisos />}
               {route.vista === "settings" && <Settings />}
+              {route.vista === "las-dos" && <LasDos />}
               {route.vista === "ticket" && (cargando
                 // Nunca en blanco: abrir desde una notificación entra directo
                 // aquí, antes de que llegue la lista.
@@ -464,7 +491,7 @@ export default function App() {
 
         {/* ── Barra inferior (teléfono). Dentro de una conversación no hay
             tabs, como en cualquier app de mensajes. ── */}
-        {!enTicket && (
+        {!enTicket && !lasDos && (
           <nav
             className="fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-bg px-2 pt-2 md:hidden"
             style={{ gridTemplateColumns: `repeat(${navMovil.length}, minmax(0, 1fr))`, paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}

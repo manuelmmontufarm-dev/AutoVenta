@@ -144,7 +144,10 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const ruta = (event.notification.data && event.notification.data.ruta) || "#/avisos";
-  const destino = new URL("./" + ruta, alcance()).href;
+  // `?aviso=1`: le dice al panel que viene de una notificación, que siempre es
+  // de la marca de ESTE panel (ver `data/marca.ts`). La página guardada se
+  // reconoce igual: el `?…` no cuenta para eso.
+  const destino = new URL("./?aviso=1" + ruta, alcance()).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (ventanas) => {
       const abierta = ventanas.find((v) => v.url.startsWith(alcance()));
