@@ -16,9 +16,10 @@
   `sinFraseInventadaDelSinStock` (`domain/sinNoHay.ts`, paso `sin_no_hay`): esa frase se quita si no la
   respalda nada. Pruebas en `test/competimotorSinNoHay.test.ts`.
 - **Probado:** `test/listaDePedido.test.ts` (13) y `test/listaDePedido.integration.test.ts` (4, Postgres +
-  hermana de mentira); con el Excel real entran 765 llantas y 260 filas quedan fuera. Simulador:
-  `scripts/sim/escenarios-lista-pedido.mjs` (LP1–LP5, × 3). Las cuatro pruebas del proyecto en verde; la
-  suite tiene los mismos 7 archivos rojos que `origin/main` sin este cambio.
+  hermana de mentira); con el Excel real entran 765 llantas y 260 filas quedan fuera. Simulador con los
+  modelos de producción de Competimotor (Sonnet 5.5 + Guardián Haiku 5.5):
+  `scripts/sim/escenarios-lista-pedido.mjs` LP1–LP5 × 3 = 15/15. Las cuatro pruebas del proyecto en verde; la
+  suite tiene 6 archivos rojos, los mismos que ya fallan en `origin/main` sin este cambio.
 - **Horas:** 4.
 ## 4-dic-2026 · Cotización · La promoción que todavía no aplica igual sale arriba: «Lleve 4 y ahorre $…» (feat/franja-promo-aun-no-aplica)
 
