@@ -49,6 +49,8 @@ export interface RegistroParaMetricas {
 export interface ChatDeLaVenta {
   id: number;
   nombre: string | null;
+  /** El número del chat: el panel lo muestra junto al nombre. */
+  telefono?: string | null;
   /** "YYYY-MM-DD" de creación del chat, hora de Guayaquil. */
   primerDia: string;
   mensajesBot: number;
@@ -66,10 +68,11 @@ export interface VentaDelRegistro {
   primerDia: string;
 }
 
-/** Lo que pinta el detalle plegado de «Ventas comprobadas» con esta fuente. Sin teléfono. */
+/** Lo que pinta el detalle plegado de «Ventas comprobadas» con esta fuente. */
 export interface VentaRegistradaDetalle {
   ticketId: number;
   nombre: string | null;
+  telefono?: string;
   facturas: Array<{ numero: string; dia: string; monto: number; vendedor: string }>;
   total: number;
   dia: string;
@@ -127,7 +130,7 @@ export function ventasDelRegistro(
       grupo,
       primerDia: chat.primerDia,
     });
-    detalle.push({ ticketId: id, nombre: chat.nombre, facturas, total, dia: primero.dia, grupo });
+    detalle.push({ ticketId: id, nombre: chat.nombre, ...(chat.telefono ? { telefono: chat.telefono } : {}), facturas, total, dia: primero.dia, grupo });
   }
   ventas.sort((a, b) => (a.dia < b.dia ? 1 : a.dia > b.dia ? -1 : 0));
   detalle.sort((a, b) => (a.dia < b.dia ? 1 : a.dia > b.dia ? -1 : 0));
@@ -161,15 +164,15 @@ export async function leerVentasRegistradas(iva: number) {
   }));
   const ids = [...new Set(registros.filter(registroCuenta).map((r) => r.conversationId!))];
   const chats = ids.length
-    ? (await sql<{ id: string; name: string | null; primer_dia: string; mensajes_bot: number; mensajes_asesor: number }[]>`
-        select c.id, c.name,
+    ? (await sql<{ id: string; name: string | null; phone: string | null; primer_dia: string; mensajes_bot: number; mensajes_asesor: number }[]>`
+        select c.id, c.name, c.phone,
           to_char(c.created_at at time zone 'America/Guayaquil', 'YYYY-MM-DD') as primer_dia,
           (select count(*)::int from messages m where m.conversation_id = c.id and m.role = 'assistant' and m.author_kind = 'bot') as mensajes_bot,
           (select count(*)::int from messages m where m.conversation_id = c.id and m.role = 'assistant' and m.author_kind is distinct from 'bot') as mensajes_asesor
         from conversations c
         where c.id = any(${ids}::bigint[])
       `).map((c) => ({
-        id: Number(c.id), nombre: c.name, primerDia: c.primer_dia, mensajesBot: c.mensajes_bot, mensajesAsesor: c.mensajes_asesor,
+        id: Number(c.id), nombre: c.name, telefono: c.phone, primerDia: c.primer_dia, mensajesBot: c.mensajes_bot, mensajesAsesor: c.mensajes_asesor,
       }))
     : [];
   return ventasDelRegistro(registros, chats, iva);

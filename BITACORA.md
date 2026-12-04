@@ -1,3 +1,31 @@
+## 3-dic-2026 · Panel · El número del cliente junto a su nombre en todo el panel (claude/telefono-junto-al-nombre-10e6b6)
+
+- **Qué:** donde el panel nombra a un cliente, al lado sale su número: Inbox (escritorio y teléfono), cabecera
+  del chat (en el teléfono, debajo del nombre, como el «en línea» de WhatsApp), tarjetas y lista final del
+  Pipeline, hoja «Mover de etapa», Para cerrar (tarjetas, Empujando, Archivo, Por completar), Avisos, el aviso
+  emergente de un aviso, «Las dos marcas», Métricas («Ver quiénes compraron» y descartes), hoja «Cerrar
+  ticket» y las vistas previas de «Poner tarjetas al día» / «Que el bot conteste lo pendiente». Un solo
+  formato (`telefonoLegible` en `hub/src/lib/format.ts`): `099 123 4567` para Ecuador, `+57…` completo para
+  otro país. Un solo componente (`hub/src/components/cliente.tsx`): nombre primero y cortado con «…», número
+  más chico, gris, en cifras tabulares y siempre entero; sin nombre, el número es el título y no se repite.
+  Tocar el número lo copia (sin abrir el chat) y dice «Copiado» en el mismo lugar. El buscador del Inbox
+  encuentra por número con o sin 0, con o sin espacios, con 593 o +593; el del Archivo también.
+- **Servidor:** Empujando, el detalle de «ventas registradas» de Métricas y el historial de avisos ahora
+  mandan el teléfono (no lo traían). Solo panel: nada de lo que el bot le manda al cliente cambia.
+- **Por qué:** Manuel, 3-dic: «en cualquier lado donde salga el nombre del cliente, al lado tiene que salir
+  el número». Los asesores no tienen guardados a los clientes y en WhatsApp los buscan por número.
+- **Probado:** `test/telefonoDelPanel.test.ts` (27: formato, búsqueda, sin repetir); `paraCerrar`,
+  `metricasVentasRegistradas`, `avisosEnLaApp.integration`, `paraCerrarUnSoloLocal.integration` en verde;
+  typecheck de `hub` y `app`. En el navegador, con el panel compilado contra un servidor local (Mundillantas,
+  base desechable con chats de nombre corto, largo, sin nombre, extranjero y «nombre = número»), a 375 px y
+  1280 px: Inbox, copiar, buscador, chat, Pipeline, Para cerrar (todas las pestañas), Avisos, Métricas,
+  Cerrar ticket. Sin mirar en el navegador: «Las dos marcas» (pide dos servicios), Validar (pide usuario),
+  el detalle con Contífico y el aviso emergente.
+- **Fuera a propósito:** el calendario de Para cerrar (celdas de ~45 px: el número no cabe; al tocar el día
+  sale la tarjeta con el número; sin nombre ahora muestra el número en vez de «Sin nombre»), los títulos de
+  las hojas de confirmación («¿Vendido a Ana?») y la cotización que imita el papel que recibe el cliente.
+- **Horas:** 2.
+
 ## 3-dic-2026 · Panel · Competimotor, Mundillantas o las dos desde un solo panel (feat/panel-dos-marcas)
 
 - **Qué:** el nombre del negocio, arriba, es un selector para quien tenga el acceso: esta marca, la otra o

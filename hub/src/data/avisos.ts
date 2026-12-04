@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { authHeaders } from "./realSource";
 import { useHub } from "../store";
+import { clienteConTelefono } from "../lib/format";
 
 /*
  * Avisos en la app del teléfono (22-nov-2026): el historial por día y la
@@ -17,6 +18,8 @@ export interface Aviso {
   estado: string;
   conversationId: number | null;
   cliente: string | null;
+  /** Desde el 3-dic-2026; un servidor viejo no lo manda. */
+  telefono?: string | null;
   cuando: string;
 }
 
@@ -41,7 +44,7 @@ export function tarjetaDe(a: Aviso): { icono: string; titulo: string; cuerpo?: s
   const emoji = a.titulo.match(/^[^\p{L}\p{N}]+/u)?.[0].trim() ?? "";
   const titulo = a.titulo.replace(/^[^\p{L}\p{N}]+/u, "").trim() || "Aviso del bot";
   const primera = a.mensaje.split("\n").map((l) => l.replace(/\*/g, "").trim()).find((l) => l && !l.includes(titulo)) ?? "";
-  const cuerpo = [a.cliente, primera].filter(Boolean).join(" · ");
+  const cuerpo = [clienteConTelefono(a.cliente, a.telefono), primera].filter(Boolean).join(" · ");
   return { icono: emoji || "🔔", titulo, cuerpo: cuerpo || undefined, ticketId: a.conversationId ?? undefined };
 }
 

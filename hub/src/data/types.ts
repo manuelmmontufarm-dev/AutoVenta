@@ -499,6 +499,8 @@ export interface MetricasComprobables {
   registradas: Array<{
     ticketId: number;
     nombre: string | null;
+    /** El número del chat (desde el 3-dic-2026; antes no venía). */
+    telefono?: string;
     facturas: Array<{ numero: string; dia: string; monto: number; vendedor: string }>;
     total: number;
     dia: string;                     // "YYYY-MM-DD" del primer registro con factura
@@ -781,6 +783,7 @@ export interface ClienteEmpujando {
   ticketId: number;
   atiendeAsesor?: boolean;
   nombre: string | null;
+  telefono: string;
   medida: string | null;
   llantas: string;
   total: number;

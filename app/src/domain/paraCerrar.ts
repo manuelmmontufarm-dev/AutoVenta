@@ -140,6 +140,8 @@ export interface ClienteEmpujando {
   ticketId: number;
   atiendeAsesor: boolean;
   nombre: string | null;
+  /** El panel lo muestra junto al nombre: el asesor busca al cliente por número. */
+  telefono: string;
   medida: string | null;
   llantas: string;
   total: number;
@@ -246,7 +248,7 @@ export function clasificar(filas: readonly FilaParaCerrar[], ahora: Date, est: E
     const leTocaAlCliente = f.ultimoAsesor && (!f.ultimoCliente || f.ultimoAsesor > f.ultimoCliente);
     if (leTocaAlCliente) {
       const pasaron = Math.floor((ahora.getTime() - ultimoTexto.getTime()) / DIA_MS);
-      out.empujando.push({ ...base, atiendeAsesor, ultimoAsesor: f.ultimoAsesor!.toISOString(), visita: iso(f.visita), visitaHora: f.visitaHora, seArchivaEn: Math.max(1, DIAS_PARA_ARCHIVAR - pasaron), ...leerTemperatura(f, ahora, est) });
+      out.empujando.push({ ...base, atiendeAsesor, telefono: f.telefono, ultimoAsesor: f.ultimoAsesor!.toISOString(), visita: iso(f.visita), visitaHora: f.visitaHora, seArchivaEn: Math.max(1, DIAS_PARA_ARCHIVAR - pasaron), ...leerTemperatura(f, ahora, est) });
       continue;
     }
 

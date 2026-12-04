@@ -5,7 +5,8 @@ import { AgregarFactura, CamposCierreGanado, DATOS_VACIOS, faltaParaCerrar } fro
 import { EmptyState, MarcaAsesor, MedidaChip, Modal, PageHeader, Segmented, SkeletonRows } from "../components/ui";
 import { useParaCerrar } from "../data/paraCerrar";
 import type { AccionParaCerrar, ClienteArchivado, ClienteEmpujando, ClienteParaCerrar, ClientePospuesto, CurvaLlegada, DatosCierreGanado, Temperatura, VentasPendientes } from "../data/types";
-import { money, relTime } from "../lib/format";
+import { coincideTelefono, money, relTime, telefonoLegible } from "../lib/format";
+import { NombreCliente } from "../components/cliente";
 import { navigate } from "../router";
 import { source, useHub, useNow } from "../store";
 
@@ -489,7 +490,7 @@ function Renglon({ cita, tenue }: { cita: Cita; tenue: boolean }) {
     return (
       <span className={`grid grid-cols-[8px_minmax(0,1fr)] items-center gap-x-1.5 rounded-[4px] bg-[#6b5bd6]/[.08] px-1 py-[2px] ${tenue ? "opacity-60" : ""}`}>
         <MarcaPospuesto />
-        <span className="min-w-0 text-[12px] leading-[1.25] font-medium break-words text-[#4b3fb0]">{cita.c.nombre ?? "Sin nombre"}</span>
+        <span className="min-w-0 text-[12px] leading-[1.25] font-medium break-words text-[#4b3fb0]">{cita.c.nombre ?? telefonoLegible(cita.c.telefono)}</span>
         <span className="col-start-2 truncate font-mono text-[10.5px] text-text2">vuelve</span>
       </span>
     );
@@ -501,7 +502,7 @@ function Renglon({ cita, tenue }: { cita: Cita; tenue: boolean }) {
           puede llegar, se ve con su color aunque su día ya haya pasado. */}
       <span className={`min-w-0 text-[12px] leading-[1.25] font-medium break-words ${cita.c.temperatura === "fria" ? "text-text3 line-through decoration-text3 decoration-[1.5px]" : cita.tipo === "empujando" ? "text-text2" : ""}`}>
         {cita.c.atiendeAsesor && <span className="mr-1 inline-block align-[-3px]"><MarcaAsesor solo /></span>}
-        {cita.c.nombre ?? "Sin nombre"}
+        {cita.c.nombre ?? telefonoLegible(cita.c.telefono)}
       </span>
       {cita.c.visitaHora && <span className="col-start-2 truncate font-mono text-[10.5px] text-text2">{cita.c.visitaHora}</span>}
     </span>
@@ -623,7 +624,7 @@ function TarjetaPospuesto({ c, dia, hoy, now, onPosponer, onTraer }: { c: Client
     <article className={`flex flex-col gap-2 rounded-[8px] border border-[#6b5bd6]/25 bg-[#6b5bd6]/[.04] px-4 py-3 ${c.atiendeAsesor ? "shadow-[inset_3px_0_0_var(--color-text)]" : ""}`}>
       <div className="flex items-center gap-2.5">
         <MarcaPospuesto grande />
-        <button type="button" onClick={abrir} className="min-w-0 text-left text-[15px] leading-tight font-semibold break-words hover:underline">{c.nombre ?? "Sin nombre"}</button>
+        <NombreCliente nombre={c.nombre} telefono={c.telefono} onAbrir={abrir} partir apilado className="text-[15px] leading-tight font-semibold" telClassName="text-[12.5px]" />
         {c.atiendeAsesor && <MarcaAsesor />}
         <span className="tnum ml-auto shrink-0 font-mono text-[13px] text-text2">{money(c.total)}</span>
       </div>
@@ -664,7 +665,7 @@ function TarjetaActiva({ cita, hoy, now, onVendido, onPerdido, onPosponer, onSac
     <article className={`flex flex-col gap-2 rounded-[8px] border border-line px-4 py-3 ${cita.tipo === "empujando" || t === "fria" ? "bg-bg/60" : "bg-surface"} ${t === "fria" ? "opacity-80" : ""} ${c.atiendeAsesor ? "shadow-[inset_3px_0_0_var(--color-text)]" : ""}`}>
       <div className="flex items-center gap-2.5">
         <Punto cita={cita} grande />
-        <button type="button" onClick={abrir} className="min-w-0 text-left text-[15px] leading-tight font-semibold break-words hover:underline">{c.nombre ?? "Sin nombre"}</button>
+        <NombreCliente nombre={c.nombre} telefono={c.telefono} onAbrir={abrir} partir apilado className="text-[15px] leading-tight font-semibold" telClassName="text-[12.5px]" />
         {c.atiendeAsesor && <MarcaAsesor />}
         <span className="tnum ml-auto shrink-0 font-mono text-[13px] text-text2">{money(c.total)}</span>
       </div>
@@ -833,7 +834,7 @@ function VistaEmpujando({ lista, compraron, now, onSacar }: {
               <Celda>
                 <span className="flex items-center gap-2">
                   <span className={`h-2 w-2 shrink-0 rounded-full border-[1.5px] ${HUECO[c.temperatura]}`} title={c.temperatura === "fria" ? "Ya no viene" : c.temperatura === "ultima" ? "Escribir hoy" : "Viene"} />
-                  <button className={`text-left hover:underline ${c.temperatura === "fria" ? "text-text3" : ""}`} onClick={() => navigate(`ticket/${c.ticketId}`)}>{c.nombre ?? "Sin nombre"}</button>
+                  <NombreCliente nombre={c.nombre} telefono={c.telefono} onAbrir={() => navigate(`ticket/${c.ticketId}`)} className={c.temperatura === "fria" ? "text-text3" : ""} />
                   {c.atiendeAsesor && <MarcaAsesor />}
                 </span>
               </Celda>
@@ -861,9 +862,8 @@ function VistaArchivo({ lista, now, onRevivir }: { lista: ClienteArchivado[]; no
   const [q, setQ] = useState("");
   const filtrada = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const dig = t.replace(/\D/g, "");
     if (!t) return lista;
-    return lista.filter((c) => (c.nombre ?? "").toLowerCase().includes(t) || (c.medida ?? "").toLowerCase().includes(t) || (dig.length >= 3 && c.telefono.includes(dig)));
+    return lista.filter((c) => (c.nombre ?? "").toLowerCase().includes(t) || (c.medida ?? "").toLowerCase().includes(t) || coincideTelefono(c.telefono, t));
   }, [q, lista]);
 
   return (
@@ -879,14 +879,15 @@ function VistaArchivo({ lista, now, onRevivir }: { lista: ClienteArchivado[]; no
       {filtrada.length === 0 ? (
         <EmptyState titulo={q ? "Nada con esa búsqueda" : "El archivo está vacío"} />
       ) : (
-        <Tabla cabeza={["Cliente", "Teléfono", "Medida", "Monto", "Último texto", ""]} numericas={[3]}>
+        <Tabla cabeza={["Cliente", "Medida", "Monto", "Último texto", ""]} numericas={[2]}>
           {filtrada.map((c) => (
             <tr key={c.ticketId} className="border-b border-line last:border-0 hover:bg-bg/60">
               <Celda>
-                <button className="text-left hover:underline" onClick={() => navigate(`ticket/${c.ticketId}`)}>{c.nombre ?? "Sin nombre"}</button>
-                {c.sacado && <span className="ml-2 text-[11px] text-text3">sacado</span>}
+                <span className="flex items-baseline gap-2">
+                  <NombreCliente nombre={c.nombre} telefono={c.telefono} onAbrir={() => navigate(`ticket/${c.ticketId}`)} />
+                  {c.sacado && <span className="text-[11px] text-text3">sacado</span>}
+                </span>
               </Celda>
-              <Celda mono tenue>{c.telefono}</Celda>
               <Celda mono>{c.medida ?? c.llantas}</Celda>
               <Celda mono derecha>{money(c.total)}</Celda>
               <Celda tenue>{c.ultimoTexto ? relTime(c.ultimoTexto, now) : "—"}</Celda>
@@ -1067,7 +1068,7 @@ function VistaPorCompletar({ pendientes, now, onListo, onCompraAca, onCompraAfue
     </div>
   );
   const nombre = (id: number, n: string | null, tel: string) => (
-    <button className="truncate text-left font-medium hover:underline" onClick={() => navigate(`ticket/${id}`)}>{n ?? tel}</button>
+    <NombreCliente nombre={n} telefono={tel} onAbrir={() => navigate(`ticket/${id}`)} className="font-medium" />
   );
   return (
     <div className="flex max-w-[860px] flex-col gap-8 pt-2">
