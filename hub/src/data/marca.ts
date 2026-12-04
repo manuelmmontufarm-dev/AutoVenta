@@ -80,7 +80,7 @@ export function pedirA(marca: "propia" | "hermana", url: string, init?: RequestI
 
 function volverALaPropia(): void {
   guardar("propia");
-  if (window.location.hash === RUTA_LAS_DOS) window.location.hash = "#/inbox";
+  if (window.location.hash.startsWith(RUTA_LAS_DOS)) window.location.hash = "#/inbox";
   window.location.reload();
 }
 
@@ -102,8 +102,8 @@ export function instalarPuente(): void {
       guardar("propia");
     }
   }
-  if (seleccion === "ambas" && window.location.hash !== RUTA_LAS_DOS) window.location.hash = RUTA_LAS_DOS;
-  if (seleccion !== "ambas" && window.location.hash === RUTA_LAS_DOS) window.location.hash = "#/inbox";
+  if (seleccion === "ambas" && !window.location.hash.startsWith(RUTA_LAS_DOS)) window.location.hash = RUTA_LAS_DOS;
+  if (seleccion !== "ambas" && window.location.hash.startsWith(RUTA_LAS_DOS)) window.location.hash = "#/inbox";
 
   const original = window.fetch.bind(window);
   fetchPropio = original;

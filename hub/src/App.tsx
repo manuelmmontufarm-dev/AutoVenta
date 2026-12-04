@@ -109,7 +109,7 @@ const TITULOS: Record<string, { titulo: string; sub: string }> = {
   inventario: { titulo: "Inventario", sub: "El Excel de Fénix con el que el bot cotiza: súbalo cada día" },
   promociones: { titulo: "Oferta y diseño", sub: "Promociones, lo que incluye la compra y cómo se ve la cotización que recibe el cliente" },
   settings: { titulo: "Configuración técnica", sub: "WhatsApp, encendido y manual del bot" },
-  "las-dos": { titulo: "Las dos marcas", sub: "Los números de cada una y sus chats abiertos, juntos" },
+  "las-dos": { titulo: "Las dos marcas", sub: "Todo lo de las dos junto: cada chat, tarjeta y promoción lleva el logo de su marca" },
   ticket: { titulo: "Conversación", sub: "" },
 };
 
@@ -300,9 +300,21 @@ export default function App() {
             <span className="text-[12px] text-text2">Hub de ventas</span>
           </div>
           <nav className="flex flex-col gap-0.5" aria-label="Principal">
-            {lasDos && (
-              <NavItem activo onClick={() => navigate("las-dos")} icon={<IconChart size={18} />} label="Las dos marcas" />
-            )}
+            {lasDos && ([
+              { sub: "", label: "Resumen", icon: <IconChart size={18} /> },
+              { sub: "inbox", label: "Inbox", icon: <IconInbox size={18} /> },
+              { sub: "pipeline", label: "Pipeline", icon: <IconKanban size={18} /> },
+              { sub: "para-cerrar", label: "Para cerrar", icon: <IconDiana size={18} /> },
+              { sub: "promociones", label: "Promociones", icon: <IconEtiqueta size={18} /> },
+            ] as const).map((x) => (
+              <NavItem
+                key={x.sub}
+                activo={route.vista === "las-dos" && (route.sub ?? "") === x.sub}
+                onClick={() => navigate(x.sub ? `las-dos/${x.sub}` : "las-dos")}
+                icon={x.icon}
+                label={x.label}
+              />
+            ))}
             {navVisible.filter((item) => !item.herramienta).map((item) => (
               <NavItem
                 key={item.id}
@@ -479,7 +491,7 @@ export default function App() {
               {route.vista === "validar" && <Validar />}
               {route.vista === "avisos" && <Avisos />}
               {route.vista === "settings" && <Settings />}
-              {route.vista === "las-dos" && <LasDos />}
+              {route.vista === "las-dos" && <LasDos sub={route.sub} />}
               {route.vista === "ticket" && (cargando
                 // Nunca en blanco: abrir desde una notificación entra directo
                 // aquí, antes de que llegue la lista.
