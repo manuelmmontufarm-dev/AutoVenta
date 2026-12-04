@@ -7,8 +7,9 @@
  * el panel del cliente puede VER la cuenta pero no tocarla.
  *
  * Con la IA incluida en la mensualidad (Competimotor), el cliente ve solo la
- * mensualidad; el consumo de IA y sus impuestos (IVA + ISD que paga el dueño
- * con su tarjeta) se ven solo con la clave de dueño (Manuel, 4-dic-2026).
+ * mensualidad; el consumo de IA y sus impuestos (IVA + ISD que paga Manuel
+ * con su tarjeta) son gasto interno y los ve solo soporte: el servidor decide
+ * (`verIa`), aquí no hay botón ni clave (Manuel, 4-dic-2026).
  */
 import { useEffect, useState } from "react";
 import type { Billing, MesFacturado, UsoTokens } from "../data/types";
@@ -45,17 +46,6 @@ function tokens(uso: UsoTokens): string {
 
 const mono = "tnum font-mono";
 
-const CLAVE_DUENO = "autoventa.ownerKey";
-function claveGuardada(): string | undefined {
-  try { return window.localStorage.getItem(CLAVE_DUENO) ?? undefined; } catch { return undefined; }
-}
-function guardarClave(clave: string | null) {
-  try {
-    if (clave) window.localStorage.setItem(CLAVE_DUENO, clave);
-    else window.localStorage.removeItem(CLAVE_DUENO);
-  } catch { /* sin almacenamiento: se vuelve a pedir */ }
-}
-
 export function BillingSection() {
   const [billing, setBilling] = useState<Billing | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,31 +54,12 @@ export function BillingSection() {
 
   useEffect(() => {
     let vivo = true;
-    source.getBilling(claveGuardada()).then(
+    source.getBilling().then(
       (data) => vivo && setBilling(data),
       (e) => vivo && setError(e instanceof Error ? e.message : "No se pudo cargar la cuenta"),
     );
     return () => { vivo = false; };
   }, []);
-
-  const verComoDueno = async () => {
-    const clave = window.prompt("Clave de dueño para ver el consumo de IA:");
-    if (!clave) return;
-    setOcupado(true);
-    try {
-      const data = await source.getBilling(clave.trim());
-      if (data.verIa === false) {
-        window.alert("Esa no es la clave de dueño.");
-        return;
-      }
-      guardarClave(clave.trim());
-      setBilling(data);
-    } catch (e) {
-      window.alert(e instanceof Error ? e.message : "No se pudo cargar la cuenta");
-    } finally {
-      setOcupado(false);
-    }
-  };
 
   const contenedor = "flex flex-col gap-3.5 rounded-[10px] border border-line bg-surface px-5 pt-[18px] pb-4 lg:col-span-2";
 
@@ -144,8 +115,7 @@ export function BillingSection() {
           <BarChart data={serie} unidad="USD" fmt={(v) => `$${Number.isInteger(v) ? v : v.toFixed(0)}`} ancho={560} alto={200} etiqueta="Total facturado por mes" />
           {iaIncluida && !conIa && (
             <p className="border-t border-line pt-3 text-[13px] text-text2">
-              La inteligencia artificial va incluida en la mensualidad.{" "}
-              <button onClick={verComoDueno} disabled={ocupado} className="font-medium text-signal">Ver consumo (dueño)</button>
+              La inteligencia artificial va incluida en la mensualidad.
             </p>
           )}
           {conIa && <div className="grid grid-cols-3 gap-3 border-t border-line pt-3 text-[13px]">
@@ -171,7 +141,7 @@ export function BillingSection() {
             <Campo etiqueta="Total con IVA"><span className={`${mono} font-bold`}>{usd(mesActual.total)}</span></Campo>
             {iaIncluida && conIa && (
               <>
-                <span className="col-span-2 mt-1 border-t border-line pt-3 text-[13px] font-semibold">Tu costo de IA · no se le cobra</span>
+                <span className="col-span-2 mt-1 border-t border-line pt-3 text-[13px] font-semibold">Costo interno de IA · solo lo ves tú</span>
                 <Campo etiqueta="Consumo"><span className={mono}>{usd(mesActual.uso.usd)}</span></Campo>
                 <Campo etiqueta="Impuestos"><span className={mono}>{usd(mesActual.ivaTokens + (mesActual.isdTokens ?? 0))}</span> <span className="text-text2">IVA {ivaPct} % + ISD {isdPct} %</span></Campo>
                 <Campo etiqueta="De tu tarjeta"><span className={`${mono} font-bold`}>{usd(costoIa(mesActual))}</span></Campo>
