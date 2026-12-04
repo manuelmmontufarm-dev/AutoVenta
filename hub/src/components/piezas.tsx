@@ -1161,9 +1161,9 @@ export function VistaPrevia({ p }: { p: Piezas }) {
   const tono = info?.tono ?? "neutro";
 
   return (
-    <aside className="h-fit xl:sticky xl:top-0" data-testid="vista-previa" id="vista-previa">
-      {/* En pantalla ancha la columna entera cabe en el alto de la ventana: la nota de arriba y la imagen se ven juntas. */}
-      <Panel className="flex flex-col p-4 xl:max-h-[calc(100dvh-150px)]">
+    <aside className="h-fit" data-testid="vista-previa" id="vista-previa">
+      {/* Nada se desliza por dentro: la pieza sale entera y se baja con la página, como todo lo demás (4-dic-2026). */}
+      <Panel className="flex flex-col p-4">
         {p.sinAplicar ? (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-warn/40 bg-bg p-3" role="status">
             <span className="text-[13px]"><b>Sin aplicar.</b> Los clientes siguen recibiendo la de antes.</span>
@@ -1249,11 +1249,9 @@ export function VistaPrevia({ p }: { p: Piezas }) {
           </div>
         )}
 
-        {/* La pieza es más alta que la pantalla: se recorre dentro de su recuadro,
-            así la columna entera sigue pegada arriba mientras se baja la página. */}
-        <div ref={caja} className="relative max-h-[calc(100dvh-250px)] min-h-[240px] overflow-y-auto rounded-[8px] border border-line bg-bg xl:max-h-none xl:flex-1">
+        <div ref={caja} className="relative min-h-[240px] overflow-hidden rounded-[8px] border border-line bg-bg">
           {/* Una línea fina arriba mientras llega la nueva: la anterior no se tapa. */}
-          {cargando && src && <span className="sticky top-0 z-10 -mb-0.5 block h-0.5 animate-pulse bg-signal" data-testid="vista-cargando" />}
+          {cargando && src && <span className="absolute inset-x-0 top-0 z-10 block h-0.5 animate-pulse bg-signal" data-testid="vista-cargando" />}
           {fallo && !src ? (
             <p className="p-6 text-center text-[13px] text-signal" role="alert">{fallo}</p>
           ) : src ? (
@@ -1265,8 +1263,8 @@ export function VistaPrevia({ p }: { p: Piezas }) {
                   // El regalo sale al final de la pieza: sin bajar, el negocio escribe «alineación gratis» y no ve nada cambiar.
                   const c = caja.current;
                   if (!c) return;
-                  if (mirarA.current === "abajo") c.scrollTo({ top: c.scrollHeight, behavior: "smooth" });
-                  else if (c.dataset.bajada === "si") c.scrollTo({ top: 0, behavior: "smooth" });
+                  if (mirarA.current === "abajo") c.scrollIntoView({ block: "end", behavior: "smooth" });
+                  else if (c.dataset.bajada === "si") c.scrollIntoView({ block: "start", behavior: "smooth" });
                   c.dataset.bajada = mirarA.current === "abajo" ? "si" : "no";
                 }}
               />
