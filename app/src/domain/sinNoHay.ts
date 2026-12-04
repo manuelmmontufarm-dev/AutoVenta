@@ -221,6 +221,37 @@ function sinFraseDelValorPromocional(texto: string): string {
     .join("\n---\n");
 }
 
+const ASESOR_REVISANDO = /[^.?!\n]*asesor ya (?:se la|le) est[aá] revisando[^.?!\n]*[.?!]*\s*/gi;
+
+/**
+ * LA FRASE DEL «SIN STOCK» QUE PUSO EL GUARDIÁN SOLO (simulador, 4-dic-2026).
+ * Con 265/70R16 en Fénix (11 con stock), y con la TR652 de la lista de pedido
+ * ya cotizada, el Guardián marcó un «no hay» que el borrador no tenía y metió
+ * «Claro, un asesor ya se la está revisando para ayudarle» junto a la lámina
+ * o la cotización; detrás salía el aviso «Pidió algo sin stock» al asesor.
+ * Si ni el borrador del vendedor dijo «no hay» ni la búsqueda marcó lo pedido
+ * sin stock, esas frases («un asesor ya se la está revisando», «valor
+ * promocional…») son inventadas: se quitan. Si no hay nada que quitar,
+ * devuelve el mismo texto.
+ */
+export function sinFraseInventadaDelSinStock(
+  texto: string,
+  opts: { borrador: string | null | undefined; huboSinStock: boolean },
+): string {
+  if (opts.huboSinStock || diceNoHay(opts.borrador)) return texto;
+  const borrador = opts.borrador ?? "";
+  const quitar = (re: RegExp, t: string) => { re.lastIndex = 0; const dicha = re.test(borrador); re.lastIndex = 0; return dicha ? t : t.replace(re, ""); };
+  let limpio = quitar(ASESOR_REVISANDO, texto);
+  VALOR_PROMOCIONAL.lastIndex = 0;
+  if (!VALOR_PROMOCIONAL.test(borrador)) limpio = sinFraseDelValorPromocional(limpio);
+  if (limpio === texto) return texto;
+  return limpio
+    .split(/\n?---\n?/)
+    .map((b) => b.trim())
+    .filter(Boolean)
+    .join("\n---\n");
+}
+
 /** Lo que pidió el cliente y no tiene stock: lo que va en el aviso al asesor. */
 export interface PedidoSinStock {
   medida: string | null;

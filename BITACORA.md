@@ -10,6 +10,11 @@
   evento `pedido_sin_stock`): «Hay que conseguir…» si la cotizó, «Ofrecida de la lista…» si la mostró.
 - **Por qué:** Carlos Romero, 2-dic: no les gusta que el bot diga que no hay; esa lista son llantas que
   consiguen el mismo día. Decisiones de Manuel (4-dic) en `docs/clientes/competimotor-lista-de-pedido.md`.
+- **De paso:** en el simulador el Guardián (Haiku) metía «Claro, un asesor ya se la está revisando» sin que el
+  borrador dijera «no hay» ni la búsqueda marcara lo pedido sin stock (265/70R16 con 11 en Fénix, o la TR652
+  de la lista ya cotizada), y detrás salía «Pidió algo sin stock» al asesor. Candado
+  `sinFraseInventadaDelSinStock` (`domain/sinNoHay.ts`, paso `sin_no_hay`): esa frase se quita si no la
+  respalda nada. Pruebas en `test/competimotorSinNoHay.test.ts`.
 - **Probado:** `test/listaDePedido.test.ts` (13) y `test/listaDePedido.integration.test.ts` (4, Postgres +
   hermana de mentira); con el Excel real entran 765 llantas y 260 filas quedan fuera. Simulador:
   `scripts/sim/escenarios-lista-pedido.mjs` (LP1–LP5, × 3). Las cuatro pruebas del proyecto en verde; la

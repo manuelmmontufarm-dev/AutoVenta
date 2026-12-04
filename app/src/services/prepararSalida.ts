@@ -121,7 +121,7 @@ import { contextoDeEquivalencias } from "./medidasDelPedido.js";
 import { sinEquivalenciasFalsas } from "../domain/equivalenciaEnTexto.js";
 import { equivalentesDevueltos } from "../domain/equivalentesPorMostrar.js";
 import { soloLoDelTurno } from "../pipeline/corteDelTurno.js";
-import { LINEA_ASESOR_REVISANDO, pideElPrecio, sinNoHay } from "../domain/sinNoHay.js";
+import { LINEA_ASESOR_REVISANDO, pedidoSinStockDelResultado, pideElPrecio, sinFraseInventadaDelSinStock, sinNoHay } from "../domain/sinNoHay.js";
 import { avisarPedidoSinStock, codigosMostrados } from "./sinStockAlAsesor.js";
 import { avisarLlantaDePedido } from "./llantaDePedidoAlAsesor.js";
 
@@ -756,6 +756,12 @@ export const PASOS: readonly PasoDeSalida[] = [
       const hayOpciones = codigosMostrados(huella).length > 0;
       const pidePrecio = ctx.tipo !== "seguimiento" && pideElPrecio(ctx.textoDelCliente);
       if (ctx.tipo !== "seguimiento") {
+        // Lo que el Guardián agregó sin «no hay» en el borrador ni en la búsqueda se va
+        // antes del aviso: si no, la frase inventada dispara «Pidió algo sin stock».
+        texto = sinFraseInventadaDelSinStock(texto, {
+          borrador: ctx.textoAntesDelGuardian ?? texto,
+          huboSinStock: huella.some((h) => pedidoSinStockDelResultado(h.resultado) !== null),
+        });
         const aviso = await avisarPedidoSinStock({
           conversation: ctx.conversation,
           huella,
