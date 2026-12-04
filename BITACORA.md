@@ -1,3 +1,11 @@
+## 4-dic-2026 · Cuenta · El costo de IA lo ve solo Manuel (fix/ia-solo-manuel)
+
+- **Qué:** Con la IA incluida, el consumo de IA y sus impuestos los ve solo soporte (usuario «manuel» o la
+  clave cruda): lo decide el servidor en `/hub/billing`. Se quitó el botón «Ver consumo (dueño)» y la clave:
+  el negocio y su dueño solo leen «La inteligencia artificial va incluida en la mensualidad».
+- **Por qué:** Manuel: «que no salga al dueño, eso es un gasto interno de la compañía, que solo me salga a mí».
+- **Horas:** 0,25
+
 ## 4-dic-2026 · Cuenta · IA incluida en la mensualidad de Competimotor (feat/ia-incluida)
 
 - **Qué:** Con `BILLING_IA_INCLUIDA=1` el total del mes es solo mantenimiento + IVA. El cliente ya no ve el

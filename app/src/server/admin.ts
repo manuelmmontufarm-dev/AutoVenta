@@ -874,14 +874,14 @@ export function createAdminRouter(): express.Router {
 
   // Cuenta de tokens y facturación mensual (tab KPI). La lectura es para el
   // cliente; marcar pagado exige la clave de dueño, que el cliente no tiene.
-  // Con la IA incluida, el consumo de IA es dato del dueño: sin su clave se
-  // devuelve la cuenta sin IA.
+  // Con la IA incluida, el consumo de IA es gasto interno de AutoVenta: solo
+  // lo ve soporte (el usuario «manuel», o la clave cruda que solo tiene él).
+  // El negocio y su dueño ven la cuenta sin IA (Manuel, 4-dic-2026).
   router.get("/hub/billing", async (req, res) => {
     try {
-      const ownerKey = process.env.OWNER_KEY ?? "";
-      const dueno = Boolean(ownerKey) && req.header("x-owner-key") === ownerKey;
+      const soporte = !req.usuario || esUsuarioDeSoporte(req.usuario.id);
       const cuenta = await resumenBilling();
-      res.json({ ok: true, billing: dueno ? cuenta : cuentaParaCliente(cuenta) });
+      res.json({ ok: true, billing: soporte ? cuenta : cuentaParaCliente(cuenta) });
     } catch (error) {
       res.status(500).json({ ok: false, error: mensaje(error, "No se pudo calcular la cuenta") });
     }
@@ -949,7 +949,9 @@ export function createAdminRouter(): express.Router {
     }
     try {
       await marcarPagado(req.params.period, body.data.paid, "owner");
-      res.json({ ok: true, billing: await resumenBilling() });
+      const cuenta = await resumenBilling();
+      const soporte = !req.usuario || esUsuarioDeSoporte(req.usuario.id);
+      res.json({ ok: true, billing: soporte ? cuenta : cuentaParaCliente(cuenta) });
     } catch (error) {
       res.status(400).json({ ok: false, error: mensaje(error, "No se pudo actualizar el pago") });
     }
