@@ -19,7 +19,7 @@
  */
 import { negocio } from "../negocio/index.js";
 import { sendAdvisorPdf, sendAdvisorText } from "../wa/client.js";
-import { BILLING_START, IVA, mesesFacturados, type MesFacturado } from "./billing.js";
+import { BILLING_START, ISD, IVA, mesesFacturados, type MesFacturado } from "./billing.js";
 import { candadoPeriodico, rechazadosPorMeta } from "./dailyReportDelivery.js";
 import { renderPrefacturaPdf } from "../render/prefacturaPdf.js";
 
@@ -60,7 +60,7 @@ export interface Prefactura {
 export function prefacturasDelMes(mes: MesFacturado): Prefactura[] {
   const MES = MESES[Number(mes.period.slice(5, 7)) - 1].toUpperCase();
   const miles = (n: number) => n.toLocaleString("es-EC");
-  return [
+  const todas: Prefactura[] = [
     {
       clave: "ia",
       ref: `DT-IA-${mes.period}`,
@@ -86,6 +86,8 @@ export function prefacturasDelMes(mes: MesFacturado): Prefactura[] {
       preliminar: false,
     },
   ];
+  // IA incluida: no se le factura al cliente; solo va la mensualidad.
+  return mes.iaIncluida ? todas.filter((p) => p.clave !== "ia") : todas;
 }
 
 export function nombreArchivoPrefactura(p: Prefactura, period: string): string {
@@ -109,18 +111,27 @@ export async function prefacturasEnPdf(mes: MesFacturado): Promise<{ p: Prefactu
 }
 
 export function textoDePrefacturas(mes: MesFacturado, impagos: MesFacturado[]): string {
-  const [ia, mant] = prefacturasDelMes(mes);
+  const pre = prefacturasDelMes(mes);
+  const ia = pre.find((p) => p.clave === "ia");
+  const mant = pre.find((p) => p.clave === "mantenimiento")!;
   const cliente = negocio.facturacion?.cliente.razonSocial ?? negocio.nombre;
   const lineas = [
-    `🧾 *Pre-facturas de ${nombreDelMes(mes.period)} — ${negocio.nombre} (${cliente})*`,
+    `🧾 *Pre-factura${ia ? "s" : ""} de ${nombreDelMes(mes.period)} — ${negocio.nombre} (${cliente})*`,
     "",
-    `🤖 IA: ${usd(ia.subtotal)} + IVA ${usd(ia.iva)} = *${usd(ia.total)}*`,
+    ...(ia ? [`🤖 IA: ${usd(ia.subtotal)} + IVA ${usd(ia.iva)} = *${usd(ia.total)}*`] : []),
     `🛠 Mantenimiento: ${usd(mant.subtotal)} + IVA ${usd(mant.iva)} = *${usd(mant.total)}*`,
     `💰 Total del mes: *${usd(mes.total)}*`,
   ];
-  if (ia.preliminar) lineas.push("", "⚠️ PRELIMINAR: el mes todavía no cierra; no facturar la IA con este valor.");
+  if (mes.iaIncluida) {
+    const isd = mes.isdTokens ?? 0;
+    lineas.push(
+      "",
+      `🤖 IA incluida (solo para ti, NO se factura): ${usd(mes.uso.usd)} + IVA ${usd(mes.ivaTokens)} + ISD ${Math.round(ISD * 100)} % ${usd(isd)} = *${usd(mes.uso.usd + mes.ivaTokens + isd)}* de tu tarjeta`,
+    );
+  }
+  if (ia?.preliminar) lineas.push("", "⚠️ PRELIMINAR: el mes todavía no cierra; no facturar la IA con este valor.");
   for (const m of impagos) lineas.push(`⏳ ${nombreDelMes(m.period)} sigue sin marcarse pagado en el hub (${usd(m.total)}).`);
-  lineas.push("", "📎 Abajo los dos PDF en el formato de Siigo, listos para la contadora.");
+  lineas.push("", `📎 Abajo ${pre.length === 1 ? "el PDF" : "los dos PDF"} en el formato de Siigo, listos para la contadora.`);
   return lineas.join("\n");
 }
 

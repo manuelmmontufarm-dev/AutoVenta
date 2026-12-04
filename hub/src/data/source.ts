@@ -29,7 +29,7 @@ export interface DataSource {
   /** Quién llegó a la última columna del tablero, agrupado por día, en el mes pedido. */
   getFinalStage(mes?: string | null): Promise<FinalStage>;
   /** Cuenta de tokens y facturación mensual del servicio. */
-  getBilling(): Promise<Billing>;
+  getBilling(ownerKey?: string): Promise<Billing>;
   /** Marca un mes como pagado; solo funciona con la clave de dueño. */
   setBillingPaid(period: string, paid: boolean, ownerKey: string): Promise<Billing>;
   listFollowUps(): Promise<FollowUpCard[]>;

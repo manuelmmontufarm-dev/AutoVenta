@@ -100,7 +100,7 @@ import { resumenVentasConfirmadas } from "../services/ventasConfirmadas.js";
 import { decidirParaCerrar, leerParaCerrar, type AccionParaCerrar } from "../services/paraCerrar.js";
 import { comprobablesVacios, resumenComprobables } from "../services/metricasComprobables.js";
 import { CargaRechazada, estadoCatalogoArchivo, estadoFacturasImportadas, hayCatalogoArchivo, guardarMapeoCatalogo, guardarMapeoFacturas, importarCatalogoYSincronizar, importarFacturasYSincronizar, leerMapeoCatalogo, leerMapeoFacturas } from "../services/fuentes/archivo.js";
-import { marcarPagado, resumenBilling } from "../services/billing.js";
+import { cuentaParaCliente, marcarPagado, resumenBilling } from "../services/billing.js";
 import { buildDailyReport } from "../services/dailyReport.js";
 import { enviarReporteDiario } from "../services/dailyReportDelivery.js";
 import { renderDailyReportHtml } from "../render/dailyReportHtml.js";
@@ -874,9 +874,14 @@ export function createAdminRouter(): express.Router {
 
   // Cuenta de tokens y facturación mensual (tab KPI). La lectura es para el
   // cliente; marcar pagado exige la clave de dueño, que el cliente no tiene.
-  router.get("/hub/billing", async (_req, res) => {
+  // Con la IA incluida, el consumo de IA es dato del dueño: sin su clave se
+  // devuelve la cuenta sin IA.
+  router.get("/hub/billing", async (req, res) => {
     try {
-      res.json({ ok: true, billing: await resumenBilling() });
+      const ownerKey = process.env.OWNER_KEY ?? "";
+      const dueno = Boolean(ownerKey) && req.header("x-owner-key") === ownerKey;
+      const cuenta = await resumenBilling();
+      res.json({ ok: true, billing: dueno ? cuenta : cuentaParaCliente(cuenta) });
     } catch (error) {
       res.status(500).json({ ok: false, error: mensaje(error, "No se pudo calcular la cuenta") });
     }
