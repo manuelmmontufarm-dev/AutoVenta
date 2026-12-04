@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconRefresh } from "../components/icons";
 import { EmptyState, MedidaChip, Panel } from "../components/ui";
+import { NombreCliente } from "../components/cliente";
 import { elegirMarca, pedirA, useMarcas } from "../data/marca";
 import { authHeaders } from "../data/realSource";
 import type { HubMetrics, Ticket } from "../data/types";
@@ -208,8 +209,8 @@ export function LasDos() {
                   {nombres[lado]}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-center gap-2">
-                    <span className={`truncate text-[14px] ${espera ? "font-semibold" : "font-medium"}`}>{ticket.nombre ?? ticket.telefono}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <NombreCliente nombre={ticket.nombre} telefono={ticket.telefono} enFila className={`text-[14px] ${espera ? "font-semibold" : "font-medium"}`} />
                     {ticket.medida && <span className="hidden shrink-0 sm:inline"><MedidaChip medida={ticket.medida} size="sm" /></span>}
                   </span>
                   <span className="truncate text-[12.5px] text-text2">{ticket.ultimoMensaje}</span>

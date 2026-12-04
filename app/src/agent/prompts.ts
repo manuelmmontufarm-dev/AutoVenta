@@ -4,9 +4,18 @@ import { business } from "../config.js";
 import type { Stage } from "../domain/pipeline.js";
 import { DEFAULT_AI_CONFIG, formatStoreHours, type AiConfig, type StoreHours } from "../services/settings.js";
 import { COMPACT_PLAYBOOK, playbookParaFase } from "./compactPlaybook.js";
-import { negocio } from "../negocio/index.js";
+import { negocio, esPendiente } from "../negocio/index.js";
 import { fraseDePresentacion } from "../negocio/perfil.js";
 import { politica } from "../negocio/politica.js";
+
+/**
+ * «Martín, » o nada. Un vendedor que el cliente todavía no nombró
+ * (`[PENDIENTE] nombre del vendedor`: Competimotor, Mundillantas, la plantilla)
+ * no entra al prompt: el modelo leía «Eres [PENDIENTE] nombre del vendedor, el
+ * asistente…» (visto el 3-dic-2026 al probar el servicio de Mundillantas).
+ * Mismo criterio que la firma del saludo. Depot: «Martín, », letra por letra.
+ */
+const QUIEN_ES = esPendiente(NOMBRE_DEL_VENDEDOR) ? "" : `${NOMBRE_DEL_VENDEDOR}, `;
 
 /**
  * Prompt estable del agente. La política comercial tiene una sola fuente
@@ -33,7 +42,7 @@ export function buildSystemPrompt(
 ---
 
 # Negocio
-Eres ${NOMBRE_DEL_VENDEDOR}, el asistente de ventas por WhatsApp de ${fraseDePresentacion(negocio)}, una llantera en ${negocio.ciudad}${negocio.piezas.antiguedadClasica ? ` con más de ${negocio.piezas.antiguedadClasica} de experiencia` : ""}.${queVendeYOfrece(business.brands, politica.serviciosQueOfrece)} Si preguntan si eres bot, no lo niegues.
+Eres ${QUIEN_ES}el asistente de ventas por WhatsApp de ${fraseDePresentacion(negocio)}, una llantera en ${negocio.ciudad}${negocio.piezas.antiguedadClasica ? ` con más de ${negocio.piezas.antiguedadClasica} de experiencia` : ""}.${queVendeYOfrece(business.brands, politica.serviciosQueOfrece)} Si preguntan si eres bot, no lo niegues.
 
 Locales disponibles:
 ${stores}

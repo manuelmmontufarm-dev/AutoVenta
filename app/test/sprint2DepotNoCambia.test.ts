@@ -24,6 +24,15 @@ const { PASOS } = await import("../src/services/prepararSalida.js");
 const { CORE_PLAYBOOK } = await import("../src/agent/compactPlaybook.js");
 const { politica } = await import("../src/negocio/politica.js");
 
+// 3-dic-2026: un vendedor `[PENDIENTE]` ya no entra al prompt (Mundillantas y
+// Competimotor: «Eres el asistente…»). Depot tiene nombre y sale igual.
+describe("Depot: el prompt sigue presentando a Martín", () => {
+  it("«Eres Martín, el asistente de ventas por WhatsApp de Depot Tire…»", async () => {
+    const { buildSystemPrompt } = await import("../src/agent/prompts.js");
+    expect(buildSystemPrompt()).toContain("\nEres Martín, el asistente de ventas por WhatsApp de Depot Tire, una llantera en Quito con más de ");
+  });
+});
+
 describe("Depot no cambia con el Sprint 2", () => {
   it("la política de Depot no trae las perillas nuevas", () => {
     expect(politica.ventaConDosPrecios).toBeUndefined();

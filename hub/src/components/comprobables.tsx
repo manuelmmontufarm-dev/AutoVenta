@@ -5,6 +5,7 @@ import { navigate } from "../router";
 import { BarrasDeParte, BarrasPareadas, FunnelChart, LineChart } from "./charts";
 import { IconChevronR } from "./icons";
 import { BlockTitle, Campo } from "./ui";
+import { NombreCliente } from "./cliente";
 
 /*
  * Los cinco bloques de números comprobables de Métricas. Cada cifra sale de
@@ -253,7 +254,7 @@ export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now }: {
                   {detalle.map((v) => (
                     <tr key={v.ticketId} className="cursor-pointer border-t border-line hover:bg-bg" onClick={() => navigate(`ticket/${v.ticketId}`)}>
                       <td className="py-2 pr-3">
-                        <div className="font-medium">{v.nombre || v.telefono}</div>
+                        <NombreCliente nombre={v.nombre} telefono={v.telefono} enFila className="font-medium" />
                         {v.cliente && v.cliente.toLowerCase() !== (v.nombre ?? "").toLowerCase() && <div className="text-[12px] text-text2">facturó {v.cliente}</div>}
                       </td>
                       <td className={`${mono} pr-3 text-[12px] whitespace-nowrap`}>
@@ -280,7 +281,7 @@ export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now }: {
             <ul className="mt-2 flex flex-col gap-1">
               {descartes.map((d) => (
                 <li key={d.ticketId}>
-                  <button className="text-left hover:underline" onClick={() => navigate(`ticket/${d.ticketId}`)}>{d.nombre || d.telefono}</button>
+                  <span className="inline-flex max-w-full align-baseline"><NombreCliente nombre={d.nombre} telefono={d.telefono} onAbrir={() => navigate(`ticket/${d.ticketId}`)} /></span>
                   {" "}· {money(d.total)} · {diaCorto(d.dia)} — {MOTIVO[d.motivo]}
                 </li>
               ))}
@@ -336,7 +337,7 @@ function VentasRegistradasBloque({ c, enElPeriodo, now }: { c: MetricasComprobab
               <tbody>
                 {detalle.map((r) => (
                   <tr key={r.ticketId} className="cursor-pointer border-t border-line hover:bg-bg" onClick={() => navigate(`ticket/${r.ticketId}`)}>
-                    <td className="py-2 pr-3 font-medium">{r.nombre || `Ticket ${r.ticketId}`}</td>
+                    <td className="py-2 pr-3"><NombreCliente nombre={r.nombre} telefono={r.telefono} enFila sinNombre={`Ticket ${r.ticketId}`} className="font-medium" /></td>
                     <td className={`${mono} pr-3 text-[12px] whitespace-nowrap`}>
                       {r.facturas.map((f) => <div key={f.numero}>{f.numero} · {diaCorto(f.dia)}</div>)}
                     </td>

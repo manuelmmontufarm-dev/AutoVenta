@@ -293,6 +293,8 @@ export interface AvisoDelHistorial {
   estado: string;
   conversationId: number | null;
   cliente: string | null;
+  /** El número del cliente, para mostrarlo junto al nombre en el panel. */
+  telefono: string | null;
   cuando: string;
 }
 
@@ -305,10 +307,10 @@ export async function historialDeAvisos(telefono: string | null, dias = 14, limi
   const llave = telefono ? tel9(telefono) : null;
   const filas = await sql<{
     id: number; event_type: string; message: string; channel: string; status: string;
-    conversation_id: number | null; cliente: string | null; created_at: Date;
+    conversation_id: number | null; cliente: string | null; telefono: string | null; created_at: Date;
   }[]>`
     select distinct on (n.dedupe_key) n.id, n.event_type, n.message, n.channel, n.status,
-      n.conversation_id, coalesce(c.name, c.phone) as cliente, n.created_at
+      n.conversation_id, coalesce(c.name, c.phone) as cliente, c.phone as telefono, n.created_at
     from advisor_notifications n
     left join conversations c on c.id = n.conversation_id
     where n.created_at > now() - make_interval(days => ${dias})
@@ -326,6 +328,7 @@ export async function historialDeAvisos(telefono: string | null, dias = 14, limi
       estado: f.status,
       conversationId: f.conversation_id == null ? null : Number(f.conversation_id),
       cliente: f.cliente,
+      telefono: f.telefono,
       cuando: f.created_at.toISOString(),
     }));
 }

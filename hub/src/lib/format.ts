@@ -122,3 +122,83 @@ export function diaDelChat(iso: string, ahora: number = Date.now()): string {
     ? { day: "numeric", month: "long" }
     : { day: "numeric", month: "long", year: "numeric" });
 }
+
+/**
+ * El número del cliente como lo escribe y lo busca un asesor en Ecuador.
+ *
+ * Llega como `wa_id` (`593991234567`). Un celular ecuatoriano sale con el 0 de
+ * adelante y en grupos 3-3-4 —`099 123 4567`—, que es como lo dicta el
+ * cliente, como lo guarda el asesor en su teléfono y como lo teclea en el
+ * buscador de WhatsApp. Un fijo de Ecuador sale `02 234 5678`. Un número de
+ * otro país sale completo con su `+` (`+573001234567`): ahí el 0 de adelante
+ * no existe y quitar el código de país lo dejaría imposible de marcar.
+ * Lo que no es un número (un id de prueba) sale tal cual.
+ */
+export function telefonoLegible(waId: string): string {
+  const crudo = waId.trim();
+  const d = crudo.replace(/\D/g, "");
+  if (d.length < 7 || d.length < crudo.replace(/[\s+().-]/g, "").length) return crudo;
+  if (d.startsWith("593")) {
+    const resto = d.slice(3).replace(/^0/, "");
+    if (resto.length === 9 && resto.startsWith("9")) return `0${resto.slice(0, 2)} ${resto.slice(2, 5)} ${resto.slice(5)}`;
+    if (resto.length === 8) return `0${resto.slice(0, 1)} ${resto.slice(1, 4)} ${resto.slice(4)}`;
+  }
+  // Ya escrito a la ecuatoriana (sin 593): se agrupa igual.
+  if (d.length === 10 && d.startsWith("09")) return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
+  return `+${d}`;
+}
+
+/** El número para copiar: lo mismo que se ve, sin espacios. */
+export function telefonoParaCopiar(waId: string): string {
+  return telefonoLegible(waId).replace(/\s+/g, "");
+}
+
+/**
+ * Las cifras de una búsqueda, si lo escrito es un número de teléfono (con o
+ * sin espacios, guiones, paréntesis o `+`). null si tiene letras o menos de
+ * tres cifras: entonces se busca como texto.
+ */
+export function cifrasDeBusqueda(consulta: string): string | null {
+  const t = consulta.trim();
+  if (!/^[\d\s+().-]+$/.test(t)) return null;
+  const d = t.replace(/\D/g, "");
+  return d.length >= 3 ? d : null;
+}
+
+/**
+ * ¿Este `wa_id` es el que se buscó? Acepta el número como lo escribe un
+ * asesor: `099 123 4567`, `0991234567`, `991234567`, `593991234567`,
+ * `+593 99 123 4567`, o un pedazo de cualquiera de esas.
+ */
+export function coincideTelefono(waId: string, consulta: string): boolean {
+  const q = cifrasDeBusqueda(consulta);
+  if (!q) return false;
+  const d = waId.replace(/\D/g, "");
+  if (!d) return false;
+  const local = d.startsWith("593") ? `0${d.slice(3).replace(/^0/, "")}` : d;
+  // «0991…» contra «593991…»: sin el 0 de adelante también tiene que encontrarlo.
+  const sinCero = q.replace(/^0+/, "");
+  return d.includes(q) || local.includes(q) || (sinCero.length >= 3 && d.includes(sinCero));
+}
+
+/**
+ * «Nombre · número» en texto plano, para donde no cabe un componente (avisos,
+ * notificaciones). Sin nombre, solo el número; nunca el número dos veces.
+ */
+export function clienteConTelefono(nombre: string | null | undefined, telefono: string | null | undefined): string {
+  const n = nombre?.trim() || null;
+  const tel = telefono ? telefonoLegible(telefono) : null;
+  if (!n) return tel ?? "";
+  if (!tel) return n;
+  // El «nombre» era el número (los avisos mandan el teléfono cuando no hay nombre).
+  if (mismoNumero(n, telefono!)) return tel;
+  return `${n} · ${tel}`;
+}
+
+/** ¿El «nombre» es en realidad el mismo número? (algunos chats lo guardan así). */
+export function mismoNumero(nombre: string, telefono: string): boolean {
+  const dn = nombre.replace(/\D/g, "");
+  if (dn.length < 7 || /[^\d\s+().-]/.test(nombre.trim())) return false;
+  const dt = telefono.replace(/\D/g, "");
+  return dt.endsWith(dn.replace(/^0+/, "")) || dn.endsWith(dt.slice(-9));
+}

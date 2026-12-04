@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { authHeaders } from "../data/realSource";
 import { IconAlert, IconCheck } from "../components/icons";
 import { navigate } from "../router";
+import { telefonoLegible } from "../lib/format";
 import { useHub } from "../store";
 
 /**
@@ -146,7 +147,7 @@ export function Validar() {
                 {venta.vinoDeWhatsapp ? "Sí vino de WhatsApp" : "No está en los chats"}
               </p>
               <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[14px]">
-                <dt className="text-text2">Número</dt><dd className="tnum font-mono">{venta.telefono}</dd>
+                <dt className="text-text2">Número</dt><dd className="tnum font-mono">{telefonoLegible(venta.telefono)}</dd>
                 {venta.cliente && <><dt className="text-text2">Nombre</dt><dd className="truncate">{venta.cliente}</dd></>}
                 {venta.ultimoMensajeAt && <><dt className="text-text2">Último mensaje</dt><dd>{fecha(venta.ultimoMensajeAt)}</dd></>}
                 {venta.vinoDeWhatsapp && <><dt className="text-text2">Cotizó el bot</dt><dd>{venta.cotizaciones > 0 ? "Sí" : "No"}</dd></>}
