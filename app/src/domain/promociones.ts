@@ -636,6 +636,42 @@ export function productoParaCantidad<T extends CatalogItem>(item: T, cantidad: n
   };
 }
 
+/** Una promoción que la llanta tiene pero que con ESTA cantidad todavía no rebaja. */
+export interface PromocionPendiente {
+  nombre: string;
+  /** Desde cuántas llantas empieza a rebajar. */
+  desde: number;
+  /** Lo que se ahorra en total llevando `desde` llantas, con IVA. */
+  ahorro: number;
+  /** «30 de noviembre» o null: para «válido hasta el…». */
+  hasta: string | null;
+}
+
+/**
+ * LA PROMOCIÓN QUE SE ESTÁ PERDIENDO (4-dic-2026, Manuel: «que siempre esté
+ * claro en los PDF que hay un descuento»). La llanta tiene una promo por
+ * cantidad y con esta cantidad no rebaja: dice desde cuántas sí y cuánto se
+ * ahorra. Null si ya rebaja, si no hay promo, o si el stock no alcanza para
+ * llegar (no se empuja a llevar 4 cuando hay 3).
+ */
+export function promocionPendiente(item: CatalogItem, cantidad: number | null | undefined): PromocionPendiente | null {
+  const promo = item.promocionPorCantidad;
+  if (!promo || typeof cantidad !== "number" || !(cantidad >= 1)) return null;
+  if (productoParaCantidad(item, cantidad) !== item) return null;
+  for (let n = Math.floor(cantidad) + 1; n <= 8; n += 1) {
+    const unidad = unidadConPromocion(promo.regla, promo.base, n);
+    if (unidad === null || unidad >= item.minimumPriceWithTax - 0.005) continue;
+    if (Number.isFinite(item.stock) && item.stock < n) return null;
+    return {
+      nombre: promo.nombre,
+      desde: n,
+      ahorro: Math.round((item.minimumPriceWithTax - unidad) * n * 100) / 100,
+      hasta: promo.vigenciaLarga.replace(/^hasta (?:el )?/, "") || null,
+    };
+  }
+  return null;
+}
+
 /** Los precios por llanta que la promo por cantidad da con 1, 2, 3 y 4 llantas (null = sin rebaja). */
 export function preciosPorCantidad(promo: PromocionPorCantidad, hasta = 4): Array<{ cantidad: number; unidad: number | null; total: number }> {
   return Array.from({ length: hasta }, (_, i) => {

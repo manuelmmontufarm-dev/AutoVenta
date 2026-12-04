@@ -364,7 +364,7 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
       m.info = { ...m.info, estado: "con_oferta", titulo: `Con «${paraTodasVigente.nombre}»`, nota: `Va en todas las llantas: el precio de lista sale tachado y el de hoy con ${paraTodasVigente.parametros.porcentaje} % menos.`, tono: "bien" };
     } else if (m.producto.promocionPorCantidad) {
       const p = m.producto.promocionPorCantidad;
-      m.info = { ...m.info, estado: "no_rebaja", titulo: `«${p.nombre}» no rebaja con ${llantas(m.cantidad)}`, nota: `La regla es «${reglaEnPalabras(p.regla, p.base)}». Pruebe con otra cantidad.`, tono: "ojo" };
+      m.info = { ...m.info, estado: "no_rebaja", titulo: `«${p.nombre}» no rebaja con ${llantas(m.cantidad)}`, nota: `La regla es «${reglaEnPalabras(p.regla, p.base)}». La cotización igual la nombra arriba y le dice al cliente con cuántas llantas la gana.`, tono: "ojo" };
     } else {
       m.info = { ...m.info, titulo: "Precio de hoy", nota: "Esta llanta no lleva ninguna promoción hoy." };
     }
@@ -522,7 +522,7 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
           : `No entra: ${motivo && !motivo.ok ? motivo.motivo : "revise «Ver llantas» en la tarjeta"}.`,
       };
     } else if (lider.promocionPorCantidad?.promocionId === promo.id && m.producto === lider) {
-      m.info = { ...m.info, ...conAlcance, estado: "no_rebaja", tono: "ojo", titulo: `Con ${llantas(m.cantidad)} no rebaja`, nota: `La regla es «${reglaEnPalabras(lider.promocionPorCantidad.regla, lider.promocionPorCantidad.base)}». Pruebe con otra cantidad.` };
+      m.info = { ...m.info, ...conAlcance, estado: "no_rebaja", tono: "ojo", titulo: `Con ${llantas(m.cantidad)} no rebaja`, nota: `La regla es «${reglaEnPalabras(lider.promocionPorCantidad.regla, lider.promocionPorCantidad.base)}». La cotización igual la nombra arriba y le dice al cliente con cuántas llantas la gana.` };
     } else if (m.producto.promocionDePrecio?.promocionId === promo.id || promo.tipo === "regalo") {
       m.info = {
         ...m.info, ...conAlcance, estado: "con_oferta", tono: "bien", titulo: `Con «${promo.nombre}»`,
@@ -624,7 +624,7 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
     m.info = { ...m.info, dondeMirar: "beneficios", nota: `El regalo sale abajo, en «Incluido con tu compra», con el nombre de la promoción. Se lo lleva quien cotice ${quienes}; el precio no cambia.${aviso}` };
   } else if (clones[0].promocionPorCantidad && m.producto === clones[0]) {
     const regla = clones[0].promocionPorCantidad;
-    m.info = { ...m.info, estado: "no_rebaja", tono: "ojo", titulo: `Con ${llantas(m.cantidad)} no rebaja`, nota: `La regla es «${reglaEnPalabras(regla.regla, regla.base)}». Pruebe con otra cantidad.${sufijo}` };
+    m.info = { ...m.info, estado: "no_rebaja", tono: "ojo", titulo: `Con ${llantas(m.cantidad)} no rebaja`, nota: `La regla es «${reglaEnPalabras(regla.regla, regla.base)}». La cotización igual la nombra arriba y le dice al cliente con cuántas llantas la gana.${sufijo}` };
   } else {
     m.info = { ...m.info, nota: `La recibe quien cotice ${quienes}.${sufijo}` };
   }

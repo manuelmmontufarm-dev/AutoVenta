@@ -511,7 +511,9 @@ function franjaTemporadaDiaNoche(line: PosterLine): SatoriNode | null {
   const tempo = line.temporada;
   // Precio especial por código: la llanta entera va rebajada (no la 2.ª).
   const especial = !bf && tempo?.precioEspecial ? porcentaje(line) : null;
-  if (!bf && especial === null) return null;
+  // Hay promoción pero con esta cantidad no rebaja: la franja empuja a llevar más.
+  const falta = !bf && especial === null ? line.promocionPendiente ?? null : null;
+  if (!bf && especial === null && !falta) return null;
   return el({
     position: "relative", overflow: "hidden", alignItems: "center", justifyContent: "space-between", marginTop: 14,
     padding: "11px 16px 11px 14px", borderRadius: 12, backgroundColor: NEGRO_BF, border: `1px solid ${ORO}`,
@@ -525,15 +527,19 @@ function franjaTemporadaDiaNoche(line: PosterLine): SatoriNode | null {
         el({ width: 4, height: 22, backgroundColor: ORO, transform: "skewX(-22deg)" }),
       ),
       text({ ...ANCHO(900), fontSize: 22, lineHeight: 1, letterSpacing: -0.3, color: "#ffffff", whiteSpace: "nowrap" },
-        (tempo?.nombre ?? bf?.nombre ?? "").toUpperCase()),
+        (falta?.nombre ?? tempo?.nombre ?? bf?.nombre ?? "").toUpperCase()),
       tempo?.bajada
         ? text({ ...ANCHO(800), fontSize: 13, lineHeight: 1, color: ORO, whiteSpace: "nowrap" }, `· ${tempo.bajada}`)
         : null,
     ),
     el({ flexDirection: "column", alignItems: "flex-end", gap: 3 },
       text({ ...ANCHO(900), fontSize: 12.5, lineHeight: 1, color: ORO, whiteSpace: "nowrap" },
-        bf ? `−${bf.porcentaje}% EN CADA 2.ª LLANTA` : `PRECIO ESPECIAL · −${especial}%`),
-      tempo?.hasta
+        falta ? `LLEVE ${falta.desde} Y AHORRE ${dinero(falta.ahorro)}`
+          : bf ? `−${bf.porcentaje}% EN CADA 2.ª LLANTA` : `PRECIO ESPECIAL · −${especial}%`),
+      falta
+        ? text({ ...BARLOW(500), fontSize: 8.5, lineHeight: 1, color: "#c9c9cf", whiteSpace: "nowrap" },
+            `Con ${line.quantity} ${line.quantity === 1 ? "llanta" : "llantas"} todavía no aplica${falta.hasta ? ` · válido hasta el ${falta.hasta}` : ""}`)
+        : tempo?.hasta
         ? text({ ...BARLOW(500), fontSize: 8.5, lineHeight: 1, color: "#c9c9cf", whiteSpace: "nowrap" }, `Válido hasta el ${tempo.hasta}`)
         : null,
     ),
@@ -1075,10 +1081,10 @@ export function quotePosterDiaNoche(data: QuoteDiaNocheData, modo: ModoPieza): S
       ),
     ),
 
-    cintaDeTema(cintaDelTema(data.tema, { hayFranjaDeTemporada: Boolean(bf || line.temporada?.precioEspecial) }),
+    cintaDeTema(cintaDelTema(data.tema, { hayFranjaDeTemporada: Boolean(bf || line.temporada?.precioEspecial || line.promocionPendiente) }),
       { escala: 1, fuenteTitulo: ANCHO(900), fuenteBajada: BARLOW(600) }),
     // La de temporada respeta el tema «Normal»; una promoción del panel se nombra también con él.
-    (bf ? muestraFranjaDeTemporada(data.tema) : Boolean(line.temporada?.precioEspecial) && muestraFranjaDePromocion(data.tema))
+    (bf ? muestraFranjaDeTemporada(data.tema) : Boolean(line.temporada?.precioEspecial || line.promocionPendiente) && muestraFranjaDePromocion(data.tema))
       ? franjaTemporadaDiaNoche(line) : null,
 
     // Héroe
