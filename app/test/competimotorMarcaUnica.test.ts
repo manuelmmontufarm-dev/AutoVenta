@@ -66,6 +66,14 @@ describe("Competimotor · el saludo", () => {
     }
   });
 
+  // 3-dic-2026: el nombre del vendedor sigue `[PENDIENTE]` y esa marca entraba
+  // tal cual al prompt («Eres [PENDIENTE] nombre del vendedor, el asistente…»).
+  it("el prompt no le dice al modelo que se llama «[PENDIENTE] nombre del vendedor»", () => {
+    const prompt = buildSystemPrompt();
+    expect(prompt).toContain("Eres el asistente de ventas por WhatsApp de Competimotor, una llantera en Santo Domingo.");
+    expect(prompt).not.toContain("[PENDIENTE]");
+  });
+
   it("la página de privacidad la firma Competimotor", () => {
     expect(nombreDelResponsable(negocio)).toBe("Competimotor");
   });
@@ -216,8 +224,9 @@ describe("el mismo código levanta después el servicio de Mundillantas", () => 
     expect(fraseDePresentacion(mundi)).toBe("Mundillantas");
     expect(mundi.locales.map((l) => l.slug)).toEqual(["matriz", "local2"]);
     expect(mundi.identidades?.map((i) => i.id)).toEqual(["mundillantas"]);
-    // Su número todavía no lo eligieron: pendiente, nunca el de Competimotor.
-    expect(mundi.telefono.startsWith("[PENDIENTE]")).toBe(true);
+    // Su número (conectado el 3-dic-2026), nunca el de Competimotor.
+    expect(mundi.telefono).toBe("+593 96 983 7513");
+    expect(mundi.telefono).not.toBe(MUNDILLANTAS.telefono);
     const { id: _id, palabrasDeLugarPropias: _p, pendientesNumericos: _n, marcasHermanas: _h, identidadPorDefecto: _d, ...visible } = mundi;
     expect(mundi.marcasHermanas).toEqual(["Competimotor"]);
     expect(JSON.stringify(visible, (_k, v) => (v instanceof RegExp ? v.source : v))).not.toMatch(/competi/i);

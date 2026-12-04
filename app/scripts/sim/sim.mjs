@@ -25,6 +25,7 @@
  *   npm run sim -- --copiar-conv 11061     # arranca con una conversación real
  *   npm run sim -- --catalogo-fresco       # vuelve a bajar la foto del catálogo
  *   npm run sim -- --sin-prod              # config por defecto, sin tocar prod
+ *   npm run sim -- --perfil mundillantas --identidad mundillantas   # la otra marca del perfil
  */
 import { createServer } from "node:http";
 import { createServer as crearServidorTcp } from "node:net";
@@ -59,6 +60,17 @@ const valor = (nombre, porDefecto = null) => {
 // arranca: `perfilDeSimulacion` lanza con la lista de perfiles.
 const PERFIL = valor("perfil", null);
 const perfilSim = PERFIL ? perfilDeSimulacion(PERFIL) : null;
+// `--identidad <id>` corre el perfil como UNA de sus marcas (la variable
+// `IDENTIDAD` del servicio: `--perfil mundillantas --identidad mundillantas` es
+// el servicio de Mundillantas; sin la bandera, el de Competimotor, que es lo
+// que trae copiado de producción). La bandera manda sobre lo copiado, igual
+// que `NEGOCIO`, y la base lleva la marca en el nombre para no pisar la otra.
+// Una marca que el perfil no tiene no arranca: lo dice el bot al cargar.
+const IDENTIDAD = valor("identidad", null);
+if (IDENTIDAD && !PERFIL) throw new Error("--identidad solo vale con --perfil (la marca es de un perfil).");
+if (IDENTIDAD && !/^[a-z0-9_]+$/i.test(IDENTIDAD)) throw new Error(`--identidad inválida: ${IDENTIDAD}`);
+/** Lo que el perfil y la marca le imponen al entorno de cualquier proceso del bot. */
+const ENTORNO_DEL_PERFIL = { ...(PERFIL ? { NEGOCIO: PERFIL } : {}), ...(IDENTIDAD ? { IDENTIDAD } : {}) };
 const CATALOGO_POR_ARCHIVO = perfilSim?.catalogo === "archivo";
 const ARCHIVO_CATALOGO = valor("catalogo-archivo", null);
 if (ARCHIVO_CATALOGO && !CATALOGO_POR_ARCHIVO) {
@@ -74,7 +86,7 @@ const PUERTO_UI = Number(valor("puerto", "3210"));
 const PUERTO_APP = Number(valor("puerto-bot", "3205"));
 const PUERTO_GRAPH = Number(valor("puerto-graph", "4720"));
 const PUERTO_CONTIFICO = Number(valor("puerto-contifico", "4721"));
-const DB = valor("db", PERFIL ? `autoventa_sim_${PERFIL}` : "autoventa_sim");
+const DB = valor("db", PERFIL ? `autoventa_sim_${PERFIL}${IDENTIDAD ? `_${IDENTIDAD}` : ""}` : "autoventa_sim");
 const REENTREGA_MS = Number(valor("reentrega-ms", "1000"));
 const APP_SECRET = "sim_app_secret";
 const PHONE_ID = "SIMPHONEID";
@@ -206,7 +218,7 @@ async function main() {
   console.log("📐 Esquema…");
   execFileSync("npx", ["tsx", "src/db/migrate.ts"], {
     cwd: raízApp, stdio: "pipe",
-    env: { ...env, DATABASE_URL: URL_SIM, PGSSL: "", ...(PERFIL ? { NEGOCIO: PERFIL } : {}) },
+    env: { ...env, DATABASE_URL: URL_SIM, PGSSL: "", ...ENTORNO_DEL_PERFIL },
   });
 
   sql = postgres(URL_SIM, { prepare: false, max: 5 });
@@ -225,7 +237,7 @@ async function main() {
     console.log(`🌱 Perfil «${PERFIL}» sin servicio en producción: semilla del perfil…`);
     execFileSync("npx", ["tsx", "src/db/seed-negocio.ts"], {
       cwd: raízApp, stdio: "pipe",
-      env: { ...env, DATABASE_URL: URL_SIM, PGSSL: "", NEGOCIO: PERFIL },
+      env: { ...env, DATABASE_URL: URL_SIM, PGSSL: "", ...ENTORNO_DEL_PERFIL },
     });
     await verificarLaCopia();
   } else {
@@ -326,6 +338,11 @@ async function main() {
     }
   }
 
+  if (IDENTIDAD) {
+    const copiada = modelosAlineados.IDENTIDAD ?? env.IDENTIDAD ?? null;
+    console.log(`🏷️  Marca del servicio: IDENTIDAD=${IDENTIDAD}${copiada && copiada !== IDENTIDAD ? ` (lo copiado decía ${copiada}; manda la bandera)` : ""}`);
+  }
+
   if (valor("debounce", null)) {
     console.warn(`⚠️  Debounce en ${valor("debounce")} ms (producción usa ${env.DEBOUNCE_MS ?? 12000}): los mensajes seguidos se van a agrupar distinto.`);
   }
@@ -357,7 +374,8 @@ async function main() {
       }),
       // EL PERFIL MANDA: `NEGOCIO` se pone DESPUÉS de las variables copiadas,
       // para que ninguna copia pueda arrancar este bot como otro negocio.
-      ...(PERFIL ? { NEGOCIO: PERFIL } : {}),
+      // Y la marca de `--identidad` igual: pisa la `IDENTIDAD` copiada del servicio.
+      ...ENTORNO_DEL_PERFIL,
       ...(CON_DOBLES ? { OPENAI_BASE_URL: `http://127.0.0.1:${PUERTO_STUB}/v1` } : {}),
       // El checkpoint MINI del T115 fuerza modelos SIN perder las banderas de
       // producción: la alineación con Railway corre igual y solo los modelos
