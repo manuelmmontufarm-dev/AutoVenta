@@ -55,6 +55,8 @@ const IDS = arg("--ids")?.split(",").map((s) => s.trim()) ?? null;
 const GRUPOS = arg("--grupo")?.split(",").map((s) => s.trim()) ?? null;
 const ESCENARIOS_RUTA = resolve(arg("--escenarios", join(AQUI, "datos", "competimotor-40.mjs")));
 const CATALOGO = resolve(arg("--catalogo-archivo", join(AQUI, "datos", "competimotor-inventario.xls")));
+// La lista de pedido (4-dic-2026): opcional, se sube después del inventario.
+const LISTA_PEDIDO = arg("--lista-pedido", null);
 const SERVICIO = arg("--servicio-prod", "Competimotors"); // PERFILES_SIM aún dice «Mundillantas» (renombrado en Railway)
 const DEBOUNCE_RAPIDO = Number(arg("--debounce-rapido", "1500"));
 const GAP_RAPIDO = Number(arg("--gap-rapido", "80"));    // ms entre partes de una ráfaga, carril rápido
@@ -255,6 +257,7 @@ async function main() {
         "--puerto-contifico", String(base + 12), "--puerto-stub", String(base + 13), "--db", dbNombre,
         ...(modo === "rapido" ? ["--debounce", String(DEBOUNCE_RAPIDO)] : []),
         ...(PLOMERIA ? ["--stub"] : []),
+        ...(LISTA_PEDIDO ? ["--lista-pedido", resolve(LISTA_PEDIDO)] : []),
       ];
       const salidaLog = createWriteStream(logSim);
       const proc = spawn("node", [join(AQUI, "sim.mjs"), ...flags], { cwd: RAIZ_APP, env: process.env, detached: true });

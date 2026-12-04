@@ -184,6 +184,8 @@ describe("el orden de los candados en el turno", () => {
       "la_foto_se_contesta",
       "la_marca_pedida_se_nombra",
       "sin_no_hay",
+      // Lista de pedido (4-dic-2026): aviso al asesor, el texto no cambia.
+      "llanta_de_pedido",
       "alcance_fuera_de_catalogo",
       "despedida_de_venta_perdida",
       "ubicacion_cuando_la_piden",

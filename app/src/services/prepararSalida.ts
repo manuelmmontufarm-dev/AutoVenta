@@ -121,8 +121,9 @@ import { contextoDeEquivalencias } from "./medidasDelPedido.js";
 import { sinEquivalenciasFalsas } from "../domain/equivalenciaEnTexto.js";
 import { equivalentesDevueltos } from "../domain/equivalentesPorMostrar.js";
 import { soloLoDelTurno } from "../pipeline/corteDelTurno.js";
-import { LINEA_ASESOR_REVISANDO, pideElPrecio, sinNoHay } from "../domain/sinNoHay.js";
+import { LINEA_ASESOR_REVISANDO, pedidoSinStockDelResultado, pideElPrecio, sinFraseInventadaDelSinStock, sinNoHay } from "../domain/sinNoHay.js";
 import { avisarPedidoSinStock, codigosMostrados } from "./sinStockAlAsesor.js";
+import { avisarLlantaDePedido } from "./llantaDePedidoAlAsesor.js";
 
 /**
  * De qué puerta viene el texto.
@@ -755,6 +756,12 @@ export const PASOS: readonly PasoDeSalida[] = [
       const hayOpciones = codigosMostrados(huella).length > 0;
       const pidePrecio = ctx.tipo !== "seguimiento" && pideElPrecio(ctx.textoDelCliente);
       if (ctx.tipo !== "seguimiento") {
+        // Lo que el Guardián agregó sin «no hay» en el borrador ni en la búsqueda se va
+        // antes del aviso: si no, la frase inventada dispara «Pidió algo sin stock».
+        texto = sinFraseInventadaDelSinStock(texto, {
+          borrador: ctx.textoAntesDelGuardian ?? texto,
+          huboSinStock: huella.some((h) => pedidoSinStockDelResultado(h.resultado) !== null),
+        });
         const aviso = await avisarPedidoSinStock({
           conversation: ctx.conversation,
           huella,
@@ -769,6 +776,26 @@ export const PASOS: readonly PasoDeSalida[] = [
         return limpio;
       }
       return sinNoHay(texto, { hayOpciones });
+    },
+  },
+  {
+    // LA LISTA DE PEDIDO (Competimotor/Mundillantas, 4-dic-2026): si el turno
+    // mostró o cotizó una llanta que no está en Fénix sino en la lista de las
+    // que se consiguen el mismo día, el asesor se entera para conseguirla. El
+    // texto al cliente no cambia: se le habla como si estuviera en stock.
+    // Sin `politica.listaDePedido` (Depot) no hace nada.
+    nombre: "llanta_de_pedido",
+    corre: ["respuesta", "retomada"],
+    async aplicar(texto, ctx) {
+      if (!politica.listaDePedido) return texto;
+      await avisarLlantaDePedido({
+        conversation: ctx.conversation,
+        huella: ctx.huella ?? [],
+        textoDelCliente: ctx.textoDelCliente,
+      }).catch((e: unknown) => {
+        console.error(`⚠️ Conv ${ctx.conversation.id}: no salió el aviso de llanta de pedido:`, e instanceof Error ? e.message : e);
+      });
+      return texto;
     },
   },
   {

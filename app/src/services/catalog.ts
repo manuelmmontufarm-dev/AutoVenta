@@ -19,7 +19,9 @@ import {
 import { cargarArosDelCatalogo } from "../domain/aroProducto.js";
 import { ordenarPorCercania, type Direccion } from "../domain/equivalencia.js";
 import { mencionaProducto } from "../domain/guardianNoVendeSolo.js";
-import { formatTireSize, type TireSize } from "../domain/tireSize.js";
+import { formatTireSize, parseTireSize, type TireSize } from "../domain/tireSize.js";
+import { normalizarTipo, tipoDeProducto } from "../domain/tireTypes.js";
+import { itemsDeLaLista, leerListaGuardada } from "./fuentes/listaDePedido.js";
 import { aplicarPreciosEspeciales, msHastaElProximoCambio } from "../domain/preciosEspeciales.js";
 import { aplicarPromociones, msHastaElProximoCambioDePromociones, preciosBaseDe, type PrecioBase, type Promocion } from "../domain/promociones.js";
 import { promocionesParaElCatalogo } from "./promociones.js";
@@ -45,6 +47,12 @@ export interface SyncReport {
 }
 
 let items: CatalogItem[] = [];
+/**
+ * LA LISTA DE PEDIDO (Competimotor/Mundillantas, 4-dic-2026): llantas que el
+ * negocio consigue el mismo día. Viven APARTE del inventario: cada búsqueda
+ * decide si se asoman (`secundariasVisibles`). Depot nunca las tiene.
+ */
+let deLaLista: CatalogItem[] = [];
 let lastReport: SyncReport | null = null;
 let lastError: string | null = null;
 let syncInFlight: Promise<SyncReport> | null = null;
@@ -153,6 +161,17 @@ async function armarCatalogo(resultado: ResultadoDeCatalogo, fuente: IdFuente): 
   promosDelCatalogo = promos;
   preciosBase = bases;
   items = resultado.items;
+  // La lista de pedido se relee en cada armado (una subida en el panel hermano
+  // llega sin reinicio). Si falla, queda la última buena: nunca tumba el
+  // inventario principal.
+  if (politica.listaDePedido) {
+    deLaLista = await leerListaGuardada().then(itemsDeLaLista).catch((e: unknown) => {
+      console.error("⚠️ No se pudo leer la lista de pedido:", e instanceof Error ? e.message : e);
+      return deLaLista;
+    });
+  } else {
+    deLaLista = [];
+  }
   cargarArosDelCatalogo(resultado.aros);
   lastReport = resultado.report;
   lastError = null;
@@ -285,20 +304,58 @@ export function startCatalogSync(): void {
   setInterval(run, intervalMs).unref();
 }
 
-/** Búsqueda exacta por medida (con o sin stock, el agente decide qué decir). */
-export function searchBySize(size: TireSize): CatalogItem[] {
-  return items.filter(
-    (item) =>
-      item.size !== null &&
-      item.size.width === size.width &&
-      item.size.rim === size.rim &&
-      (size.aspect === null || item.size.aspect === size.aspect),
-  );
+const deLaMedida = (size: TireSize) => (item: CatalogItem) =>
+  item.size !== null &&
+  item.size.width === size.width &&
+  item.size.rim === size.rim &&
+  (size.aspect === null || item.size.aspect === size.aspect);
+
+const tipoNormalizado = (item: CatalogItem) => normalizarTipo(tipoDeProducto(item.code, item.design, item.name) ?? "");
+
+/**
+ * CUÁNDO SE ASOMA LA LISTA DE PEDIDO (Manuel, 4-dic-2026: «si no detecta la
+ * llanta que piden en el inventario principal, que después visite la otra»).
+ *
+ *  - El inventario principal no tiene NINGUNA con stock de lo pedido → toda la
+ *    lista de eso entra.
+ *  - Tiene, pero el cliente pidió un tipo (A/T, M/T…) que no está con stock →
+ *    entran solo las de ese tipo de la lista.
+ *  - Si no, la lista no aparece: se vende lo que hay.
+ */
+export function secundariasVisibles(
+  principal: readonly CatalogItem[],
+  candidatas: readonly CatalogItem[],
+  tipo: string | null | undefined,
+): CatalogItem[] {
+  if (!candidatas.length) return [];
+  const conStock = principal.filter((item) => item.stock > 0);
+  if (!conStock.length) return [...candidatas];
+  const pedido = tipo ? normalizarTipo(tipo) : "";
+  if (!pedido) return [];
+  if (conStock.some((item) => tipoNormalizado(item) === pedido)) return [];
+  return candidatas.filter((item) => tipoNormalizado(item) === pedido);
 }
 
-/** Búsqueda estilo Interbot: medida, código, marca, diseño o combinación. */
+/**
+ * Búsqueda exacta por medida (con o sin stock, el agente decide qué decir).
+ * Con la lista de pedido, sus llantas de esa medida van DESPUÉS, y solo si el
+ * inventario no tiene la medida (o el `tipo` pedido) con stock.
+ */
+export function searchBySize(size: TireSize, opciones: { tipo?: string | null } = {}): CatalogItem[] {
+  const principal = items.filter(deLaMedida(size));
+  if (!deLaLista.length) return principal;
+  return [...principal, ...secundariasVisibles(principal, deLaLista.filter(deLaMedida(size)), opciones.tipo)];
+}
+
+/**
+ * Búsqueda estilo Interbot: medida, código, marca, diseño o combinación. La
+ * lista de pedido solo responde cuando el inventario no trae nada con stock
+ * para esa consulta.
+ */
 export function searchByText(query: string, limit = 40): CatalogItem[] {
-  return searchCatalog(items, query, limit);
+  const principal = searchCatalog(items, query, limit);
+  if (!deLaLista.length || principal.some((item) => item.stock > 0)) return principal;
+  return [...principal, ...searchCatalog(deLaLista, query, limit)].slice(0, Math.max(limit, principal.length));
 }
 
 /**
@@ -308,8 +365,27 @@ export function searchByText(query: string, limit = 40): CatalogItem[] {
  * ordena y corta, así que en los aros grandes dejaba fuera decenas de llantas,
  * y las medidas en pulgadas no entraban nunca. Ver `domain/catalog.ts`.
  */
-export function searchByRim(aro: number): CatalogItem[] {
-  return buscarPorAro(items, aro);
+export function searchByRim(
+  aro: number,
+  opciones: { tipo?: string | null; medida?: string | null; ancho?: number | null } = {},
+): CatalogItem[] {
+  const principal = buscarPorAro(items, aro);
+  if (!deLaLista.length) return principal;
+  const listaDelAro = buscarPorAro(deLaLista, aro);
+  if (!listaDelAro.length) return principal;
+  // Con la medida del cliente (de este aro): la lista se asoma según SU medida.
+  const medida = opciones.medida ? parseTireSize(opciones.medida) : null;
+  if (medida && medida.rim === aro) {
+    const deSuMedida = deLaMedida(medida);
+    return [...principal, ...secundariasVisibles(principal.filter(deSuMedida), listaDelAro.filter(deSuMedida), opciones.tipo)];
+  }
+  // «235 rin 15» sin medida completa: según ese ancho.
+  if (opciones.ancho) {
+    const delAncho = (item: CatalogItem) => item.size?.width === opciones.ancho;
+    return [...principal, ...secundariasVisibles(principal.filter(delAncho), listaDelAro.filter(delAncho), opciones.tipo)];
+  }
+  // Solo el aro: la lista entra si el aro entero está vacío, o si falta el tipo pedido.
+  return [...principal, ...secundariasVisibles(principal, listaDelAro, opciones.tipo)];
 }
 
 /**
@@ -322,7 +398,7 @@ export function searchByRim(aro: number): CatalogItem[] {
  * tiene que frenarse.
  */
 export function productosDelCatalogoMencionados(texto: string): CatalogItem[] {
-  return items.filter((item) => mencionaProducto(texto, item));
+  return [...items, ...deLaLista].filter((item) => mencionaProducto(texto, item));
 }
 
 /** Búsqueda en escalera sobre el catálogo cargado (ver domain/catalog.ts). */
@@ -345,7 +421,7 @@ export function searchWithLadder(query: string, limit = 8): ResultadoEscalera {
  */
 export function searchAlternatives(size: TireSize, direccion: Direccion | null = null): CatalogItem[] {
   const pedida = formatTireSize(size);
-  const mismoAro = items.filter(
+  const delAro = (lista: readonly CatalogItem[]) => lista.filter(
     (item) =>
       item.size !== null &&
       item.size.rim === size.rim &&
@@ -353,7 +429,10 @@ export function searchAlternatives(size: TireSize, direccion: Direccion | null =
       item.stock > 0,
   );
   // Con dirección («más ancha», conv 22975) solo quedan las que van para ese lado.
-  return ordenarPorCercania(mismoAro, pedida, direccion);
+  const principal = ordenarPorCercania(delAro(items), pedida, direccion);
+  // La lista de pedido, solo si el inventario no tiene ninguna equivalente.
+  if (principal.length || !deLaLista.length) return principal;
+  return ordenarPorCercania(delAro(deLaLista), pedida, direccion);
 }
 
 /** ¿Alguna llanta del catálogo trae precio con tarjeta y en efectivo? (Depot: nunca.) */
@@ -361,8 +440,26 @@ export function catalogoConPreciosPorPago(): boolean {
   return items.some((item) => Boolean(item.preciosPorPago));
 }
 
+/** Por código, en el inventario y en la lista de pedido (un código cotizado tiene que resolverse). */
 export function findByCode(code: string): CatalogItem | undefined {
-  return items.find((item) => item.code.toLowerCase() === code.toLowerCase());
+  const c = code.toLowerCase();
+  return items.find((item) => item.code.toLowerCase() === c) ?? deLaLista.find((item) => item.code.toLowerCase() === c);
+}
+
+/** ¿Este código es de la lista de pedido? */
+export function esDeLaListaDePedido(code: string): boolean {
+  return Boolean(findByCode(code)?.deLaListaDePedido);
+}
+
+/** Cuántas llantas de la lista de pedido tiene cargadas el bot (para el panel). */
+export function llantasDeLaListaCargadas(): number {
+  return deLaLista.length;
+}
+
+/** Solo para pruebas: carga el inventario y la lista sin base ni sincronización. */
+export function fijarCatalogoParaPruebas(principal: CatalogItem[], lista: CatalogItem[] = []): void {
+  items = principal;
+  deLaLista = lista;
 }
 
 /**
@@ -374,7 +471,9 @@ export function findByCode(code: string): CatalogItem | undefined {
  * son dos respuestas muy distintas para el cliente.
  */
 export function catalogCandidates(reference: string, sizeLabel?: string | null): CatalogItem[] {
-  return resolveCatalogCandidates(items, reference, sizeLabel);
+  const principal = resolveCatalogCandidates(items, reference, sizeLabel);
+  if (principal.length || !deLaLista.length) return principal;
+  return resolveCatalogCandidates(deLaLista, reference, sizeLabel);
 }
 
 /** La referencia resuelta a UNA llanta, o undefined si no es inequívoca. */
@@ -387,7 +486,7 @@ export function resolveCatalogReference(
 }
 
 export function findById(id: string): CatalogItem | undefined {
-  return items.find((item) => item.id === id);
+  return items.find((item) => item.id === id) ?? deLaLista.find((item) => item.id === id);
 }
 
 export function catalogStatus(): {

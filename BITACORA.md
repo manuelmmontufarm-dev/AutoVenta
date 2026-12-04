@@ -1,3 +1,26 @@
+## 4-dic-2026 · Bot + Panel · Competimotor/Mundillantas: lista de pedido, llantas que se consiguen el mismo día (feat/inventario-secundario)
+
+- **Qué:** segundo inventario para Competimotor y Mundillantas (`politica.listaDePedido`). Panel → Inventario
+  → «Llantas que se consiguen el mismo día» recibe el Excel «LISTA DE PRECIO MAYORISTA» y lo reenvía a la
+  marca hermana por el puente: una subida vale para las dos. Lector propio (`services/fuentes/listaDePedido.ts`):
+  aro en la columna sin título, medida sin aro, precios con tres decimales; fuera las filas sin B/C y los aros
+  de camión. El bot la mira solo si Fénix no tiene la medida con stock o no tiene el tipo pedido en esa medida
+  (`secundariasVisibles` en `services/catalog.ts`), cotiza con B (tarjeta) / C (efectivo) y la ofrece como si
+  estuviera en stock (12 unidades fijas). Aviso al asesor (`llantaDePedidoAlAsesor.ts`, paso `llanta_de_pedido`,
+  evento `pedido_sin_stock`): «Hay que conseguir…» si la cotizó, «Ofrecida de la lista…» si la mostró.
+- **Por qué:** Carlos Romero, 2-dic: no les gusta que el bot diga que no hay; esa lista son llantas que
+  consiguen el mismo día. Decisiones de Manuel (4-dic) en `docs/clientes/competimotor-lista-de-pedido.md`.
+- **De paso:** en el simulador el Guardián (Haiku) metía «Claro, un asesor ya se la está revisando» sin que el
+  borrador dijera «no hay» ni la búsqueda marcara lo pedido sin stock (265/70R16 con 11 en Fénix, o la TR652
+  de la lista ya cotizada), y detrás salía «Pidió algo sin stock» al asesor. Candado
+  `sinFraseInventadaDelSinStock` (`domain/sinNoHay.ts`, paso `sin_no_hay`): esa frase se quita si no la
+  respalda nada. Pruebas en `test/competimotorSinNoHay.test.ts`.
+- **Probado:** `test/listaDePedido.test.ts` (13) y `test/listaDePedido.integration.test.ts` (4, Postgres +
+  hermana de mentira); con el Excel real entran 765 llantas y 260 filas quedan fuera. Simulador con los
+  modelos de producción de Competimotor (Sonnet 5.5 + Guardián Haiku 5.5):
+  `scripts/sim/escenarios-lista-pedido.mjs` LP1–LP5 × 3 = 15/15. Las cuatro pruebas del proyecto en verde; la
+  suite tiene 6 archivos rojos, los mismos que ya fallan en `origin/main` sin este cambio.
+- **Horas:** 4.
 ## 4-dic-2026 · Cotización · La promoción que todavía no aplica igual sale arriba: «Lleve 4 y ahorre $…» (feat/franja-promo-aun-no-aplica)
 
 - **Qué:** Cuando la llanta tiene una promoción por cantidad (4x3, la 2.ª con descuento, por juego,

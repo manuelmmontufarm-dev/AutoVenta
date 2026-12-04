@@ -157,6 +157,15 @@ export interface PoliticaComercial {
    */
   precioDeCotizacion?: "tarjeta";
   /**
+   * OPCIONAL: el negocio sube en Inventario una segunda lista, «llantas que se
+   * consiguen el mismo día» (Competimotor y Mundillantas, 4-dic-2026). El bot
+   * la usa solo cuando el inventario principal no tiene la medida o el tipo
+   * pedido, la cotiza como si estuviera en stock y avisa al asesor. Una subida
+   * vale para las dos marcas (puente de la marca hermana). Sin el campo
+   * (Depot): no existe. Ver `services/fuentes/listaDePedido.ts`.
+   */
+  listaDePedido?: boolean;
+  /**
    * OPCIONAL: la pregunta de la lista numerada («¿Le cotizo la 1, la 2 o la
    * 3?», y su repregunta «¿Cuál le cotizo, la 1…?») sale como mensaje de
    * WhatsApp con botones «1 · KENDA KR29», «2 · …», «3 · …». Tocar uno entra

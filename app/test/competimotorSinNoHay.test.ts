@@ -184,6 +184,52 @@ describe("Competimotor: nunca «no hay» al cliente", () => {
     expect(String(avisos[0].title)).toContain("325/30R21");
   });
 
+  // ── 4-dic-2026, simulador: el Guardián metió la frase sin que nada dijera «no hay» ──
+  //   LP4: 265/70R16 con 11 en Fénix, lámina de tres → «Claro, un asesor ya se la
+  //   está revisando para ayudarle» + aviso «Pidió algo sin stock». LP1: la TR652 de
+  //   la lista de pedido ya cotizada por $444.24 → la misma frase debajo del local.
+  it("4-dic: la frase del asesor que agregó el Guardián sola (borrador sin «no hay», búsqueda con stock) se quita y no hay aviso", async () => {
+    const paso = await pasoSinNoHay();
+    const borrador = "Aquí queda nuestro local:\n📍 *Competimotor*: https://maps.app.goo.gl/x\n---\n¿Puede acercarse hoy o qué día le agendo la cita? 📅";
+    const delGuardian = "Aquí queda nuestro local:\n📍 *Competimotor*: https://maps.app.goo.gl/x\n---\nClaro, un asesor ya se la está revisando para ayudarle. ¿Puede acercarse hoy o qué día le agendo la cita? 📅";
+    const huella = [
+      { herramienta: "buscar_llanta", argumentos: '{"width":225,"aspect":65,"rim":16}', resultado: '{"medida":"225/65R16","resultados":[{"code":"LP1A2B3C","stock":12}]' },
+      { herramienta: "generar_cotizacion", argumentos: '{"code":"LP1A2B3C","quantity":4}', resultado: '{"ok":true}' },
+    ];
+    const salida = await paso.aplicar(delGuardian, {
+      conversation: { id: 9, current_cycle: 1, stage: "cotizado" },
+      tipo: "respuesta", huella, textoDelCliente: "precio de 225/65R16", textoAntesDelGuardian: borrador,
+    });
+    expect(salida).not.toMatch(/asesor ya se la/i);
+    expect(salida).toContain("¿Puede acercarse hoy");
+    expect(salida).toContain("Aquí queda nuestro local");
+    expect(alertas).toHaveLength(0);
+    expect(avisos).toHaveLength(0);
+  });
+
+  it("4-dic: si la búsqueda SÍ marcó lo pedido sin stock, la frase del Guardián se queda", async () => {
+    const paso = await pasoSinNoHay();
+    const huella = [
+      { herramienta: "buscar_llanta", argumentos: '{"width":325,"aspect":30,"rim":21}',
+        resultado: '{"sin_stock_en_lo_pedido":{"medida":"325/30R21","tipo":null,"marca":null,"aro":21},"medida":"325/30R21"' },
+    ];
+    const salida = await paso.aplicar("Claro, un asesor ya se la está revisando para ayudarle.\n---\n¿Para qué vehículo es?", {
+      conversation: { id: 10, current_cycle: 1, stage: "medida_confirmada" },
+      tipo: "respuesta", huella, textoDelCliente: "Tienen 325/30R21?", textoAntesDelGuardian: "¿Para qué vehículo es?",
+    });
+    expect(salida).toMatch(/asesor ya se la está revisando/);
+    expect(alertas).toHaveLength(1);
+  });
+
+  it("4-dic: si la escribió el vendedor (está en el borrador), se queda", async () => {
+    const { sinFraseInventadaDelSinStock } = await import("../src/domain/sinNoHay.js");
+    const t = "Claro, un asesor ya se la está revisando para ayudarle.";
+    expect(sinFraseInventadaDelSinStock(t, { borrador: t, huboSinStock: false })).toBe(t);
+    const v = "Claro, ya le estoy revisando el valor promocional con el que me llegó esa mercadería. Hasta eso, le puedo recomendar estas opciones:";
+    expect(sinFraseInventadaDelSinStock(v, { borrador: "Le muestro estas opciones.", huboSinStock: false })).toBe("");
+    expect(sinFraseInventadaDelSinStock(v, { borrador: "En esa medida no tenemos stock.", huboSinStock: false })).toBe(v);
+  });
+
   // ── 24-nov-2026: Carlos Romero, sobre la respuesta real del bot ──────────
   //   «eso también se tendría que corregir, que no diga lo de no hay Stock…
   //   sería omitir solo lo de no hay Stock… y decir sí claro, y recomendar».

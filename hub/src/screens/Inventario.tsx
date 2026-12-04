@@ -10,6 +10,7 @@ import {
   type EstadoInventario,
   type ResultadoSubida,
 } from "../data/inventario";
+import { useListaDePedido, type ResultadoLista } from "../data/listaDePedido";
 import { navigate } from "../router";
 import { usePermisos } from "../store";
 
@@ -141,6 +142,8 @@ export function Inventario() {
             </p>
           )}
         </Panel>
+
+        <ListaDePedido />
 
         {permisos.verAjustes && (
           <p className="text-[12px] text-text2">
@@ -282,5 +285,133 @@ function Dato({ etiqueta, children, grande }: { etiqueta: string; children: Reac
       <span className="text-[12px] text-text2">{etiqueta}</span>
       <span className={grande ? "font-mono text-[26px] leading-tight font-semibold" : "text-[13px] font-semibold"}>{children}</span>
     </div>
+  );
+}
+
+/**
+ * LLANTAS QUE SE CONSIGUEN EL MISMO DÍA (Carlos, 2-dic-2026). La segunda lista:
+ * el bot la mira solo cuando el inventario de Fénix no tiene la medida o el
+ * tipo que piden, la ofrece como si estuviera en stock y le avisa al asesor.
+ * Una subida vale para Competimotor y Mundillantas. Solo existe donde la
+ * política la prende (Depot no la ve).
+ */
+function ListaDePedido() {
+  const { habilitada, lista, conHermana, cargar, subir, quitar } = useListaDePedido();
+  const [subiendo, setSubiendo] = useState(false);
+  const [resultado, setResultado] = useState<{ ok: ResultadoLista; archivo: string } | { error: string; archivo: string } | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  if (!habilitada) return null;
+
+  const enviar = async (archivo: File) => {
+    setSubiendo(true);
+    setResultado(null);
+    try {
+      setResultado({ ok: await subir(archivo), archivo: archivo.name });
+    } catch (e) {
+      setResultado({ error: e instanceof Error ? e.message : "No se pudo subir el archivo", archivo: archivo.name });
+    } finally {
+      setSubiendo(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+
+  return (
+    <Panel className="overflow-hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-[18px] md:px-6">
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Llantas que se consiguen el mismo día</h2>
+        <span className="text-[12px] text-text2">La lista de precio mayorista · Excel</span>
+      </div>
+      <p className="mx-5 mt-2 max-w-[70ch] text-[13px] text-text2 md:mx-6">
+        Cuando en el inventario de Fénix no hay la medida (o el tipo) que pide el cliente, el bot la busca en esta lista,
+        la cotiza con el Precio B (y el C en efectivo) como si estuviera en stock, y le avisa al asesor para que la consiga.
+        {conHermana ? " Se sube una vez: queda cargada en las dos marcas." : ""}
+      </p>
+
+      <div className="mx-5 mt-4 flex flex-wrap items-center gap-3 md:mx-6">
+        <button
+          type="button"
+          className="btn-signal inline-flex h-11 items-center rounded-[6px] px-5 text-[14px] font-semibold disabled:opacity-60"
+          disabled={subiendo}
+          onClick={() => input.current?.click()}
+        >
+          {subiendo ? "Subiendo…" : lista ? "Subir la lista nueva" : "Subir la lista"}
+        </button>
+        {lista && (
+          <button
+            type="button"
+            className="btn-quiet h-11 rounded-[6px] px-4 text-[13px]"
+            disabled={subiendo}
+            onClick={() => {
+              if (window.confirm("¿Quitar la lista? El bot volverá a cotizar solo con el inventario de Fénix.")) void quitar();
+            }}
+          >
+            Quitar la lista
+          </button>
+        )}
+        <input
+          ref={input}
+          type="file"
+          accept=".xls,.xlsx,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          className="hidden"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) void enviar(f); }}
+        />
+      </div>
+
+      {resultado && (
+        <div className="mx-5 mt-4 md:mx-6">
+          {"ok" in resultado ? (
+            <div className="flex items-start gap-2 rounded-[6px] border border-line bg-bg p-3 text-[13px]" role="status">
+              <IconCheck size={16} className="mt-px shrink-0 text-ok" />
+              <span>
+                {resultado.ok.mismoArchivo
+                  ? <><b>Esta lista ya estaba cargada</b>: no cambió nada.</>
+                  : <><b>Listo: {resultado.ok.llantas} llantas</b> de «{resultado.archivo}». El bot ya las usa.</>}
+                {resultado.ok.hermana && (resultado.ok.hermana.ok
+                  ? " También quedó cargada en la otra marca."
+                  : ` No se pudo cargar en la otra marca (${resultado.ok.hermana.error ?? "no contestó"}): súbala también desde ese panel.`)}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2 rounded-[6px] border border-signal/30 bg-signal-tint p-3 text-[13px] text-signal" role="alert">
+              <IconAlert size={16} className="mt-px shrink-0" />
+              <span><b>No se cargó «{resultado.archivo}».</b> {resultado.error}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {lista ? (
+        <div className="mt-5 border-t border-line px-5 py-5 md:px-6">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+            <Dato etiqueta="Llantas en la lista" grande>{lista.llantas.toLocaleString("es-EC")}</Dato>
+            <Dato etiqueta="Filas que no entraron" grande>{lista.descartadas.reduce((n, g) => n + g.filas.length, 0).toLocaleString("es-EC")}</Dato>
+            <Dato etiqueta="Archivo"><span className="break-all">{lista.nombreArchivo}</span></Dato>
+            <Dato etiqueta="Subida">{fechaLarga(lista.subidoEn)}</Dato>
+          </div>
+          {lista.descartadas.length > 0 && (
+            <ul className="mt-4 flex flex-col divide-y divide-line rounded-[6px] border border-line">
+              {lista.descartadas.map((g) => (
+                <li key={g.motivo} className="flex items-start gap-3 px-3 py-2.5 text-[13px]">
+                  <span className="min-w-8 text-right font-mono font-semibold">{g.filas.length}</span>
+                  <span className="flex-1">
+                    {g.motivo}
+                    <span className="block text-[12px] text-text3">
+                      {g.filas.length === 1 ? "Fila" : "Filas"} {g.filas.slice(0, 12).join(", ")}{g.filas.length > 12 ? "…" : ""} del Excel
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <p className="mx-5 my-5 text-[13px] text-text2 md:mx-6">Todavía no hay lista cargada.</p>
+      )}
+    </Panel>
   );
 }
