@@ -1,3 +1,18 @@
+## 3-dic-2026 · Mundillantas · Piezas y saludo de la marca Mundillantas, revisados antes de encender (claude/mundillantas-piezas-saludo-7522ed)
+
+- **Qué:** logos propios (`assets/mundillantas/logo-mundillantas[-blanco].png`; antes caía al combinado, con
+  Competimotor); teléfono de la identidad `+593 96 983 7513` (salía `[PENDIENTE]` en `/privacy` y en el aviso de
+  ventana); el prompt ya no dice «Eres [PENDIENTE] nombre del vendedor, …» cuando no hay nombre (también
+  Competimotor; Depot igual, «Eres Martín, …»); `npm run sim -- --identidad <marca>`;
+  `scripts/muestras/piezas-de-marca.ts` dibuja todas las piezas de la marca viva y falla si alguna deja ver
+  `[PENDIENTE]` o la marca hermana. Muestras en `docs/clientes/muestras-mundillantas-dic/`.
+- **Por qué:** el 3-dic se creó el servicio `Mundillantas` y nadie había visto una pieza con esa marca.
+- **Probado:** `test/mundillantasMarcaUnica.test.ts` (17); simulador con los modelos del servicio (saludo, medida,
+  cotización, ubicación, el otro local, comparativa, visita): 0 `[PENDIENTE]`, 0 datos de Competimotor.
+- **Falta del cliente:** pin de Kenda, logo original, nombre del vendedor, otro número para Moroni
+  (`docs/clientes/mundillantas-arranque.md`, «3-dic-2026»).
+- **Horas:** 3.
+
 ## 28-nov-2026 · Avisos · Al que recibe solo por la app no se le pide reabrir WhatsApp (fix/solo-app-sin-ventana)
 
 - **Qué:** con `avisos_solo_app`, el panel ya no le muestra «No te están llegando los avisos» / «Tus avisos se

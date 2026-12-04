@@ -65,11 +65,24 @@ describe("simulador · sim.mjs usa la tabla (fijaciones estáticas)", () => {
   });
 
   it("NEGOCIO del perfil se pone después de las variables copiadas", () => {
+    // Desde el 3-dic-2026 `NEGOCIO` viaja junto con la marca (`--identidad`)
+    // en `ENTORNO_DEL_PERFIL`, que se arma una sola vez.
+    expect(sim).toContain("const ENTORNO_DEL_PERFIL = { ...(PERFIL ? { NEGOCIO: PERFIL } : {}), ...(IDENTIDAD ? { IDENTIDAD } : {}) };");
     // `lastIndexOf`: la misma expresión aparece antes en el paso de migración.
     const copiadas = sim.indexOf("...modelosAlineados");
-    const negocioDelPerfil = sim.lastIndexOf("...(PERFIL ? { NEGOCIO: PERFIL } : {})");
+    const negocioDelPerfil = sim.lastIndexOf("...ENTORNO_DEL_PERFIL");
     expect(copiadas).toBeGreaterThan(-1);
     expect(negocioDelPerfil).toBeGreaterThan(copiadas);
+  });
+
+  it("--identidad elige la marca del perfil y pisa la IDENTIDAD copiada del servicio", () => {
+    expect(sim).toContain('valor("identidad", null)');
+    // Sin perfil no hay marca que elegir.
+    expect(sim).toContain("if (IDENTIDAD && !PERFIL) throw new Error(");
+    // Migración, semilla y bot reciben el mismo entorno del perfil.
+    expect(sim.split("...ENTORNO_DEL_PERFIL").length - 1).toBe(3);
+    // Cada marca en su base: no se pisa la de la otra.
+    expect(sim).toContain("`autoventa_sim_${PERFIL}${IDENTIDAD ? `_${IDENTIDAD}` : \"\"}`");
   });
 
   it("un perfil sin servicio corre la semilla; sin --perfil, el camino de hoy no cambia", () => {

@@ -202,3 +202,58 @@ locales? me pasa la ubicación» contestó con
 `📍 *Mundillantas Falken*: https://maps.app.goo.gl/swNHGotRKPLJn3LZA` y
 `📍 *Competimotor*: https://maps.app.goo.gl/QTFCzK2KDRXULRwz7`; a «¿la dirección exacta de
 Competimotor?», solo el de Competimotor.
+
+## 3-dic-2026: Mundillantas tiene su propio servicio; se revisaron sus piezas y su saludo
+
+Se conectó el WhatsApp de Mundillantas (**+593 96 983 7513**) y se creó su servicio en Railway
+(`NEGOCIO=mundillantas` + `IDENTIDAD=mundillantas`, base `Postgres-MundillantasSD`, panel
+`mundillantas-sd.up.railway.app/admin/`, bot apagado salvo los números de Manuel). Hasta hoy el
+perfil solo se había mirado con la marca Competimotor. Muestras de todo lo que puede recibir un
+cliente: [`muestras-mundillantas-dic/`](muestras-mundillantas-dic/README.md).
+
+**Lo que estaba mal y se arregló (rama `claude/mundillantas-piezas-saludo-7522ed`):**
+
+| Qué salía | Por qué | Arreglo |
+|---|---|---|
+| El logo **combinado** (Competimotor a la izquierda) en todas las piezas y PDF | No existían `logo-mundillantas[-blanco].png` y `depotLogo` caía al combinado | Los dos archivos, recortados de la mitad Mundillantas del combinado |
+| `[PENDIENTE] número de WhatsApp de Mundillantas` en `/privacy` y en el aviso «reabra la ventana» al asesor; el candado del teléfono propio no reconocía su número | `delServicio.telefono` de la identidad seguía pendiente | `+593 96 983 7513` |
+| El modelo leía «Eres [PENDIENTE] nombre del vendedor, el asistente…» (las dos marcas) | `prompts.ts` armaba la frase sin mirar si el nombre estaba pendiente | Sin nombre confirmado la frase es «Eres el asistente de ventas por WhatsApp de …». Depot sigue igual («Eres Martín, …») |
+| El simulador no podía elegir la marca | No pasaba `IDENTIDAD` al bot | `npm run sim -- --perfil mundillantas --identidad mundillantas` |
+
+Pruebas: `test/mundillantasMarcaUnica.test.ts` (espejo de `competimotorMarcaUnica`).
+
+**El saludo, tal cual sale** (primer mensaje, sin nombre de vendedor confirmado):
+
+> ¡Hola! 👋 Soy el asistente de Mundillantas. Le cotizo al instante con stock y precios reales, comparo modelos y le armo su cotización para tienda.
+>
+> Puede mandarme la medida escrita, una foto del costado de la llanta o decirme su vehículo.
+>
+> ¿Qué medida usa? Ej: 225/65R17
+
+**Lo que falta pedirle a Jenny, y qué sale hoy en su lugar:**
+
+| Falta | Hoy sale |
+|---|---|
+| Pin o link de Google Maps de **Mundillantas Kenda** | Una búsqueda de Maps con su nombre y dirección («Mundillantas Kenda, Vía Quevedo km 1.5, Santo Domingo»). Puede abrir un resultado que no sea el local. La dirección escrita sí es la de Jenny |
+| Logo original de Mundillantas (PNG transparente, PDF o AI) | El recorte de una captura de 270 px: se lee, pero se ve blando |
+| Nombre del vendedor del bot | «Soy el asistente de Mundillantas», sin nombre de persona |
+| Otro número para los avisos de Moroni Pazmiño | El 0969837513 que Jenny dio el 6-nov como su celular es ahora el número del bot: un aviso a ese número no le llega a nadie |
+| Qué asesor atiende cada local (Falken y Kenda) | Lo que se cargue en Ajustes → Asesores de la base nueva; sin eso el aviso de visita no sabe a quién ir |
+| Costo del envío a otras ciudades | El bot dice que el envío lo paga el cliente y no da monto |
+| Promoción de diciembre («del 10 al 31») | No se anuncia |
+| Frase del precio sin descuento | No se muestra |
+| Colores de marca para las piezas | Los de la plantilla (paleta «grafito»); el logo es amarillo `#F5D000` sobre azul `#3D508E`. Se elige en Ajustes → Piezas |
+
+**Lo que vive en la base de cada servicio y hay que revisar en el panel nuevo** (no se copia solo
+desde Competimotor): asesores y `asesores_por_local` (`matriz`, `local2`), beneficios, horarios,
+paleta de las piezas y si el cupón está encendido (prefijo `MU-`).
+
+**Vistos en el simulador y NO arreglados (código común, van aparte):**
+
+1. Tras «¿el local de Kenda dónde queda?» el bot dijo «registré su visita en *Mundillantas Kenda*»
+   sin tener el local guardado, y después volvió a preguntar a cuál local iba.
+2. El texto de la comparativa trae un «---» y un «ver ficha» sueltos.
+3. El PDF de respaldo de la comparativa imprime «- MESES Impacto» en las marcas sin seguro.
+4. El PDF de respaldo dibuja «%É» donde iría la foto cuando la llanta no tiene foto.
+5. La imagen de la cotización muestra solo el precio con tarjeta; el texto da tarjeta y efectivo.
+6. «Black Friday: 27 llantas con precio especial» sigue saliendo el 3-dic.

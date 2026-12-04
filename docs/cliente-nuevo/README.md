@@ -242,6 +242,9 @@ cd app && npm run sim -- --perfil <id> --humo
 cd app && npm run sim -- --perfil <id> --catalogo-archivo <ruta/al/inventario.xlsx>
 ```
 
+- [ ] Si el perfil tiene más de una marca (un servicio por marca, variable `IDENTIDAD`), correr el
+      simulador **una vez por marca** con `--identidad <marca>` y dibujar sus piezas con
+      `app/scripts/muestras/piezas-de-marca.ts` (E-45).
 - [ ] Poner el servicio del cliente en `PERFILES_SIM` (`app/scripts/sim/lib/entorno-prod.mjs`) y
       crear `app/.env.sim.<id>` con la URL pública de su Postgres, para que el simulador copie su
       configuración real.
