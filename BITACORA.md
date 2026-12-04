@@ -1,3 +1,12 @@
+## 4-dic-2026 · Panel · La vista previa ya no se desliza por dentro: baja con la página (fix/vista-previa-sin-scroll-propio)
+
+- **Qué:** En «Oferta y diseño» la imagen de la cotización sale entera y la columna de la derecha deja de
+  quedarse pegada arriba: se baja con la página, como el resto (`hub/src/components/piezas.tsx`). Con un
+  regalo, la página baja sola hasta el final de la pieza.
+- **Por qué:** Manuel: «no me gusta que el slide down sea solo del pdf, prefiero que todo esté estático y
+  que se pueda hacer slide down a todo».
+- **Horas:** 0,2
+
 ## 4-dic-2026 · Reglas · Se sube a producción cuando Manuel lo pide, sin esperar al cierre de Depot
 
 - **Qué:** `CLAUDE.md` ya no dice «sácalo fuera del horario de Depot (lu–sá 8:30–17:30)». Un push a `main`
