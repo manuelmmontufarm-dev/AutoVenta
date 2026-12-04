@@ -1,3 +1,15 @@
+## 4-dic-2026 · Cotización · La promoción que todavía no aplica igual sale arriba: «Lleve 4 y ahorre $…» (feat/franja-promo-aun-no-aplica)
+
+- **Qué:** Cuando la llanta tiene una promoción por cantidad (4x3, la 2.ª con descuento, por juego,
+  escalonada, precio por llanta) y la cotización es de menos llantas de las que hacen falta, la franja negra
+  de arriba sale igual con el nombre de la promoción, «LLEVE 4 Y AHORRE $95.08» y debajo «Con 2 llantas
+  todavía no aplica». Lo mismo con la 2.ª llanta de temporada cuando se cotiza una sola. La cuenta sale de
+  `promocionPendiente` (`domain/promociones.ts`); no empuja a una cantidad que el stock no alcanza. Pieza
+  día/noche (imagen y PDF). El precio no cambia.
+- **Por qué:** Manuel: «que siempre esté claro en los PDF que hay un descuento pero que se lo están
+  perdiendo, y que no piensen que no hay».
+- **Horas:** 0,7
+
 ## 4-dic-2026 · Panel · La vista previa ya no se desliza por dentro: baja con la página (fix/vista-previa-sin-scroll-propio)
 
 - **Qué:** En «Oferta y diseño» la imagen de la cotización sale entera y la columna de la derecha deja de

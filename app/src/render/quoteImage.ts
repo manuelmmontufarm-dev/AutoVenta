@@ -7,7 +7,7 @@
  * solo traduce el catálogo al diseño y rasteriza.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { productoParaCantidad } from "../domain/promociones.js";
+import { productoParaCantidad, promocionPendiente, type PromocionPendiente } from "../domain/promociones.js";
 import satori from "satori";
 import { renderAsync } from "@resvg/resvg-js";
 import { type CatalogAvailability, type CatalogItem } from "../domain/catalog.js";
@@ -55,6 +55,8 @@ export interface RenderLine {
   segundaLlanta?: SegundaLlanta | null;
   /** Precio de promoción por código (Black Friday de Competimotor): rótulo y vigencia. */
   promocionDePrecio?: CatalogItem["promocionDePrecio"] | null;
+  /** La promoción por cantidad que con esta cantidad todavía no rebaja: la franja empuja a llevar más. */
+  promocionPendiente?: PromocionPendiente | null;
 }
 
 export interface QuoteRenderData extends PieceTheme {
@@ -136,6 +138,22 @@ function temporadaDe(segunda: SegundaLlanta): TemporadaDeLaPieza {
 }
 
 /**
+ * La promoción que la cotización todavía no gana: la del panel por cantidad
+ * (4x3 con 2 llantas) o la 2.ª llanta de temporada con una sola. Solo cuando la
+ * línea no lleva ya otra promoción encima.
+ */
+function pendienteDeLaLinea(line: RenderLine): { promocionPendiente?: PromocionPendiente } {
+  if (line.segundaLlanta || line.promocionDePrecio) return {};
+  if (line.promocionPendiente) return { promocionPendiente: line.promocionPendiente };
+  const promo = politica.promocionDeTemporada;
+  if (line.quantity !== 1 || !promo?.segundaLlanta || !marcaConSegundaLlanta(promo, line.brand)) return {};
+  const par = segundaLlantaDe(promo, line.brand, 2, { hoyConIva: line.unitConIva, listaConIva: line.pvpConIva });
+  const ahorro = par ? Math.round((line.unitConIva * 2 - par.totalConIva) * 100) / 100 : 0;
+  if (!par || ahorro <= 0) return {};
+  return { promocionPendiente: { nombre: par.nombre, desde: 2, ahorro, hasta: hastaEnPalabras(promo) } };
+}
+
+/**
  * RenderLine (catálogo) → PosterLine (diseño).
  *
  * `vitrina` (opciones y comparativa): la tarjeta lleva el sello de la 2.ª
@@ -185,6 +203,7 @@ export function toPosterLine(
           },
         }
       : {}),
+    ...(!vitrina ? pendienteDeLaLinea(line) : {}),
     ...(conVitrina
       ? {
           // El rótulo de la franja de la lámina («PROMOCIÓN BLACK FRIDAY · TODO NOVIEMBRE»).
@@ -452,6 +471,7 @@ export async function toRenderLine(
   // llanta con precio de promoción. Sin promo o sin rebaja, es la misma llanta.
   const product = productoParaCantidad(producto, quantity);
   const warranty = warrantyForBrand(product.brand);
+  const pendiente = promocionPendiente(producto, quantity);
   const pvp =
     product.customerPriceWithTax > product.minimumPriceWithTax
       ? product.customerPriceWithTax
@@ -475,6 +495,7 @@ export async function toRenderLine(
     fotoReferencial: product.imageSource === ETIQUETA_FOTO_REFERENCIAL,
     // Solo viaja si la llanta la lleva hoy: sin promo la línea queda igual que antes.
     ...(product.promocionDePrecio ? { promocionDePrecio: product.promocionDePrecio } : {}),
+    ...(pendiente ? { promocionPendiente: pendiente } : {}),
   };
 }
 

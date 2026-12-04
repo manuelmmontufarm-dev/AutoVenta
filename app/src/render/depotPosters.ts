@@ -152,6 +152,8 @@ export interface PosterLine {
    * que sabe de cuántas llantas es el juego.
    */
   vitrinaSegundaLlanta?: { porcentaje: number; nombre: string; cuenta?: SegundaLlanta | null } | null;
+  /** Hay una promoción pero con esta cantidad no rebaja: la franja dice desde cuántas sí y cuánto se ahorra. */
+  promocionPendiente?: import("../domain/promociones.js").PromocionPendiente | null;
 }
 
 /** Lo que la franja de temporada dice: «BLACK FRIDAY · TODO NOVIEMBRE», válido hasta… */

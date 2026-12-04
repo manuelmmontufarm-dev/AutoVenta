@@ -210,6 +210,27 @@ describe("sobre el catálogo", () => {
     expect(items[0].customerPriceWithTax).toBe(150);
   });
 
+  it("la promoción que todavía no aplica: dice desde cuántas llantas sí y cuánto se ahorra (4-dic-2026)", async () => {
+    const items = [item("A1", "245/35R20", 100)];
+    P.aplicarPromociones(items, [promo("nxm", [{ codigo: "A1", medida: null }], { nombre: "4x3 Kenda", parametros: { lleva: 4, paga: 3 } })], HOY);
+    for (const q of [1, 2, 3]) {
+      expect(P.promocionPendiente(items[0], q)).toMatchObject({ nombre: "4x3 Kenda", desde: 4, ahorro: 100 });
+    }
+    // Con 4 ya rebaja: no hay nada pendiente.
+    expect(P.promocionPendiente(items[0], 4)).toBeNull();
+    // Sin promoción, nada.
+    expect(P.promocionPendiente(item("B1", "245/35R20", 100), 2)).toBeNull();
+    // Con 3 en stock no se empuja a llevar 4.
+    expect(P.promocionPendiente({ ...items[0], stock: 3 }, 2)).toBeNull();
+    // La 2.ª al 50 %: con 1 llanta falta una.
+    const segunda = [item("C1", "245/35R20", 100)];
+    P.aplicarPromociones(segunda, [promo("enesima", [{ codigo: "C1", medida: null }], { nombre: "2.ª a mitad", parametros: { posicion: 2, porcentaje: 50 } })], HOY);
+    expect(P.promocionPendiente(segunda[0], 1)).toMatchObject({ desde: 2, ahorro: 50 });
+    // Y la línea de la cotización lo lleva solo cuando no rebaja.
+    expect((await toRenderLine(items[0], 2)).promocionPendiente).toMatchObject({ desde: 4 });
+    expect((await toRenderLine(items[0], 4)).promocionPendiente).toBeUndefined();
+  });
+
   it("promo por cantidad: el catálogo sigue a precio normal y la cantidad decide al cotizar", () => {
     const items = [item("A1", "245/35R20", 100)];
     P.aplicarPromociones(items, [promo("nxm", [{ codigo: "A1", medida: null }], { nombre: "4x3 Kenda", parametros: { lleva: 4, paga: 3 } })], HOY);
