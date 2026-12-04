@@ -29,6 +29,10 @@ export interface TipoParaElPanel {
   columnas: string[];
   pide: Array<"lleva_paga" | "posicion_porcentaje" | "escalones" | "regalo">;
   porCantidad: boolean;
+  /** Cómo se reconoce de un vistazo: «−15 %», «−$10», «4x3», «Regalo». */
+  insignia: string;
+  /** Qué mueve: el precio de cada llanta, el precio según la cantidad, o nada (un regalo). */
+  grupo: "precio" | "cantidad" | "regalo";
 }
 
 export type Estado = "activa" | "apagada" | "programada" | "vencida";
@@ -49,7 +53,57 @@ export interface PromocionGuardada {
   entranHoy: number;
   noEntranHoy: number;
   resumen: string | null;
+  /** La insignia con SUS números: «−25 %», «−$20», «4x3», «Regalo». */
+  insignia: string;
   actualizadaEn: string;
+}
+
+// ── Lo que se está mirando en la vista previa (3-dic-2026) ──────────────────
+
+/** Los valores por llanta de una promoción que todavía no tiene Excel: solo para dibujarla. */
+export interface EjemploDeBorrador {
+  precio?: number;
+  porcentaje?: number;
+  monto?: number;
+  porLlanta?: Array<number | null>;
+  juego2?: number | null;
+  juego4?: number | null;
+}
+
+/** La promoción que se está armando, sin guardar. */
+export interface BorradorDePromocion {
+  tipo: TipoDePromocion;
+  nombre?: string;
+  textoExtra?: string;
+  desde?: string | null;
+  hasta?: string | null;
+  parametros?: Parametros;
+  ejemplo?: EjemploDeBorrador;
+}
+
+/**
+ * Qué quiere ver el negocio a la derecha. El servidor elige con eso la llanta
+ * de muestra y la dibuja con los mismos renderizadores de la cotización real.
+ */
+export type FocoDeVistaPrevia =
+  | { clase: "promocion"; id: number }
+  /** `subida`: la llave del Excel ya leído; `reemplaza`: la promoción guardada a la que se le cambia el Excel. */
+  | { clase: "borrador"; borrador: BorradorDePromocion; subida?: string | null; reemplaza?: number | null }
+  | { clase: "descuento" };
+
+/** Lo que el servidor cuenta de la imagen que dibujó: qué llanta, y qué pasó con lo que se quería ver. */
+export interface InfoDeVistaPrevia {
+  llanta: string | null;
+  codigo: string | null;
+  cantidad: number;
+  estado: string;
+  titulo: string;
+  nota: string | null;
+  tono: "bien" | "ojo" | "neutro";
+  ejemplo?: EjemploDeBorrador;
+  alcance?: { llantas: number; marcas: string[] };
+  /** Un regalo se ve abajo, en la lista de lo que incluye: la imagen baja sola hasta ahí. */
+  dondeMirar?: "beneficios";
 }
 
 export interface LlantaDeLaVista {

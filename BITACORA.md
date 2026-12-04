@@ -1,3 +1,25 @@
+## 3-dic-2026 · Panel · «Oferta y diseño»: la vista previa muestra lo que se está armando (claude/oferta-diseno-vista-previa)
+
+- **Qué:** la imagen de la derecha sigue a lo que se toca. Prender o apagar una promoción la muestra en una
+  de SUS llantas; «Nueva promoción» deja la vista previa a la derecha y la dibuja mientras se llena (cada
+  tipo, con un valor de ejemplo que se puede cambiar, o con el Excel ya subido; tocar una fila de la tabla
+  dibuja esa llanta); «Cómo se dice el descuento» busca una llanta donde −25 % y 4x3 se distinguen. Debajo
+  de las pestañas, en palabras, qué llanta es y qué pasó («está apagada», «con 3 llantas no rebaja», «falta
+  decir cuántas paga»), y botones 1·2·3·4 para la cantidad. Cada promoción y cada tipo lleva su insignia
+  («−25 %», «−$20», «4x3», «Regalo»), y los tipos van agrupados por lo que mueven. La comparativa salió de
+  esta pantalla. Servidor: `services/vistaPreviaDeOferta.ts` + `foco`/`cantidad`/`codigo`/`beneficiosJson`
+  en `/api/pieces/preview.png`, cabecera `X-Vista-Previa`. Todo se dibuja con los renderizadores de siempre.
+- **Por qué:** Manuel, 3-dic: «no puedo VER lo que estoy armando». El Black Friday de Competimotor estaba
+  PRENDIDO (27 llantas, aros 18–20) y la vista previa dibujaba siempre una Townhall aro 16 sin promoción.
+- **De paso:** en la vista previa la cotización con promo por cantidad sumaba el total con el precio de
+  antes, los regalos de promoción no salían y los beneficios no se filtraban por marca/cantidad. Nada de lo
+  que recibe el cliente por WhatsApp cambió; el bot sigue mandando la comparativa (`enviar_comparacion`).
+- **Probado:** `test/vistaPreviaDeOferta.test.ts` (32, con la reproducción del Black Friday);
+  `test/promociones.test.ts` verde; typecheck de app y hub. En el navegador con el panel compilado contra
+  los simuladores de Competimotor y Depot: los seis puntos, capturas en
+  `docs/capturas/oferta-diseno-vista-previa/`. Las cuatro pruebas del proyecto y la suite: ver el PR.
+- **Horas:** 3.
+
 ## 3-dic-2026 · Panel · Competimotor, Mundillantas o las dos desde un solo panel (feat/panel-dos-marcas)
 
 - **Qué:** el nombre del negocio, arriba, es un selector para quien tenga el acceso: esta marca, la otra o

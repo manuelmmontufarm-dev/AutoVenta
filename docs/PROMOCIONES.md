@@ -95,8 +95,9 @@ fila de la pestaña, sembrada una vez (origen `politica:temporada`, tipo `enesim
 - `app/src/services/promociones.ts` — tabla `promociones`, Excel de ida y vuelta, vista previa.
 - `app/src/services/catalog.ts` — las aplica en cada sincronización y programa el cambio de vigencia.
 - `app/src/server/admin.ts` — rutas `/api/promociones*`.
+- `app/src/services/vistaPreviaDeOferta.ts` — qué llanta dibuja la vista previa y con qué oferta.
 - `hub/src/screens/Promociones.tsx` — la pantalla.
-- Pruebas: `app/test/promociones.test.ts`.
+- Pruebas: `app/test/promociones.test.ts`, `app/test/vistaPreviaDeOferta.test.ts`.
 
 La lista que venía en el código (`politica.preciosEspeciales`, Black Friday de Competimotor) se
 siembra **una vez** en la tabla al arrancar (`origen = politica:<nombre>`); desde ahí la maneja el
@@ -121,3 +122,36 @@ cliente (`hub/src/components/piezas.tsx`):
 
 La vista previa se pide al ancho del recuadro (`/api/pieces/preview.png?ancho=860`): mismo dibujo,
 menos píxeles, ~0,3 s. La pieza que recibe el cliente sale a su tamaño de siempre.
+
+## La vista previa sigue a lo que se toca (3-dic-2026)
+
+Manuel: «no puedo VER lo que estoy armando». Antes la imagen de la derecha dibujaba siempre una
+llanta aro 16 de la muestra; por eso el Black Friday de Competimotor (aros 18–20) estaba prendido y
+no se veía, prender/apagar no cambiaba nada y «Nueva promoción» escondía la vista previa.
+
+Ahora el panel le dice al servidor **qué se está mirando** (el «foco», parámetro `foco` de
+`/api/pieces/preview.png`) y el servidor elige la llanta (`app/src/services/vistaPreviaDeOferta.ts`):
+
+- **Sin foco**: la muestra de siempre, salvo que no lleve ninguna promoción y otra llanta sí: esa va
+  primero (así una promoción prendida siempre se ve).
+- **Una promoción guardada** (`{clase:"promocion", id}`): una de SUS llantas. Prendida, con la
+  promo; apagada, vencida o programada, la misma llanta sin ella, y la nota dice por qué.
+- **Una promoción sin guardar** (`{clase:"borrador", borrador, subida?, reemplaza?}`): se monta
+  con `aplicarPromociones` —el mismo código del catálogo— sobre copias de las llantas, nunca sobre
+  el catálogo real. Sin Excel se dibuja con un valor de ejemplo (el negocio puede cambiarlo; no se
+  guarda); con el Excel ya subido, con SUS llantas y SUS valores. `reemplaza` es para «Cambiar
+  llantas o precios» de una guardada: el borrador ocupa su lugar en vez de competir con ella.
+- **«Cómo se dice el descuento»** (`{clase:"descuento"}`): una llanta con 24–26 % de descuento,
+  con 4 llantas, que es donde «−25 %» y «4x3» se distinguen. Si no hay ninguna, lo dice.
+
+Además `cantidad` (1–12) y `codigo` (la fila que se tocó en una tabla). La respuesta trae la
+cabecera `X-Vista-Previa` (JSON en `encodeURIComponent`): qué llanta se dibujó, con cuántas, y en
+palabras qué pasó («está apagada», «con 3 llantas no rebaja», «falta decir cuántas paga»). Es el
+pie de la imagen en el panel. Los beneficios van con sus condiciones (`beneficiosJson`) y el
+servidor deja solo los que le tocan a esa marca y cantidad, como en la cotización real.
+
+Cada promoción y cada tipo lleva su **insignia** con sus números (`insigniaDePromocion`):
+«−25 %», «−$20», «desde $75», «4x3», «2.ª −60 %», «4 por $399», «Regalo».
+
+La **comparativa** salió de esta pantalla (no se diseña acá: sale siempre con la plantilla
+clásica). El bot la sigue mandando con `enviar_comparacion`; nada de eso cambió.

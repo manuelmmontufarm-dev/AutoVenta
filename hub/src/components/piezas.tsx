@@ -17,9 +17,17 @@
  * se prueba primero y sale a los clientes con «Aplicar»: un solo botón, pegado
  * a la vista previa. Lo que es una PROMESA (beneficios, promociones) se guarda
  * al tocar, como siempre.
+ *
+ * 3-dic-2026 — «no puedo VER lo que estoy armando». La vista previa ahora sabe
+ * QUÉ se está mirando (el «foco»): una promoción guardada, una que se arma sin
+ * guardar, o «cómo se dice el descuento». El servidor elige con eso la llanta
+ * de muestra, la dibuja con los renderizadores de siempre y cuenta en palabras
+ * qué pasó («está apagada», «con 3 llantas no rebaja»): eso es el pie de la
+ * imagen. La comparativa salió de esta pantalla (el bot la sigue mandando).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { negocioActual } from "../data/negocio";
+import type { FocoDeVistaPrevia, InfoDeVistaPrevia } from "../data/promociones";
 import { authHeaders } from "../data/realSource";
 import { Panel } from "./ui";
 
@@ -115,7 +123,6 @@ const aparienciaDe = (c: RespuestaDeConfig["config"]): Apariencia => ({
 export const PIEZAS = [
   { id: "cotizacion", label: "Cotización" },
   { id: "opciones", label: "Opciones" },
-  { id: "comparativa", label: "Comparativa" },
 ] as const;
 
 /** La que sale ahora mismo con el modo automático. Misma regla que render/diaNoche.ts. */
@@ -135,14 +142,27 @@ const GUARDADAS = 60;
  * más: acá no hace falta.
  */
 const ANCHO_DE_LA_VISTA = "860";
-const imagenes = new Map<string, Promise<string>>();
+/** La imagen y lo que el servidor cuenta de ella (qué llanta, qué pasó con la oferta que se mira). */
+interface Dibujo { url: string; info: InfoDeVistaPrevia | null }
+const imagenes = new Map<string, Promise<Dibujo>>();
+
+/** El servidor manda la nota en una cabecera; uno viejo, o una nota ilegible, es «sin nota». */
+function infoDe(cabecera: string | null): InfoDeVistaPrevia | null {
+  if (!cabecera) return null;
+  try {
+    const info = JSON.parse(decodeURIComponent(cabecera)) as InfoDeVistaPrevia;
+    return info && typeof info === "object" && typeof info.cantidad === "number" ? info : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * La imagen de una combinación. La primera vez se le pide al servidor; después
  * sale de la memoria, así que volver a una opción ya vista es instantáneo. El
  * que llama no distingue: siempre recibe la dirección de la imagen.
  */
-function imagen(consulta: string): Promise<string> {
+function imagen(consulta: string): Promise<Dibujo> {
   const guardada = imagenes.get(consulta);
   if (guardada) {
     // Lo recién usado va al final: lo que se descarta es lo más viejo.
@@ -151,16 +171,20 @@ function imagen(consulta: string): Promise<string> {
     return guardada;
   }
   const nueva = fetch(`/api/pieces/preview.png?${consulta}`, { headers: authHeaders() }).then(async (r) => {
-    if (!r.ok) throw new Error(`Error ${r.status}`);
-    return URL.createObjectURL(await r.blob());
+    if (!r.ok) {
+      // El servidor dice en palabras qué pasó; un «Error 500» pelado no le sirve a nadie.
+      const data = (await r.json().catch(() => ({}))) as { error?: string };
+      throw new Error(data.error ?? "No se pudo dibujar la vista previa. Toque otra vez en un momento.");
+    }
+    return { url: URL.createObjectURL(await r.blob()), info: infoDe(r.headers.get("X-Vista-Previa")) };
   });
   // Un fallo no se guarda: el próximo toque vuelve a pedirla.
   nueva.catch(() => imagenes.delete(consulta));
   imagenes.set(consulta, nueva);
   if (imagenes.size > GUARDADAS) {
-    const [vieja, url] = imagenes.entries().next().value as [string, Promise<string>];
+    const [vieja, dibujo] = imagenes.entries().next().value as [string, Promise<Dibujo>];
     imagenes.delete(vieja);
-    void url.then((u) => URL.revokeObjectURL(u)).catch(() => undefined);
+    void dibujo.then((d) => URL.revokeObjectURL(d.url)).catch(() => undefined);
   }
   return nueva;
 }
@@ -186,7 +210,7 @@ export interface Piezas {
   /** Cambia la apariencia en la vista previa; el cliente no lo ve hasta `aplicar`. */
   probar: (cambio: Partial<Apariencia>) => void;
   /** El cursor está sobre una opción: se va dibujando para que el clic no espere. */
-  asomar: (cambio: Partial<Apariencia>) => void;
+  asomar: (cambio: Partial<Apariencia>, otroFoco?: FocoDeVistaPrevia) => void;
   sinAplicar: boolean;
   guardando: boolean;
   aplicar: () => Promise<void>;
@@ -201,6 +225,23 @@ export interface Piezas {
   setVerModo: (m: "dia" | "noche") => void;
   /** La consulta de la imagen que corresponde a lo que hay en pantalla. */
   consulta: string;
+  /** Qué se está mirando: una promoción guardada, una que se arma, «cómo se dice el descuento», o nada (lo de hoy). */
+  foco: FocoDeVistaPrevia | null;
+  /** Cómo se llama lo que se mira, para decirlo arriba de la imagen. */
+  rotulo: string;
+  /** Pone la vista previa a mirar otra cosa; la cantidad y la llanta vuelven a elegirse solas. */
+  mirar: (foco: FocoDeVistaPrevia | null, rotulo?: string) => void;
+  /** Lo mismo que se mira, con otros datos (cada tecla de «Nueva promoción»): no toca cantidad ni llanta. */
+  actualizarFoco: (foco: FocoDeVistaPrevia | null, rotulo?: string) => void;
+  /** Cuántas llantas lleva la cotización de muestra; null = la elige el servidor. */
+  cantidad: number | null;
+  setCantidad: (n: number | null) => void;
+  /** Una llanta puntual (la fila que se tocó en una tabla); null = la elige el servidor. */
+  codigo: string | null;
+  setCodigo: (c: string | null) => void;
+  /** Lo que el servidor contó de la última imagen dibujada. */
+  info: InfoDeVistaPrevia | null;
+  setInfo: (i: InfoDeVistaPrevia | null) => void;
   /** Se llama en cada tecla de un campo de texto: la vista previa le da un respiro. */
   tecla: () => void;
   /** ¿Se escribió algo hace un instante? Un toque (interruptor, opción) no cuenta. */
@@ -223,6 +264,11 @@ export function usePiezas(): Piezas {
   const [version, setVersion] = useState(() => ++generacion);
   const [pieza, setPieza] = useState<string>("cotizacion");
   const [verModo, setVerModo] = useState<"dia" | "noche">(() => modoDeAhora());
+  const [foco, setFoco] = useState<FocoDeVistaPrevia | null>(null);
+  const [rotulo, setRotulo] = useState("");
+  const [cantidad, setCantidad] = useState<number | null>(null);
+  const [codigo, setCodigo] = useState<string | null>(null);
+  const [info, setInfo] = useState<InfoDeVistaPrevia | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -248,25 +294,38 @@ export function usePiezas(): Piezas {
   }, []);
 
   // Los beneficios activos entran a la vista previa aunque no se hayan
-  // guardado: el negocio ve la promesa en la pieza mientras la escribe.
+  // guardado: el negocio ve la promesa en la pieza mientras la escribe. Van con
+  // sus condiciones (marca, cantidad, fecha): el servidor deja solo los que le
+  // tocan a la llanta y la cantidad que se dibujan, como en la cotización real.
   const beneficios = useMemo(
-    () => benefits.filter((b) => b.active && b.text.trim()).map((b) => b.text.trim()),
+    () => JSON.stringify(benefits.filter((b) => b.active && b.text.trim()).map((b) => ({
+      text: b.text.trim(), brand: b.brand, minQuantity: b.minQuantity, expiresAt: b.expiresAt,
+    }))),
     [benefits],
   );
+  const focoEnTexto = useMemo(() => (foco ? JSON.stringify(foco) : ""), [foco]);
 
-  const consultaDe = useCallback((a: Apariencia): string => {
+  const consultaDe = useCallback((a: Apariencia, otroFoco?: FocoDeVistaPrevia): string => {
     const params = new URLSearchParams({ pieza, paleta: a.paleta, fuente: a.fuente, plantilla: a.plantilla, ancho: ANCHO_DE_LA_VISTA });
     const modo = a.plantilla === "diaNoche" ? (a.modo === "auto" ? verModo : a.modo) : "";
     if (modo) params.set("modo", modo);
     if (a.promocion !== "porcentaje") params.set("promocion", a.promocion);
-    if (beneficios.length) params.set("beneficios", beneficios.join("|"));
+    params.set("beneficiosJson", beneficios);
     if (a.tema.id !== "automatico") params.set("tema", JSON.stringify(a.tema));
     if (a.plantilla === "diaNoche" && a.colores.id !== "original") params.set("colores", JSON.stringify(a.colores));
+    if (otroFoco) {
+      // Lo que se dibuja por adelantado al posar el cursor: con SU foco, y la cantidad y la llanta que elija el servidor.
+      params.set("foco", JSON.stringify(otroFoco));
+    } else {
+      if (focoEnTexto) params.set("foco", focoEnTexto);
+      if (cantidad !== null) params.set("cantidad", String(cantidad));
+      if (codigo) params.set("codigo", codigo);
+    }
     // El servidor no la lee: solo separa en la memoria lo dibujado antes y
     // después de un cambio de promociones.
     params.set("v", String(version));
     return params.toString();
-  }, [pieza, verModo, beneficios, version]);
+  }, [pieza, verModo, beneficios, version, focoEnTexto, cantidad, codigo]);
 
   const probar = useCallback((cambio: Partial<Apariencia>) => setApariencia((a) => ({ ...a, ...cambio })), []);
 
@@ -276,10 +335,17 @@ export function usePiezas(): Piezas {
 
   // Un cursor que solo pasa por encima no dibuja nada: tiene que quedarse.
   const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const asomar = useCallback((cambio: Partial<Apariencia>) => {
+  const asomar = useCallback((cambio: Partial<Apariencia>, otroFoco?: FocoDeVistaPrevia) => {
     if (espera.current) clearTimeout(espera.current);
-    espera.current = setTimeout(() => { void imagen(consultaDe({ ...apariencia, ...cambio })).catch(() => undefined); }, 140);
+    espera.current = setTimeout(() => { void imagen(consultaDe({ ...apariencia, ...cambio }, otroFoco)).catch(() => undefined); }, 140);
   }, [apariencia, consultaDe]);
+
+  const actualizarFoco = useCallback((f: FocoDeVistaPrevia | null, r = "") => { setFoco(f); setRotulo(f ? r : ""); }, []);
+  const mirar = useCallback((f: FocoDeVistaPrevia | null, r = "") => {
+    actualizarFoco(f, r);
+    setCantidad(null);
+    setCodigo(null);
+  }, [actualizarFoco]);
   useEffect(() => () => { if (espera.current) clearTimeout(espera.current); }, []);
 
   const sinAplicar = guardada !== null && JSON.stringify(guardada) !== JSON.stringify(apariencia);
@@ -312,6 +378,7 @@ export function usePiezas(): Piezas {
     refrescar: useCallback(() => setVersion(++generacion), []),
     pieza, setPieza, verModo, setVerModo,
     consulta: consultaDe(apariencia),
+    foco, rotulo, mirar, actualizarFoco, cantidad, setCantidad, codigo, setCodigo, info, setInfo,
     tecla, escribiendo,
   };
 }
@@ -339,6 +406,23 @@ export function Interruptor({ prendido, onCambio, ocupado, etiqueta }: { prendid
     >
       <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-[left] ${prendido ? "left-[22px]" : "left-0.5"}`} />
     </button>
+  );
+}
+
+/**
+ * La insignia de una oferta: «−25 %», «−$20», «4x3», «Regalo». Es lo que hace
+ * que dos promociones no se confundan de un vistazo, así que va en letra de
+ * números y siempre con el mismo dibujo, en la lista y al elegir el tipo.
+ */
+export function Insignia({ texto, grande, apagada }: { texto: string; grande?: boolean; apagada?: boolean }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-[6px] border font-mono font-bold tabular-nums ${
+        grande ? "h-11 min-w-[76px] px-2.5 text-[15px]" : "h-7 px-2 text-[13px]"
+      } ${apagada ? "border-line bg-bg text-text2" : "border-signal/30 bg-signal-tint text-signal"}`}
+    >
+      {texto}
+    </span>
   );
 }
 
@@ -405,11 +489,15 @@ const MODO_LABEL: Record<string, string> = { auto: "Automático", dia: "Siempre 
 const MODO_NOTA: Record<string, string> = {
   auto: "Clara de 6:00 a 16:59, oscura el resto (hora de Quito)",
 };
-const PROMOCION_LABEL: Record<string, string> = { porcentaje: "25 % de descuento", "3x4": "4 llantas por el precio de 3" };
+const PROMOCION_INSIGNIA: Record<string, string> = { porcentaje: "−25 %", "3x4": "4x3" };
+const PROMOCION_LABEL: Record<string, string> = { porcentaje: "Como porcentaje", "3x4": "Como 4 llantas por el precio de 3" };
 const PROMOCION_NOTA: Record<string, string> = {
-  porcentaje: "La insignia dice «−25 %».",
+  porcentaje: "La insignia de la llanta dice «−25 %».",
   "3x4": "La misma rebaja, dicha como «paga 3, lleva 4».",
 };
+/** El foco de «cómo se dice el descuento»: una llanta en la que el cambio se ve. */
+const FOCO_DESCUENTO: FocoDeVistaPrevia = { clase: "descuento" };
+const ROTULO_DESCUENTO = "Cómo se dice el descuento";
 const TEMA_NOTA: Record<string, string> = {
   ninguno: "La de todos los días: sin cinta ni franja de temporada",
   personalizado: "Título, colores y adorno a su gusto",
@@ -425,13 +513,6 @@ const temaQueSeVe = (id: string, promoVigente: boolean): string =>
   id !== "automatico" ? id : promoVigente ? "blackFriday" : "ninguno";
 
 const nuevoIdDePaleta = (): string => `propia-${Date.now().toString(36)}${Math.floor(Math.random() * 36).toString(36)}`;
-
-/** El mismo aviso que el servidor (`advertenciaDe3x4`), para la llanta de la vista previa. */
-function avisoDe3x4(descuento: number | null): string | null {
-  if (descuento === null) return "La llanta de la vista previa no tiene precio de lista: no lleva insignia.";
-  if (descuento >= 24 && descuento <= 26) return null;
-  return `La llanta de la vista previa tiene −${descuento} %: sale como porcentaje, no como 3x4.`;
-}
 
 export function SeccionDiseno({ p }: { p: Piezas }) {
   const { apariencia: a, opciones: o, probar, asomar } = p;
@@ -454,7 +535,9 @@ export function SeccionDiseno({ p }: { p: Piezas }) {
   };
   const borrarPropia = () =>
     probar({ colores: { id: "original", propias: col.propias.filter((x) => x.id !== col.id) } });
-  const aviso3x4 = a.promocion === "3x4" ? avisoDe3x4(o.descuentoDeMuestra) : null;
+  // Lo que el servidor contó de la llanta que eligió para esta opción (si es lo que se está mirando).
+  const mirandoDescuento = p.foco?.clase === "descuento";
+  const avisoDescuento = mirandoDescuento && p.info && p.info.tono === "ojo" ? p.info : null;
 
   return (
     <>
@@ -573,29 +656,36 @@ export function SeccionDiseno({ p }: { p: Piezas }) {
               <button type="button" data-testid="colores-borrar" className="btn-quiet h-10 rounded-[6px] px-3 text-[13px]" onClick={borrarPropia}>Borrar esta paleta</button>
             </div>
           )}
-          <p className="mt-3 text-[12px] text-text2">Fondos, textos y grises son de la plantilla y no cambian, para que siempre se lea. Evite un color principal casi negro o casi blanco: se pierde en la versión oscura o en la clara. La comparativa sale con la plantilla clásica.</p>
+          <p className="mt-3 text-[12px] text-text2">Fondos, textos y grises son de la plantilla y no cambian, para que siempre se lea. Evite un color principal casi negro o casi blanco: se pierde en la versión oscura o en la clara.</p>
         </Bloque>
       )}
 
       {o.modosPromocion.length >= 2 && (
-        <Bloque titulo="Cómo se dice el descuento" sub="Cambia lo que dicen la cotización, el PDF y el bot. El precio es el mismo.">
+        <Bloque titulo="Cómo se dice el descuento" sub="Cambia lo que dicen la cotización, el PDF y el bot. El precio es el mismo. Al tocar una opción, a la derecha sale una llanta en la que el cambio se ve.">
           <div className="grid gap-2 sm:grid-cols-2">
             {o.modosPromocion.map((m) => (
               <button
                 key={m} type="button" data-testid={`promocion-${m}`} aria-pressed={m === a.promocion}
-                onClick={() => probar({ promocion: m })}
-                onMouseEnter={() => asomar({ promocion: m })} onFocus={() => asomar({ promocion: m })}
-                className={`${opcion(m === a.promocion)} flex flex-col gap-0.5 px-3.5 py-2.5`}
+                onClick={() => { probar({ promocion: m }); if (!mirandoDescuento) p.mirar(FOCO_DESCUENTO, ROTULO_DESCUENTO); }}
+                onMouseEnter={() => asomar({ promocion: m }, FOCO_DESCUENTO)} onFocus={() => asomar({ promocion: m }, FOCO_DESCUENTO)}
+                className={`${opcion(m === a.promocion)} flex items-center gap-3 px-3.5 py-2.5`}
               >
-                <span>{PROMOCION_LABEL[m] ?? m}</span>
-                {PROMOCION_NOTA[m] && <span className="text-[12px] font-normal text-text2">{PROMOCION_NOTA[m]}</span>}
+                {PROMOCION_INSIGNIA[m] && <Insignia texto={PROMOCION_INSIGNIA[m]} grande />}
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span>{PROMOCION_LABEL[m] ?? m}</span>
+                  {PROMOCION_NOTA[m] && <span className="text-[12px] font-normal text-text2">{PROMOCION_NOTA[m]}</span>}
+                </span>
               </button>
             ))}
           </div>
-          {a.promocion === "3x4" && (
-            <p className="mt-3 text-[12px] text-text2">Solo las llantas con 24–26 % de descuento salen como 3x4; las demás siguen con su porcentaje.</p>
+          <p className="mt-3 text-[12px] text-text2">
+            Solo cambia en las llantas con 24 % a 26 % de descuento sobre su precio de lista, y con el juego de 4. Las demás siguen diciendo su porcentaje.
+          </p>
+          {avisoDescuento && (
+            <p className="mt-2 text-[12px] font-semibold text-warn" data-testid="aviso-descuento">
+              {avisoDescuento.titulo}.{avisoDescuento.nota ? <span className="font-normal text-text"> {avisoDescuento.nota}</span> : null}
+            </p>
           )}
-          {aviso3x4 && <p className="mt-2 text-[12px] font-semibold text-warn">{aviso3x4}</p>}
         </Bloque>
       )}
 
@@ -635,7 +725,7 @@ export function SeccionDiseno({ p }: { p: Piezas }) {
               ))}
             </div>
             <p className="mt-3 text-[12px] text-text2">
-              Los colores de esta plantilla se eligen arriba, en «Colores». La comparativa sale siempre con la clásica.
+              Los colores de esta plantilla se eligen arriba, en «Colores».
             </p>
           </>
         ) : (
@@ -692,6 +782,23 @@ function condicionesDe(b: Benefit): string {
   return partes.join(" · ");
 }
 
+/**
+ * Un beneficio con condiciones solo sale si le toca a la llanta y la cantidad
+ * de la imagen (igual que en la cotización real). Si no le toca, se dice: si
+ * no, parece que el beneficio «no funciona».
+ */
+function porQueNoSale(b: Benefit, info: InfoDeVistaPrevia | null): string | null {
+  if (!info || !b.active || !b.text.trim()) return null;
+  const marca = b.brand?.trim();
+  if (marca && !(info.llanta ?? "").toLowerCase().startsWith(marca.toLowerCase())) {
+    return `No sale en la imagen de la derecha: la llanta de ejemplo${info.llanta ? ` (${info.llanta})` : ""} no es ${marca}.`;
+  }
+  if (b.minQuantity && info.cantidad < b.minQuantity) {
+    return `No sale en la imagen de la derecha con ${info.cantidad} ${info.cantidad === 1 ? "llanta" : "llantas"}: cambie ahí la cantidad a ${b.minQuantity} o más.`;
+  }
+  return null;
+}
+
 export function SeccionBeneficios({ p }: { p: Piezas }) {
   const { benefits, setBenefits, setError } = p;
   const [nuevo, setNuevo] = useState("");
@@ -745,6 +852,7 @@ export function SeccionBeneficios({ p }: { p: Piezas }) {
         {benefits.map((b) => {
           const condiciones = condicionesDe(b);
           const conCondiciones = abierto === b.id;
+          const noSale = p.pieza === "cotizacion" ? porQueNoSale(b, p.info) : null;
           return (
             <div key={b.id} className="rounded-[8px] border border-line p-3" data-testid={`beneficio-${b.id}`}>
               <div className="flex items-center gap-3">
@@ -779,6 +887,7 @@ export function SeccionBeneficios({ p }: { p: Piezas }) {
               >
                 {condiciones || "Para todos los clientes"} · {conCondiciones ? "cerrar" : "cambiar"}
               </button>
+              {noSale && <p className="mt-1 ml-[60px] text-[12px] text-warn" data-testid={`beneficio-no-sale-${b.id}`}>{noSale}</p>}
               {conCondiciones && (
                 <div className="mt-2 ml-[60px] grid gap-2 sm:grid-cols-3">
                   <label className="flex min-w-0 flex-col gap-1">
@@ -948,16 +1057,26 @@ export function SeccionTemporada({ onError, onCambio }: { onError: (v: string) =
 
 // ── La vista previa ─────────────────────────────────────────────────────────
 
+const CANTIDADES = [1, 2, 3, 4];
+
 /**
  * Lo que recibiría el cliente ahora mismo. Un toque la cambia sin espera; la
  * imagen anterior se queda a la vista mientras llega la nueva (nada de tapar
  * todo de gris), y solo al escribir se le da un respiro de 300 ms.
+ *
+ * Arriba dice QUÉ se está viendo (lo de hoy, una promoción, una que se arma) y
+ * abajo de las pestañas, en palabras, qué llanta es y qué pasó con la oferta:
+ * la imagen sola no explica por qué no se ve lo que uno esperaba.
  */
 export function VistaPrevia({ p }: { p: Piezas }) {
-  const { apariencia: a, consulta, pieza } = p;
+  const { apariencia: a, consulta, pieza, foco, info } = p;
   const [src, setSrc] = useState("");
   const [cargando, setCargando] = useState(true);
   const [fallo, setFallo] = useState("");
+  const { setInfo } = p;
+  const caja = useRef<HTMLDivElement>(null);
+  /** Dónde mirar en la imagen que acaba de llegar: un regalo está abajo; lo demás, arriba. */
+  const mirarA = useRef<"arriba" | "abajo">("arriba");
 
   useEffect(() => {
     if (p.cargando) return;
@@ -965,7 +1084,11 @@ export function VistaPrevia({ p }: { p: Piezas }) {
     setCargando(true);
     const t = setTimeout(() => {
       imagen(consulta)
-        .then((url) => { if (vivo) { setSrc(url); setFallo(""); } })
+        .then((d) => {
+          if (!vivo) return;
+          mirarA.current = d.info?.dondeMirar === "beneficios" ? "abajo" : "arriba";
+          setSrc(d.url); setInfo(d.info); setFallo("");
+        })
         .catch((e) => { if (vivo) setFallo(e instanceof Error ? e.message : "No se pudo dibujar"); })
         .finally(() => { if (vivo) setCargando(false); });
     }, p.escribiendo() ? 300 : 0);
@@ -973,9 +1096,16 @@ export function VistaPrevia({ p }: { p: Piezas }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consulta, p.cargando]);
 
+  const armando = foco?.clase === "borrador";
+  // La cantidad que se dibujó: la que eligió el negocio o, si no, la del servidor.
+  const cantidadVista = p.cantidad ?? info?.cantidad ?? null;
+  const cantidades = cantidadVista !== null && !CANTIDADES.includes(cantidadVista) ? [...CANTIDADES, cantidadVista] : CANTIDADES;
+  const tono = info?.tono ?? "neutro";
+
   return (
-    <aside className="h-fit xl:sticky xl:top-0" data-testid="vista-previa">
-      <Panel className="p-4">
+    <aside className="h-fit xl:sticky xl:top-0" data-testid="vista-previa" id="vista-previa">
+      {/* En pantalla ancha la columna entera cabe en el alto de la ventana: la nota de arriba y la imagen se ven juntas. */}
+      <Panel className="flex flex-col p-4 xl:max-h-[calc(100dvh-150px)]">
         {p.sinAplicar ? (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-warn/40 bg-bg p-3" role="status">
             <span className="text-[13px]"><b>Sin aplicar.</b> Los clientes siguen recibiendo la de antes.</span>
@@ -986,8 +1116,19 @@ export function VistaPrevia({ p }: { p: Piezas }) {
               <button type="button" disabled={p.guardando} onClick={p.deshacer} data-testid="deshacer" className="btn-quiet h-9 rounded-[6px] px-3 text-[13px]">Deshacer</button>
             </span>
           </div>
+        ) : armando ? (
+          <p className="mb-3 text-[13px] text-text2"><b className="text-text">Así le llegaría al cliente.</b> Todavía no está guardada: nadie la recibe.</p>
         ) : (
           <p className="mb-3 text-[13px] text-text2">Así le llega al cliente ahora mismo, en imagen y en PDF.</p>
+        )}
+
+        {foco && !armando && (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-[8px] border border-line bg-bg py-1.5 pr-1.5 pl-3 text-[13px]" data-testid="viendo">
+            <span className="min-w-0 truncate">Viendo: <b>{p.rotulo || "una promoción"}</b></span>
+            <button type="button" className="btn-quiet h-8 shrink-0 rounded-[6px] px-2.5 text-[12px]" onClick={() => p.mirar(null)} data-testid="viendo-quitar">
+              Ver lo de hoy
+            </button>
+          </div>
         )}
 
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
@@ -998,7 +1139,7 @@ export function VistaPrevia({ p }: { p: Piezas }) {
               className={`h-8 rounded-full px-3 text-[13px] transition-colors ${x.id === pieza ? "bg-bg font-semibold text-signal" : "text-text2 hover:bg-bg"}`}
             >{x.label}</button>
           ))}
-          {a.plantilla === "diaNoche" && a.modo === "auto" && pieza !== "comparativa" && (
+          {a.plantilla === "diaNoche" && a.modo === "auto" && (
             <span className="ml-auto flex items-center gap-1">
               {(["dia", "noche"] as const).map((m) => (
                 <button
@@ -1010,19 +1151,65 @@ export function VistaPrevia({ p }: { p: Piezas }) {
             </span>
           )}
         </div>
-        {a.plantilla === "diaNoche" && pieza === "comparativa" && (
-          <p className="mb-3 text-[12px] text-text2">La comparativa sale siempre con la plantilla clásica.</p>
+
+        {/* Con cuántas llantas: una promoción por cantidad (4x3, la 2.ª a mitad) solo se ve con la cantidad justa. */}
+        {pieza === "cotizacion" && (
+          <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[12px] text-text2" role="group" aria-label="Cuántas llantas lleva la cotización de muestra">
+            <span>Cotización de</span>
+            {cantidades.map((n) => (
+              <button
+                key={n} type="button" aria-pressed={n === cantidadVista} data-testid={`cantidad-${n}`}
+                onClick={() => p.setCantidad(n)}
+                className={`h-8 min-w-8 rounded-[6px] border px-2 font-mono text-[13px] transition-colors ${n === cantidadVista ? "border-signal bg-signal-tint font-bold text-signal" : "border-line text-text hover:border-line-strong"}`}
+              >{n}</button>
+            ))}
+            <span>{cantidadVista === 1 ? "llanta" : "llantas"}</span>
+          </div>
+        )}
+
+        {info && (info.titulo || info.llanta) && (
+          <div
+            className={`mb-3 rounded-[8px] border p-3 text-[13px] ${tono === "ojo" ? "border-warn/40" : tono === "bien" ? "border-ok/30" : "border-line"} bg-bg`}
+            role="status" data-testid="vista-nota" data-estado={info.estado}
+          >
+            {info.titulo && (
+              <p className="flex items-start gap-2 font-semibold">
+                <span aria-hidden className={`mt-[5px] h-2 w-2 shrink-0 rounded-full ${tono === "ojo" ? "bg-warn" : tono === "bien" ? "bg-ok" : "bg-line-strong"}`} />
+                <span className="min-w-0">{info.titulo}</span>
+              </p>
+            )}
+            {info.nota && <p className="mt-1 text-text2">{info.nota}</p>}
+            {info.llanta && (
+              <p className="mt-1.5 text-[12px] text-text3">
+                Llanta de ejemplo: {info.llanta}{info.codigo ? ` · ${info.codigo}` : ""}
+                {p.codigo && <> · <button type="button" className="underline underline-offset-2 hover:text-text" onClick={() => p.setCodigo(null)}>elegir otra sola</button></>}
+              </p>
+            )}
+          </div>
         )}
 
         {/* La pieza es más alta que la pantalla: se recorre dentro de su recuadro,
             así la columna entera sigue pegada arriba mientras se baja la página. */}
-        <div className="relative max-h-[calc(100dvh-250px)] min-h-[240px] overflow-y-auto rounded-[8px] border border-line bg-bg">
+        <div ref={caja} className="relative max-h-[calc(100dvh-250px)] min-h-[240px] overflow-y-auto rounded-[8px] border border-line bg-bg xl:max-h-none xl:flex-1">
           {/* Una línea fina arriba mientras llega la nueva: la anterior no se tapa. */}
           {cargando && src && <span className="sticky top-0 z-10 -mb-0.5 block h-0.5 animate-pulse bg-signal" data-testid="vista-cargando" />}
-          {fallo ? (
+          {fallo && !src ? (
             <p className="p-6 text-center text-[13px] text-signal" role="alert">{fallo}</p>
           ) : src ? (
-            <img src={src} alt="Vista previa de la pieza" className="block w-full" />
+            <>
+              {fallo && <p className="border-b border-line p-3 text-center text-[12px] text-signal" role="alert">{fallo} Abajo sigue la última que sí salió.</p>}
+              <img
+                src={src} alt="Vista previa de la pieza" className="block w-full"
+                onLoad={() => {
+                  // El regalo sale al final de la pieza: sin bajar, el negocio escribe «alineación gratis» y no ve nada cambiar.
+                  const c = caja.current;
+                  if (!c) return;
+                  if (mirarA.current === "abajo") c.scrollTo({ top: c.scrollHeight, behavior: "smooth" });
+                  else if (c.dataset.bajada === "si") c.scrollTo({ top: 0, behavior: "smooth" });
+                  c.dataset.bajada = mirarA.current === "abajo" ? "si" : "no";
+                }}
+              />
+            </>
           ) : (
             <p className="p-10 text-center text-[13px] text-text2">Dibujando…</p>
           )}
