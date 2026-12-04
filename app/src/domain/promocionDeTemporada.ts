@@ -155,11 +155,37 @@ export function segundaLlantaDe(
   ahora: Date = new Date(),
 ): SegundaLlanta | null {
   if (!marcaConSegundaLlanta(promo, marca, ahora)) return null;
+  return cuentaDeLaSegunda(promo!, cantidad, precios);
+}
+
+/**
+ * LA PROMO «EN ACCIÓN», CORRA O NO HOY (4-dic-2026). La vista previa del panel
+ * dibuja la promoción aunque esté apagada, vencida o cerrada, para que el
+ * negocio vea cómo se vería antes de prenderla. Solo para dibujar un ejemplo:
+ * nada de lo que recibe un cliente pasa por acá.
+ */
+export function segundaLlantaDeMuestra(
+  promo: PromocionDeTemporada | null | undefined,
+  marca: string | null | undefined,
+  cantidad: number,
+  precios: number | PreciosDeLaLlanta,
+  porcentaje?: number | null,
+): SegundaLlanta | null {
+  if (!promo?.segundaLlanta || !marca || !promo.segundaLlanta.marcas.includes(marca.trim().toUpperCase())) return null;
+  return cuentaDeLaSegunda(promo, cantidad, precios, porcentaje);
+}
+
+function cuentaDeLaSegunda(
+  promo: PromocionDeTemporada,
+  cantidad: number,
+  precios: number | PreciosDeLaLlanta,
+  otroPorcentaje?: number | null,
+): SegundaLlanta | null {
   const { hoyConIva: precioHoyConIva, listaConIva } = typeof precios === "number" ? { hoyConIva: precios } : precios;
   const n = Math.max(0, Math.round(cantidad));
   const unidades = Math.floor(n / 2);
   if (unidades < 1 || !(precioHoyConIva > 0)) return null;
-  const porcentaje = promo!.segundaLlanta!.porcentaje;
+  const porcentaje = typeof otroPorcentaje === "number" && otroPorcentaje >= 1 && otroPorcentaje <= 100 ? otroPorcentaje : promo.segundaLlanta!.porcentaje;
   const base = round2(listaConIva && listaConIva > precioHoyConIva ? listaConIva : precioHoyConIva);
   const precioConIva = round2(base * (1 - porcentaje / 100));
   const totalConIva = round2((n - unidades) * base + unidades * precioConIva);
@@ -176,7 +202,7 @@ export function segundaLlantaDe(
     ahorroConIva,
     ahorroSobreListaConIva,
     totalConIva,
-    nombre: promo!.nombre,
+    nombre: promo.nombre,
   };
 }
 

@@ -7,8 +7,9 @@ cada cliente es su servicio de Railway y `NEGOCIO` elige su perfil
 `negocio/negocios/<id>.ts`, `negocio/politicas/<id>.ts` y `assets/<id>/`.
 Producción y staging de Depot deployan de `main` (auto-deploy de Railway
 ENCENDIDO, confirmado por Manuel el 4-nov-2026): **un push a `main` sale a
-todos los clientes en el mismo deploy** — júntalo y sácalo fuera del horario
-de Depot (lu–sá 8:30–17:30).
+todos los clientes en el mismo deploy**. Se sube cuando Manuel lo pide, a
+cualquier hora: no hay que esperar a que cierre Depot (regla quitada por
+Manuel el 4-dic-2026).
 
 ## Cliente nuevo: una sola carpeta
 

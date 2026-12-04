@@ -28,7 +28,7 @@ import { depotLogo, logoOficial } from "./assets.js";
 import { el, img, stripEmoji, text, type SatoriNode } from "./depotDesign.js";
 import { ahorroDeLaCotizacion, rotulosDeSegundaLlanta, textoVitrinaSegundaLlanta, type PosterLine } from "./depotPosters.js";
 import { cuentaDeSegundaLlanta } from "../domain/promocionDeTemporada.js";
-import { cintaDelTema, muestraFranjaDeTemporada, type ConfigDeTema } from "../domain/temaDePieza.js";
+import { cintaDelTema, muestraFranjaDePromocion, muestraFranjaDeTemporada, type ConfigDeTema } from "../domain/temaDePieza.js";
 import { cintaDeTema } from "./cintaDeTema.js";
 import { etiquetaDePromocion } from "../domain/promocion.js";
 import type { PerfilDeNegocio } from "../negocio/perfil.js";
@@ -1077,7 +1077,9 @@ export function quotePosterDiaNoche(data: QuoteDiaNocheData, modo: ModoPieza): S
 
     cintaDeTema(cintaDelTema(data.tema, { hayFranjaDeTemporada: Boolean(bf || line.temporada?.precioEspecial) }),
       { escala: 1, fuenteTitulo: ANCHO(900), fuenteBajada: BARLOW(600) }),
-    (bf || line.temporada?.precioEspecial) && muestraFranjaDeTemporada(data.tema) ? franjaTemporadaDiaNoche(line) : null,
+    // La de temporada respeta el tema «Normal»; una promoción del panel se nombra también con él.
+    (bf ? muestraFranjaDeTemporada(data.tema) : Boolean(line.temporada?.precioEspecial) && muestraFranjaDePromocion(data.tema))
+      ? franjaTemporadaDiaNoche(line) : null,
 
     // Héroe
     el({

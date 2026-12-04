@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { IconAlert, IconCheck, IconDoc, IconEtiqueta, IconPlus } from "../components/icons";
 import { Panel, Segmented } from "../components/ui";
-import { Insignia, Interruptor, SeccionBeneficios, SeccionDiseno, SeccionTemporada, VistaPrevia, usePiezas, type Piezas } from "../components/piezas";
+import { Cuentas, Insignia, Interruptor, SeccionBeneficios, SeccionDiseno, SeccionTemporada, VistaPrevia, usePiezas, type Piezas } from "../components/piezas";
 import {
   bajarExcel, cambiar, crear, detalle, leerExcel, listar, quitar,
   type BorradorDePromocion, type EjemploDeBorrador, type Estado, type FocoDeVistaPrevia, type FueraDeLaVista,
@@ -89,6 +89,18 @@ export function Promociones() {
     setPromos((lista) => (lista ?? []).map((x) => (x.id === p.id ? p : x)));
     refrescar();
   };
+  // El interruptor cambia en la pantalla en el mismo toque, sin esperar al
+  // servidor. La imagen no se vuelve a pedir todavía: el servidor aún no lo sabe.
+  const adelantado = (p: PromocionGuardada) => setPromos((lista) => (lista ?? []).map((x) => (x.id === p.id ? p : x)));
+
+  // Mientras el negocio lee la lista, se va dibujando cada promoción: al tocar
+  // «Ver cómo le llega al cliente» o un interruptor, la imagen ya está.
+  const { adelantar, cargando: piezasCargando } = piezas;
+  const ids = (promos ?? []).map((p) => p.id).join(",");
+  useEffect(() => {
+    if (piezasCargando || creando || !ids) return;
+    return adelantar(ids.split(",").slice(0, 8).map((id) => ({ clase: "promocion" as const, id: Number(id) })));
+  }, [ids, piezasCargando, creando, adelantar]);
 
   // La vista previa se queda SIEMPRE a la derecha, también al armar una
   // promoción nueva: es donde se ve lo que se está armando. (Hasta el 3-dic se
@@ -152,7 +164,7 @@ export function Promociones() {
 
               {promos?.map((p) => (
                 <Tarjeta
-                  key={p.id} promo={p} p={piezas} onCambio={reemplazar}
+                  key={p.id} promo={p} p={piezas} onCambio={reemplazar} onAdelantado={adelantado}
                   onQuitada={() => {
                     if (piezas.foco && "id" in piezas.foco && piezas.foco.id === p.id) piezas.mirar(null);
                     void cargar();
@@ -455,6 +467,54 @@ const GRUPOS: { id: TipoParaElPanel["grupo"]; titulo: string }[] = [
 /** Los tipos cuyo valor va llanta por llanta en el Excel: mientras no hay Excel, se prueba con uno de ejemplo. */
 const CON_EJEMPLO: TipoDePromocion[] = ["precio_nuevo", "porcentaje", "monto", "por_llanta", "juego"];
 
+/**
+ * Con qué números nace cada tipo al elegirlo (4-dic-2026): los mismos de su
+ * insignia. Así elegir «4x3» ya ES un 4x3 —se dibuja a la derecha en el mismo
+ * toque— y el negocio solo cambia el número si quiere otro.
+ */
+const PARAMETROS_INICIALES: Partial<Record<TipoDePromocion, Parametros>> = {
+  nxm: { lleva: 4, paga: 3 },
+  enesima: { posicion: 2, porcentaje: 50 },
+  escalonado: { escalones: [{ desde: 4, porcentaje: 10 }] },
+};
+
+/** El nombre que lleva la promoción si el negocio no escribe uno: lo que es, dicho corto. */
+function nombreSugerido(tipo: TipoParaElPanel, p: Parametros): string {
+  if (tipo.id === "nxm" && p.lleva && p.paga) return `${p.lleva}x${p.paga}`;
+  if (tipo.id === "enesima" && p.posicion && p.porcentaje) return p.porcentaje >= 100 ? `La ${p.posicion}.ª llanta gratis` : `${p.porcentaje} % en la ${p.posicion}.ª llanta`;
+  if (tipo.id === "regalo") return "Regalo con su compra";
+  if (tipo.id === "escalonado") return "Descuento por cantidad";
+  return "Promoción";
+}
+
+/** Qué va a pasar, en una frase, con los números que hay en el formulario. */
+function enPalabras(tipo: TipoParaElPanel, p: Parametros): string {
+  switch (tipo.id) {
+    case "nxm":
+      return p.lleva && p.paga && p.paga < p.lleva
+        ? `Quien lleve ${p.lleva} llantas paga ${p.paga}: ${p.lleva - p.paga === 1 ? "una le sale gratis" : `${p.lleva - p.paga} le salen gratis`}. Con menos de ${p.lleva}, precio normal.`
+        : "Diga cuántas llantas lleva el cliente y cuántas paga.";
+    case "enesima":
+      return p.posicion && p.porcentaje
+        ? `Cada ${p.posicion}.ª llanta va ${p.porcentaje >= 100 ? "gratis" : `con ${p.porcentaje} % menos`}; las demás, a precio normal. Con menos de ${p.posicion} llantas no hay descuento.`
+        : "Elija qué llanta lleva el descuento y de cuánto.";
+    case "escalonado": {
+      const e = [...(p.escalones ?? [])].filter((x) => x.desde && x.porcentaje).sort((a, b) => a.desde - b.desde);
+      return e.length
+        ? `${e.map((x) => `Desde ${x.desde} ${x.desde === 1 ? "llanta" : "llantas"}, ${x.porcentaje} % menos en todas`).join(". ")}. Con menos, precio normal.`
+        : "Agregue al menos un escalón.";
+    }
+    case "regalo":
+      return `El precio no cambia. Abajo en la cotización, en «Incluido con tu compra», sale ${(p.regalo ?? "").trim() ? `«${p.regalo!.trim()}»` : "lo que usted escriba"} con el nombre de la promoción.`;
+    case "precio_nuevo": return "Cada llanta que usted marque sale a su precio nuevo. El de hoy va tachado y el bot calcula el porcentaje solo.";
+    case "porcentaje": return "Cada llanta que usted marque baja el porcentaje que le ponga. El precio de hoy va tachado al lado.";
+    case "monto": return "Cada llanta que usted marque baja los dólares que le ponga. El precio de hoy va tachado al lado.";
+    case "por_llanta": return "La 1.ª, la 2.ª, la 3.ª y la 4.ª llanta pueden tener cada una su precio. La que deje vacía va a precio normal.";
+    case "juego": return "El par y/o el juego de 4 salen por un precio cerrado. Con otra cantidad, precio normal.";
+    default: return tipo.queHace;
+  }
+}
+
 const numeroDe = (v: string): number | undefined => (v.trim() === "" || !Number.isFinite(Number(v)) ? undefined : Number(v));
 
 /**
@@ -504,7 +564,7 @@ function CamposDeEjemplo({ tipo, valor, sugerido, onCambio }: {
     <div className="flex flex-col gap-2 rounded-[8px] border border-dashed border-line-strong p-4" data-testid="ejemplo">
       <p className="text-[13px] font-semibold">Pruebe un valor y véalo a la derecha</p>
       <p className="text-[12px] text-text2">
-        Es solo para la imagen. En la promoción de verdad cada llanta lleva el valor que usted escriba en el Excel del paso 3.
+        Es solo para la imagen. En la promoción de verdad cada llanta lleva el valor que usted escriba en el Excel del paso 4.
       </p>
       {campos}
     </div>
@@ -530,8 +590,10 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
   const [error, setError] = useState<string | null>(null);
   const { actualizarFoco, setCantidad, setCodigo, tecla } = p;
 
+  // El nombre no frena nada: sin uno escrito, la promoción se llama como lo que es («4x3»).
+  const sugerido = tipo ? nombreSugerido(tipo, parametros) : "";
+  const nombreFinal = nombre.trim() || sugerido;
   const falta = !tipo ? null
-    : !nombre.trim() ? "Póngale un nombre a la promoción para poder bajar el Excel."
     : desde && hasta && desde > hasta ? "La fecha de fin es anterior a la de inicio."
     : faltaDelTipo(tipo, parametros);
 
@@ -540,10 +602,10 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
   const subida = vista?.subida ?? null;
   const foco = useMemo<FocoDeVistaPrevia | null>(() => {
     if (!tipo) return null;
-    const borrador: BorradorDePromocion = { tipo: tipo.id, nombre, textoExtra: texto, desde: desde || null, hasta: hasta || null, parametros, ejemplo };
+    const borrador: BorradorDePromocion = { tipo: tipo.id, nombre: nombreFinal, textoExtra: texto, desde: desde || null, hasta: hasta || null, parametros, ejemplo };
     return { clase: "borrador", borrador, subida };
-  }, [tipo, nombre, texto, desde, hasta, parametros, ejemplo, subida]);
-  useEffect(() => { actualizarFoco(foco, nombre.trim() || "Promoción nueva"); }, [foco, nombre, actualizarFoco]);
+  }, [tipo, nombreFinal, texto, desde, hasta, parametros, ejemplo, subida]);
+  useEffect(() => { actualizarFoco(foco, nombreFinal || "Promoción nueva"); }, [foco, nombreFinal, actualizarFoco]);
   // Otro tipo u otro Excel: la cantidad y la llanta de la imagen se vuelven a elegir solas.
   useEffect(() => { setCantidad(null); setCodigo(null); }, [tipo, subida, setCantidad, setCodigo]);
 
@@ -552,7 +614,7 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
     setGuardando(true);
     setError(null);
     try {
-      const r = await crear({ nombre, tipo: tipo.id, textoExtra: texto, desde: desde || null, hasta: hasta || null, parametros, activa, subida: vista.subida });
+      const r = await crear({ nombre: nombreFinal, tipo: tipo.id, textoExtra: texto, desde: desde || null, hasta: hasta || null, parametros, activa, subida: vista.subida });
       onGuardada(r.promocion);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar la promoción");
@@ -598,7 +660,7 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
                         role="radio"
                         aria-checked={elegido}
                         data-testid={`tipo-${t.id}`}
-                        onClick={() => { setTipo(t); setParametros({}); setEjemplo({}); setVista(null); }}
+                        onClick={() => { setTipo(t); setParametros(PARAMETROS_INICIALES[t.id] ?? {}); setEjemplo({}); setVista(null); }}
                         className={`flex flex-col items-start gap-1.5 rounded-[8px] border p-3 text-left transition-colors ${elegido ? "border-signal bg-signal-tint ring-1 ring-signal" : "border-line hover:border-line-strong"}`}
                       >
                         {t.insignia && <Insignia texto={t.insignia} grande apagada={!elegido} />}
@@ -616,22 +678,24 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
 
       {tipo && (
         <section className="flex flex-col gap-3">
-          <p className="text-[13px] font-semibold">2. Nombre, texto y fechas</p>
-          <div className="grid gap-3 md:grid-cols-2">
-            <Etiqueta texto="Nombre" ayuda="Sale en la cotización: «Semana Kenda», «Navidad»…">
-              <input className={CAMPO} maxLength={40} value={nombre} onChange={(e) => { tecla(); setNombre(e.target.value); }} placeholder="Semana Kenda" data-testid="promo-nombre" />
-            </Etiqueta>
-            <Etiqueta texto="Texto extra (opcional)" ayuda="Una frase que acompaña al nombre">
-              <input className={CAMPO} maxLength={140} value={texto} onChange={(e) => { tecla(); setTexto(e.target.value); }} placeholder="Incluye alineación y balanceo" />
-            </Etiqueta>
-            <Etiqueta texto="Empieza (opcional)" ayuda="Vacío = desde hoy">
-              <input className={CAMPO} type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
-            </Etiqueta>
-            <Etiqueta texto="Termina (opcional)" ayuda="Ese día es el último. Vacío = hasta que la apague">
-              <input className={CAMPO} type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} data-testid="promo-hasta" />
-            </Etiqueta>
-          </div>
+          <p className="text-[13px] font-semibold">2. {tipo.pide.length ? "Los números de la promoción" : "Cómo funciona"}</p>
           <CamposDelTipo tipo={tipo} valor={parametros} onCambio={(v) => { tecla(); setParametros(v); setVista(null); }} />
+          {/* Lo que va a pasar, dicho en palabras y en plata, antes de tocar nada más. */}
+          <div className="rounded-[8px] border border-line bg-bg p-4 text-[13px]" data-testid="que-va-a-pasar">
+            <p className="font-semibold">Qué va a pasar</p>
+            <p className="mt-1 text-text2">{enPalabras(tipo, parametros)}</p>
+            {p.foco?.clase === "borrador" && p.info?.llanta && (p.info.cuentas ?? []).some((c) => c.antes - c.total > 0.005) && (
+              <>
+                <p className="mt-2 text-[12px] text-text3">Por ejemplo, en la {p.info.llanta}{p.info.ejemplo && !vista ? " (con el valor de prueba de abajo)" : ""}. Toque una cantidad para verla a la derecha:</p>
+                <Cuentas info={p.info} elegida={p.cantidad ?? p.info.cantidad} onElegir={setCantidad} />
+              </>
+            )}
+            <p className="mt-2 text-[12px] text-text3">
+              {tipo.id === "regalo"
+                ? "A la derecha está la cotización tal como la recibe el cliente, en imagen y en PDF."
+                : "A la derecha está la cotización tal como la recibe el cliente, en imagen y en PDF: el nombre de la promoción, el precio de antes tachado y cuánto ahorra."}
+            </p>
+          </div>
           {conEjemplo && (
             <CamposDeEjemplo
               tipo={tipo.id} valor={ejemplo}
@@ -646,14 +710,9 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
                 <b>Quién lo recibe:</b>{" "}
                 {alcance
                   ? `quien cotice cualquiera de las ${alcance.llantas} ${alcance.llantas === 1 ? "llanta" : "llantas"} que marcó en el Excel${alcance.marcas.length ? ` (${alcance.marcas.join(", ")})` : ""}. Las demás llantas no lo llevan.`
-                  : "quien cotice una de las llantas que usted marque en el Excel del paso 3. Las demás llantas no lo llevan."}
+                  : "quien cotice una de las llantas que usted marque en el Excel del paso 4. Las demás llantas no lo llevan."}
               </p>
             </div>
-          )}
-          {tipo.porCantidad && (
-            <p className="text-[12px] text-text2">
-              En este tipo el precio depende de cuántas llantas lleva el cliente. A la derecha puede cambiar la cantidad (1, 2, 3, 4) y ver cuándo rebaja y cuándo no.
-            </p>
           )}
           <button
             type="button" className="btn-quiet h-9 self-start rounded-[6px] px-3 text-[13px] xl:hidden"
@@ -666,7 +725,27 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
 
       {tipo && (
         <section className="flex flex-col gap-3">
-          <p className="text-[13px] font-semibold">3. Las llantas</p>
+          <p className="text-[13px] font-semibold">3. Nombre y fechas <span className="font-normal text-text2">(opcional)</span></p>
+          <div className="grid gap-3 md:grid-cols-2">
+            <Etiqueta texto="Nombre" ayuda={`Sale en la cotización. Si lo deja vacío se llama «${sugerido}».`}>
+              <input className={CAMPO} maxLength={40} value={nombre} onChange={(e) => { tecla(); setNombre(e.target.value); }} placeholder={sugerido} data-testid="promo-nombre" />
+            </Etiqueta>
+            <Etiqueta texto="Texto extra" ayuda="Una frase que acompaña al nombre">
+              <input className={CAMPO} maxLength={140} value={texto} onChange={(e) => { tecla(); setTexto(e.target.value); }} placeholder="Incluye alineación y balanceo" />
+            </Etiqueta>
+            <Etiqueta texto="Empieza" ayuda="Vacío = desde hoy">
+              <input className={CAMPO} type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
+            </Etiqueta>
+            <Etiqueta texto="Termina" ayuda="Ese día es el último. Vacío = hasta que la apague">
+              <input className={CAMPO} type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} data-testid="promo-hasta" />
+            </Etiqueta>
+          </div>
+        </section>
+      )}
+
+      {tipo && (
+        <section className="flex flex-col gap-3">
+          <p className="text-[13px] font-semibold">4. En qué llantas va</p>
           {llantasEnInventario === 0 ? (
             <Aviso tono="mal">Todavía no hay inventario cargado: sin llantas no se puede armar el Excel.</Aviso>
           ) : (
@@ -674,7 +753,7 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
               tipo={tipo.id}
               parametros={parametros}
               bloqueado={falta}
-              bajar={() => bajarExcel({ tipo: tipo.id, nombre })}
+              bajar={() => bajarExcel({ tipo: tipo.id, nombre: nombreFinal })}
               onVista={setVista}
             />
           )}
@@ -683,7 +762,7 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
 
       {tipo && vista && (
         <section className="flex flex-col gap-3">
-          <p className="text-[13px] font-semibold">4. Así queda</p>
+          <p className="text-[13px] font-semibold">5. Así queda</p>
           <TablaDeLlantas
             entran={vista.entran} noEntran={vista.noEntran} sinLlenar={vista.sinLlenar}
             onElegir={vista.subida ? setCodigo : undefined}
@@ -708,8 +787,58 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
 
 // ── Una promoción guardada ──────────────────────────────────────────────────
 
-function Tarjeta({ promo, p, onCambio, onQuitada }: { promo: PromocionGuardada; p: Piezas; onCambio: (p: PromocionGuardada) => void; onQuitada: () => void }) {
+/** El día de hoy en Ecuador (UTC−5, sin horario de verano), «YYYY-MM-DD». */
+const hoyEnEcuador = () => new Date(Date.now() - 5 * 60 * 60_000).toISOString().slice(0, 10);
+
+/** El estado que va a devolver el servidor para este interruptor: se muestra ya, sin esperarlo. */
+function estadoCon(promo: PromocionGuardada, activa: boolean): Estado {
+  if (!activa) return "apagada";
+  const hoy = hoyEnEcuador();
+  if (promo.hasta && promo.hasta < hoy) return "vencida";
+  if (promo.desde && promo.desde > hoy) return "programada";
+  return "activa";
+}
+
+function Tarjeta({ promo, p, onCambio, onAdelantado, onQuitada }: {
+  promo: PromocionGuardada; p: Piezas;
+  /** El servidor confirmó el cambio. */
+  onCambio: (p: PromocionGuardada) => void;
+  /** El cambio tal como va a quedar, puesto en pantalla antes de que el servidor conteste. */
+  onAdelantado: (p: PromocionGuardada) => void;
+  onQuitada: () => void;
+}) {
   const [ocupado, setOcupado] = useState(false);
+  /**
+   * El interruptor se puede tocar varias veces seguidas. Al servidor va UN
+   * cambio a la vez y siempre el último que se pidió: tres toques rápidos
+   * llegaban en desorden y el panel quedaba diciendo «prendida» con la
+   * promoción apagada en la base (visto en la prueba del 4-dic).
+   */
+  const pedido = useRef<{ quiere: boolean; enviando: boolean }>({ quiere: promo.activa, enviando: false });
+  const prender = (activa: boolean) => {
+    setError(null);
+    ver();
+    onAdelantado({ ...promo, activa, estado: estadoCon(promo, activa) });
+    pedido.current.quiere = activa;
+    if (pedido.current.enviando) return;
+    pedido.current.enviando = true;
+    void (async () => {
+      let confirmada: PromocionGuardada = promo;
+      try {
+        while (confirmada.activa !== pedido.current.quiere) {
+          confirmada = (await cambiar(promo.id, { activa: pedido.current.quiere })).promocion;
+        }
+        onCambio(confirmada);
+      } catch (e) {
+        // Vuelve a lo último que el servidor sí confirmó, y lo dice.
+        pedido.current.quiere = confirmada.activa;
+        onCambio(confirmada);
+        setError(e instanceof Error ? `No se pudo ${activa ? "prender" : "apagar"}: ${e.message}` : "No se pudo completar");
+      } finally {
+        pedido.current.enviando = false;
+      }
+    })();
+  };
   const [error, setError] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<"llantas" | "editar" | "excel" | "quitar" | null>(null);
   const [llantas, setLlantas] = useState<{ entran: LlantaDeLaVista[]; noEntran: FueraDeLaVista[] } | null>(null);
@@ -791,15 +920,21 @@ function Tarjeta({ promo, p, onCambio, onQuitada }: { promo: PromocionGuardada; 
               {promo.noEntranHoy > 0 && <span className="text-warn"> · {promo.noEntranHoy} no {promo.noEntranHoy === 1 ? "entra" : "entran"} con el inventario de hoy</span>}
             </p>
           )}
-          {vencida && <p className="mt-1 text-[12px] text-text2">Ya pasó su fecha de fin. Para volver a usarla, cámbiele la fecha.</p>}
+          {vencida && (
+            <p className="mt-1 text-[12px] font-semibold text-warn">
+              Ya pasó su fecha de fin{promo.hasta ? ` (${dia(promo.hasta)})` : ""}: aunque esté prendida, ningún cliente la recibe.{" "}
+              <button type="button" className="underline underline-offset-2 hover:text-text" onClick={() => { if (abierto !== "editar") abrir("editar"); }} data-testid={`fecha-nueva-${promo.id}`}>
+                Ponerle fecha nueva
+              </button>
+            </p>
+          )}
           {promo.estado === "programada" && <p className="mt-1 text-[12px] text-text2">Empieza sola el {dia(promo.desde!)}.</p>}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <Interruptor
             prendido={promo.activa}
-            ocupado={ocupado}
             etiqueta={`${promo.activa ? "Apagar" : "Prender"} ${promo.nombre}`}
-            onCambio={(v) => { ver(); void hacer(async () => (await cambiar(promo.id, { activa: v })).promocion); }}
+            onCambio={prender}
           />
           <span className="text-[12px] text-text2">{promo.activa ? "Prendida" : "Apagada"}</span>
         </div>

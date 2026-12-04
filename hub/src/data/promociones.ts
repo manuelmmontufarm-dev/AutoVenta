@@ -104,6 +104,10 @@ export interface InfoDeVistaPrevia {
   alcance?: { llantas: number; marcas: string[] };
   /** Un regalo se ve abajo, en la lista de lo que incluye: la imagen baja sola hasta ahí. */
   dondeMirar?: "beneficios";
+  /** La imagen muestra la promoción funcionando aunque hoy ningún cliente la reciba (apagada, vencida, a medio llenar…). */
+  enAccion?: boolean;
+  /** Con 1, 2, 3 y 4 llantas: lo que paga el cliente (`total`) y lo que pagaría sin esto (`antes`). */
+  cuentas?: Array<{ cantidad: number; total: number; antes: number }>;
 }
 
 export interface LlantaDeLaVista {

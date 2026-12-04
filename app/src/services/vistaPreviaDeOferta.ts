@@ -30,7 +30,7 @@ import {
   type FilaDePromocion, type ParametrosDePromocion, type PrecioBase, type Promocion, type TipoDePromocion,
 } from "../domain/promociones.js";
 import {
-  diaEnEcuador, promocionVigente as temporadaVigente, segundaLlantaDe,
+  diaEnEcuador, promocionVigente as temporadaVigente, segundaLlantaDe, segundaLlantaDeMuestra,
   type PromocionDeTemporada, type SegundaLlanta,
 } from "../domain/promocionDeTemporada.js";
 import { parametrosLimpios } from "./promociones.js";
@@ -102,6 +102,18 @@ export interface InfoDeVistaPrevia {
   alcance?: { llantas: number; marcas: string[] };
   /** Un regalo no mueve el precio: lo que hay que mirar está abajo, en la lista de lo que incluye. */
   dondeMirar?: "beneficios";
+  /**
+   * La imagen muestra la promoción funcionando aunque hoy ningún cliente la
+   * reciba (apagada, vencida, programada, cerrada, o un borrador al que le
+   * falta un dato y se dibuja con uno de ejemplo). `estado` dice por qué no corre.
+   */
+  enAccion?: boolean;
+  /**
+   * La cuenta con 1, 2, 3 y 4 llantas: lo que paga el cliente con lo que se
+   * dibuja (`total`) y lo que pagaría sin eso (`antes`). Así se lee de un
+   * vistazo con cuántas llantas rebaja y cuánto.
+   */
+  cuentas?: Array<{ cantidad: number; total: number; antes: number }>;
 }
 
 export interface EntradaDeMuestra {
@@ -198,6 +210,21 @@ export function ejemploPara(tipo: TipoDePromocion, base: number, dado: EjemploDe
   }
 }
 
+/**
+ * Los datos del tipo que faltan en el formulario (cuántas lleva y paga, qué
+ * llanta, qué regalo), con un ejemplo: la promoción se dibuja desde que se
+ * elige el tipo, no recién cuando el formulario está completo (4-dic-2026).
+ */
+export function parametrosDeEjemplo(tipo: TipoDePromocion): { parametros: ParametrosDePromocion; enPalabras: string } | null {
+  switch (tipo) {
+    case "nxm": return { parametros: { lleva: 4, paga: 3 }, enPalabras: "un 4x3 (lleva 4, paga 3)" };
+    case "enesima": return { parametros: { posicion: 2, porcentaje: 50 }, enPalabras: "la 2.ª llanta a mitad de precio" };
+    case "escalonado": return { parametros: { escalones: [{ desde: 4, porcentaje: 10 }] }, enPalabras: "10 % menos desde 4 llantas" };
+    case "regalo": return { parametros: { regalo: "Alineación gratis" }, enPalabras: "«Alineación gratis» de regalo" };
+    default: return null;
+  }
+}
+
 /** El ejemplo, dicho en una frase: «Ejemplo con 15 % menos». */
 function ejemploEnPalabras(tipo: TipoDePromocion, e: EjemploDeBorrador): string | null {
   switch (tipo) {
@@ -289,16 +316,32 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
     productos: CatalogItem[],
     info: Pick<InfoDeVistaPrevia, "estado" | "titulo" | "nota" | "tono"> & Partial<InfoDeVistaPrevia>,
     cantidadSugerida?: number | null,
+    extra: {
+      /** La de temporada se dibuja aunque hoy no corra (con este %, si viene). */
+      temporadaDeMuestra?: { porcentaje?: number | null };
+      /** El precio por llanta contra el que se compara; sin valor, el de hoy antes de promociones. */
+      antes?: number;
+    } = {},
   ): MuestraDeVistaPrevia => {
     const lider = productos[0];
-    const cantidad = cantidadPedida ?? cantidadSugerida ?? cantidadQueRebaja(lider, juego) ?? juego;
+    const segundaDe = (p: CatalogItem, q: number) => {
+      const hoyConIva = p.minimumPriceWithTax;
+      const precios = { hoyConIva, listaConIva: Math.max(p.customerPriceWithTax, hoyConIva) };
+      return extra.temporadaDeMuestra
+        ? segundaLlantaDeMuestra(e.temporada, p.brand, q, precios, extra.temporadaDeMuestra.porcentaje)
+        : segundaLlantaDe(e.temporada, p.brand, q, precios, ahora);
+    };
+    const cantidad = cantidadPedida ?? cantidadSugerida ?? cantidadQueRebaja(lider, juego) ?? (extra.temporadaDeMuestra && juego % 2 ? 2 : juego);
     const producto = productoParaCantidad(lider, cantidad);
-    const hoyConIva = producto.minimumPriceWithTax;
-    const listaConIva = Math.max(producto.customerPriceWithTax, hoyConIva);
-    const segundaLlanta = segundaLlantaDe(e.temporada, producto.brand, cantidad, { hoyConIva, listaConIva }, ahora);
+    const segundaLlanta = segundaDe(producto, cantidad);
+    const antes = extra.antes ?? baseDe(lider).hoy;
+    const cuentas = [1, 2, 3, 4].map((q) => {
+      const p = productoParaCantidad(lider, q);
+      return { cantidad: q, total: round2(segundaDe(p, q)?.totalConIva ?? p.minimumPriceWithTax * q), antes: round2(antes * q) };
+    });
     return {
       productos, cantidad, producto, segundaLlanta,
-      info: { llanta: nombreDe(lider), codigo: lider.code, cantidad, ...info },
+      info: { llanta: nombreDe(lider), codigo: lider.code, cantidad, cuentas, ...info },
     };
   };
 
@@ -396,6 +439,32 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
       ? preferidas(candidatas)
       : [...preferidas(candidatas.filter((i) => llevaLaPromo(i, promo.id))), ...preferidas(candidatas.filter((i) => !llevaLaPromo(i, promo.id) && entraria(i))), ...preferidas(candidatas.filter((i) => !llevaLaPromo(i, promo.id) && !entraria(i)))];
     const lider = pedida && candidatas.includes(pedida) ? pedida : ordenadas[0];
+    // Por qué hoy ningún cliente la recibe (null = sí la reciben). La imagen la
+    // muestra igual EN ACCIÓN: el negocio quiere ver cómo se ve antes de prenderla.
+    const cerrada = temporada && estado === "activa" && !hayTemporada;
+    const noCorre: { estado: EstadoDeLaVista; titulo: string; nota: string } | null =
+      estado === "apagada" ? { estado, titulo: `«${promo.nombre}» está apagada`, nota: "Hoy ningún cliente la recibe. Abajo ve cómo se vería al prenderla." }
+      : estado === "vencida" ? { estado, titulo: `«${promo.nombre}» ya venció`, nota: `Terminó el ${diaCorto(promo.hasta!)}: hoy ningún cliente la recibe. Abajo ve cómo se vería; para volver a usarla, cámbiele la fecha de fin.` }
+      : estado === "programada" ? { estado, titulo: `«${promo.nombre}» empieza el ${diaCorto(promo.desde!)}`, nota: "Hasta ese día ningún cliente la recibe. Abajo ve cómo se va a ver." }
+      : cerrada ? { estado: "cerrada", titulo: `«${promo.nombre}» está prendida, pero nadie la ve`, nota: `Abajo, en «Quién ve ${promo.nombre}», está en «Nadie»: cámbielo a «Todos los clientes» para que salga. Mientras, así se vería.` }
+      : null;
+    if (noCorre && lider && !paraTodas && !temporada) {
+      // Se monta como un borrador con SUS llantas y SUS valores, en lugar de la guardada.
+      const m = prepararMuestra({
+        ...e,
+        foco: {
+          clase: "borrador", filas: promo.filas, reemplaza: promo.id,
+          borrador: { tipo: promo.tipo, nombre: promo.nombre, textoExtra: promo.textoExtra, desde: null, hasta: null, parametros: promo.parametros },
+        },
+      });
+      const seVe = m.info.estado === "con_oferta";
+      m.info = {
+        ...m.info, alcance: quienes ?? m.info.alcance, estado: noCorre.estado, tono: "ojo", enAccion: seVe,
+        titulo: seVe ? noCorre.titulo : `${noCorre.titulo} · ${m.info.titulo.charAt(0).toLowerCase()}${m.info.titulo.slice(1)}`,
+        nota: seVe ? `${noCorre.nota}${quienes ? ` Va en ${alcanceEnPalabras(quienes)}.` : ""}` : `${m.info.nota ?? ""} Además, hoy ningún cliente la recibe.`.trim(),
+      };
+      return m;
+    }
     if (!lider) {
       const m = porDefecto();
       m.info = {
@@ -406,15 +475,31 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
       };
       return m;
     }
-    const m = armar(conAcompanantes(lider, e.items, e.deSiempre, juego), { estado: "normal", titulo: "", nota: null, tono: "neutro" });
     const conAlcance = quienes ? { alcance: quienes } : {};
-    if (estado === "apagada") {
-      m.info = { ...m.info, ...conAlcance, estado, tono: "neutro", titulo: `«${promo.nombre}» está apagada`, nota: "Así sale hoy esta llanta, sin la promoción. Préndala y esta imagen cambia." };
-    } else if (estado === "vencida") {
-      m.info = { ...m.info, ...conAlcance, estado, tono: "ojo", titulo: `«${promo.nombre}» ya venció`, nota: `Terminó el ${diaCorto(promo.hasta!)}: los clientes ya no la reciben. Para volver a usarla, cámbiele la fecha de fin.` };
-    } else if (estado === "programada") {
-      m.info = { ...m.info, ...conAlcance, estado, tono: "neutro", titulo: `«${promo.nombre}» empieza el ${diaCorto(promo.desde!)}`, nota: "Hasta ese día los clientes reciben la cotización así, sin la promoción." };
-    } else if (paraTodas) {
+    const grupoDe = conAcompanantes(lider, e.items, e.deSiempre, juego);
+    if (noCorre && paraTodas) {
+      // El descuento para todas vive dentro del precio de hoy: apagado, la llanta
+      // está a precio de lista. Se dibuja con el % puesto encima.
+      const pct = promo.parametros.porcentaje ?? 0;
+      const conDescuento = grupoDe.map((i) => {
+        const lista = Math.max(i.customerPriceWithTax, i.minimumPriceWithTax);
+        return i.customerPriceWithTax > i.minimumPriceWithTax ? i : { ...i, customerPriceWithTax: lista, minimumPriceWithTax: round2(lista * (1 - pct / 100)) };
+      });
+      const m = armar(conDescuento, { estado: noCorre.estado, tono: "ojo", enAccion: true, titulo: noCorre.titulo, nota: `${noCorre.nota} Va en todas las llantas: el precio de lista sale tachado y el de hoy con ${pct} % menos.` },
+        null, { antes: Math.max(lider.customerPriceWithTax, lider.minimumPriceWithTax) });
+      return m;
+    }
+    if (noCorre && temporada) {
+      const m = armar(grupoDe, { estado: noCorre.estado, tono: "ojo", titulo: noCorre.titulo, nota: noCorre.nota }, null,
+        { temporadaDeMuestra: { porcentaje: promo.parametros.porcentaje }, antes: lider.minimumPriceWithTax });
+      m.info = m.segundaLlanta
+        ? { ...m.info, ...conAlcance, enAccion: true, nota: `${noCorre.nota} Las llantas pares van con ${m.segundaLlanta.porcentaje} % menos sobre el precio de lista. Va en ${alcanceEnPalabras(quienes!)}.` }
+        : { ...m.info, ...conAlcance, titulo: `${noCorre.titulo} · con ${llantas(m.cantidad)} no se aplica`, nota: "Con esa cantidad sale más barato el precio de hoy, así que el cliente recibiría ese. Pruebe con 2 o 4 llantas." };
+      return m;
+    }
+    const m = armar(grupoDe, { estado: "normal", titulo: "", nota: null, tono: "neutro" }, null,
+      paraTodas ? { antes: Math.max(lider.customerPriceWithTax, lider.minimumPriceWithTax) } : temporada ? { antes: lider.minimumPriceWithTax } : {});
+    if (paraTodas) {
       const pct = promo.parametros.porcentaje;
       const seVe = m.producto.customerPriceWithTax > m.producto.minimumPriceWithTax;
       m.info = seVe
@@ -423,8 +508,6 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
     } else if (temporada) {
       if (m.segundaLlanta) {
         m.info = { ...m.info, ...conAlcance, estado: "con_oferta", tono: "bien", titulo: `Con «${promo.nombre}»`, nota: `Las llantas pares van con ${m.segundaLlanta.porcentaje} % menos sobre el precio de lista. Va en ${alcanceEnPalabras(quienes!)}.` };
-      } else if (!hayTemporada) {
-        m.info = { ...m.info, ...conAlcance, estado: "cerrada", tono: "ojo", titulo: `«${promo.nombre}» está prendida, pero nadie la ve`, nota: `Abajo, en «Quién ve ${promo.nombre}», está en «Nadie». Cámbielo a «Todos los clientes» para que salga.` };
       } else {
         m.info = { ...m.info, ...conAlcance, estado: "no_rebaja", tono: "ojo", titulo: `Con ${llantas(m.cantidad)} no se aplica`, nota: "Con esa cantidad sale más barato el precio de hoy, así que el cliente recibe ese. Pruebe con 2 o 4 llantas." };
       }
@@ -457,8 +540,11 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
   // ── Una promoción que se está armando: se monta sobre la llanta, sin guardar ──
   const b = foco.borrador;
   if (!b || !(TIPOS_DE_PROMOCION as readonly string[]).includes(String(b.tipo))) return porDefecto();
-  const parametros = parametrosLimpios(b.tipo, b.parametros ?? {});
-  const falta = errorDeParametros(b.tipo, parametros);
+  const dados = parametrosLimpios(b.tipo, b.parametros ?? {});
+  const falta = errorDeParametros(b.tipo, dados);
+  // A medio llenar se dibuja igual, con un ejemplo del tipo: elegir «4x3» ya muestra un 4x3.
+  const deEjemplo = falta ? parametrosDeEjemplo(b.tipo) : null;
+  const parametros = deEjemplo ? { ...dados, ...deEjemplo.parametros } : dados;
   const subidas = (foco.filas ?? []).map((f) => ({ fila: f, item: porCodigo.get(clave(f.codigo)) ?? null }))
     .filter((x): x is { fila: FilaDePromocion; item: CatalogItem } => Boolean(x.item));
   const conExcel = subidas.length > 0;
@@ -478,9 +564,23 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
   const desde = esDia(b.desde) ? b.desde : null;
   const hoy = diaEnEcuador(ahora);
 
-  if (falta) {
+  if (falta && !deEjemplo) {
     return armar(grupo, { ...conEjemplo, ...alcance, estado: "incompleta", tono: "ojo", titulo: "Falta un dato para dibujarla", nota: `${falta} Mientras tanto se ve la llanta a su precio de hoy.` });
   }
+  /** Con un dato de ejemplo en lugar del que falta: la imagen ya muestra el tipo, y la nota dice qué falta. */
+  const avisandoLoQueFalta = (m: MuestraDeVistaPrevia): MuestraDeVistaPrevia => {
+    if (!falta || !deEjemplo) return m;
+    // Con esta cantidad no rebaja (o gana otra): eso manda, y lo que falta va al final.
+    if (m.info.estado !== "con_oferta") {
+      m.info = { ...m.info, nota: `${m.info.nota ?? ""} (Dibujado con un ejemplo: ${deEjemplo.enPalabras}. ${falta})`.trim() };
+      return m;
+    }
+    m.info = {
+      ...m.info, estado: "incompleta", tono: "ojo", enAccion: true, titulo: `Ejemplo con ${deEjemplo.enPalabras}`,
+      nota: `${falta} Mientras tanto se dibuja con ese ejemplo: cambie los datos y la imagen cambia con usted.`,
+    };
+    return m;
+  };
   if (hasta && hoy > hasta) {
     return armar(grupo, { ...conEjemplo, ...alcance, estado: "vencida", tono: "ojo", titulo: "La fecha de fin ya pasó", nota: `Termina el ${diaCorto(hasta)}: con esa fecha ningún cliente la recibiría. Abajo, la llanta a su precio de hoy.` });
   }
@@ -528,5 +628,5 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
   } else {
     m.info = { ...m.info, nota: `La recibe quien cotice ${quienes}.${sufijo}` };
   }
-  return m;
+  return avisandoLoQueFalta(m);
 }
