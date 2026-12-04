@@ -1,3 +1,10 @@
+## 4-dic-2026 · Reglas · Se sube a producción cuando Manuel lo pide, sin esperar al cierre de Depot
+
+- **Qué:** `CLAUDE.md` ya no dice «sácalo fuera del horario de Depot (lu–sá 8:30–17:30)». Un push a `main`
+  sigue saliendo a todos los clientes a la vez; lo que cambia es que no se espera ni se propone esperar.
+- **Por qué:** Manuel lo pidió el 4-dic-2026 al subir los arreglos de «Oferta y diseño».
+- **Horas:** 0,1
+
 ## 4-dic-2026 · Panel · «Oferta y diseño»: al instante, y cada promoción se ve en acción (fix/oferta-diseno-instantaneo)
 
 - **Qué:** (1) Prender o apagar una promoción ya no vuelve a bajar el inventario: el catálogo se rearma con
