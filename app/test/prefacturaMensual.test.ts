@@ -87,3 +87,26 @@ describe("datos de facturación de Depot", () => {
     for (const { pdf } of docs) expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   });
 });
+
+describe("IA incluida en la mensualidad (Competimotor)", () => {
+  const DICIEMBRE = {
+    ...SEPTIEMBRE, period: "2026-12", desde: "2026-12-01", hasta: "2026-12-31",
+    uso: { ...SEPTIEMBRE.uso, usd: 3.84 }, ivaTokens: 0.58, isdTokens: 0.19, iaIncluida: true,
+    mantenimiento: 900, ivaMantenimiento: 135, total: 1035,
+  };
+
+  it("solo sale la pre-factura de la mensualidad: la IA no se le factura al cliente", () => {
+    const pre = prefacturasDelMes(DICIEMBRE);
+    expect(pre.map((p) => p.clave)).toEqual(["mantenimiento"]);
+    expect(pre[0].total).toBe(DICIEMBRE.total);
+  });
+
+  it("el WhatsApp al dueño trae la IA como dato propio, con IVA e ISD, y aclara que no se factura", () => {
+    const texto = textoDePrefacturas(DICIEMBRE, []);
+    expect(texto).toContain("Total del mes: *$1035.00*");
+    expect(texto).toContain("NO se factura");
+    expect(texto).toContain("ISD 5 % $0.19");
+    expect(texto).toContain("*$4.61* de tu tarjeta");
+    expect(texto).not.toContain("🤖 IA: ");
+  });
+});

@@ -707,6 +707,10 @@ export interface MesFacturado {
   hasta: string;
   uso: UsoTokens;
   ivaTokens: number;
+  /** ISD que paga el dueño por la IA (solo con IA incluida). */
+  isdTokens?: number;
+  /** La IA no entra en el total: es costo del dueño. */
+  iaIncluida?: boolean;
   mantenimiento: number;
   ivaMantenimiento: number;
   total: number;
@@ -722,6 +726,11 @@ export interface Billing {
   semana: UsoTokens;
   mes: UsoTokens;
   ivaPorc: number;
+  isdPorc?: number;
+  /** IA incluida en la mensualidad: el consumo es dato solo del dueño. */
+  iaIncluida?: boolean;
+  /** false = cuenta sin IA (la ve el cliente); true = con IA (el dueño o sin IA incluida). */
+  verIa?: boolean;
   mantenimiento: number;
   inicioServicio: string;
   meses: MesFacturado[];

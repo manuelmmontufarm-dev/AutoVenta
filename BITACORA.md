@@ -1,3 +1,14 @@
+## 4-dic-2026 · Cuenta · IA incluida en la mensualidad de Competimotor (feat/ia-incluida)
+
+- **Qué:** Con `BILLING_IA_INCLUIDA=1` el total del mes es solo mantenimiento + IVA. El cliente ya no ve el
+  consumo de IA en Métricas → Cuenta; Manuel lo ve con su clave de dueño («Ver consumo (dueño)», queda
+  guardada en ese navegador) como «Tu costo de IA · no se le cobra»: consumo + IVA 15 % + ISD 5 %
+  (`BILLING_ISD`). Solo sale la pre-factura de la mensualidad; el WhatsApp al dueño trae la IA como dato.
+  Depot no cambia (sin la variable). En Railway: Competimotors `BILLING_MANTENIMIENTO=900` +
+  `BILLING_IA_INCLUIDA=1`; Mundillantas `BILLING_MANTENIMIENTO=0` (un solo cobro de $900 por las dos).
+- **Por qué:** Manuel: «quítalo, que solo me salga a mí el consumo de AI como dato … y los taxes que pago yo».
+- **Horas:** 0,5
+
 ## 4-dic-2026 · Panel · «Las dos»: sección Métricas (feat/las-dos-metricas)
 
 - **Qué:** Nueva sección «Métricas» en «Las dos» (`#/las-dos/metricas`): una tabla con cada número de

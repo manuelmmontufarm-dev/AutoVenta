@@ -336,8 +336,10 @@ export class RealSource implements DataSource {
     return (await this.request<{ finalStage: FinalStage }>(`/api/hub/final-stage${query(mes)}`)).finalStage;
   }
 
-  async getBilling(): Promise<Billing> {
-    return (await this.request<{ billing: Billing }>("/api/hub/billing")).billing;
+  async getBilling(ownerKey?: string): Promise<Billing> {
+    return (
+      await this.request<{ billing: Billing }>("/api/hub/billing", ownerKey ? { headers: { "x-owner-key": ownerKey } } : undefined)
+    ).billing;
   }
 
   async setBillingPaid(period: string, paid: boolean, ownerKey: string): Promise<Billing> {

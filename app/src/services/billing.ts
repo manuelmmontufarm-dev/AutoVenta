@@ -15,6 +15,15 @@ export const IVA = Number(process.env.BILLING_IVA ?? "0.15");
 export const MANTENIMIENTO_USD = Number(process.env.BILLING_MANTENIMIENTO ?? "80");
 /** Primer día facturable del servicio (YYYY-MM-DD, hora Guayaquil). */
 export const BILLING_START = process.env.BILLING_START ?? "2026-08-12";
+/**
+ * IA incluida en la mensualidad (BILLING_IA_INCLUIDA=1, Competimotor desde
+ * dic-2026): el consumo de IA NO se le cobra al cliente ni lo ve; queda como
+ * dato solo para el dueño, con los impuestos que él paga al comprarla afuera
+ * con tarjeta ecuatoriana (IVA que percibe el banco + ISD).
+ */
+export const IA_INCLUIDA = process.env.BILLING_IA_INCLUIDA === "1";
+/** ISD por consumos en el exterior (exento los primeros ~$5.188/año por persona). */
+export const ISD = Number(process.env.BILLING_ISD ?? "0.05");
 
 /**
  * Tarifas USD por millón de tokens. OpenAI: verificadas ago-2026 contra
@@ -168,7 +177,12 @@ export interface MesFacturado {
   desde: string;
   hasta: string;
   uso: UsoPeriodo;
+  /** IVA de los tokens: lo que se cobra al cliente, o con IA incluida lo que paga el dueño. */
   ivaTokens: number;
+  /** ISD que paga el dueño por la IA (solo con IA incluida; 0 si no). */
+  isdTokens?: number;
+  /** true: la IA no entra en `total`, es costo del dueño. */
+  iaIncluida?: boolean;
   mantenimiento: number;
   ivaMantenimiento: number;
   total: number;
@@ -200,15 +214,18 @@ export async function mesesFacturados(): Promise<MesFacturado[]> {
       const uso = await usoEntre(desde, hastaExcl);
       const ivaTokens = redondear(uso.usd * IVA);
       const ivaMantenimiento = redondear(MANTENIMIENTO_USD * IVA);
+      const iaCobrada = IA_INCLUIDA ? 0 : uso.usd + ivaTokens;
       meses.push({
         period,
         desde,
         hasta: hoyLocal() < hastaExcl ? hoyLocal() : `${period}-${diasDelMes(period)}`,
         uso,
         ivaTokens,
+        isdTokens: IA_INCLUIDA ? redondear(uso.usd * ISD) : 0,
+        iaIncluida: IA_INCLUIDA,
         mantenimiento: MANTENIMIENTO_USD,
         ivaMantenimiento,
-        total: redondear(uso.usd + ivaTokens + MANTENIMIENTO_USD + ivaMantenimiento),
+        total: redondear(iaCobrada + MANTENIMIENTO_USD + ivaMantenimiento),
         vence: primerViernes(mesSiguiente(period)),
         enCurso: period === mesActual,
         pagado: Boolean(pago?.paid_at),
@@ -230,6 +247,10 @@ export interface ResumenBilling {
   semana: UsoPeriodo;
   mes: UsoPeriodo;
   ivaPorc: number;
+  isdPorc: number;
+  iaIncluida: boolean;
+  /** false cuando la IA es dato del dueño y quien pregunta no trae su clave. */
+  verIa: boolean;
   mantenimiento: number;
   inicioServicio: string;
   meses: MesFacturado[];
@@ -251,9 +272,30 @@ export async function resumenBilling(): Promise<ResumenBilling> {
     semana: usoSemana,
     mes: usoMes,
     ivaPorc: IVA,
+    isdPorc: ISD,
+    iaIncluida: IA_INCLUIDA,
+    verIa: true,
     mantenimiento: MANTENIMIENTO_USD,
     inicioServicio: BILLING_START,
     meses,
+  };
+}
+
+const USO_VACIO: UsoPeriodo = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, runs: 0, usd: 0, usdConIva: 0 };
+
+/**
+ * La cuenta como la ve el cliente cuando la IA va incluida: sin consumo de IA
+ * ni sus impuestos (son costo del dueño). Sin IA incluida no cambia nada.
+ */
+export function cuentaParaCliente(r: ResumenBilling): ResumenBilling {
+  if (!r.iaIncluida) return r;
+  return {
+    ...r,
+    verIa: false,
+    hoy: USO_VACIO,
+    semana: USO_VACIO,
+    mes: USO_VACIO,
+    meses: r.meses.map((m) => (m.iaIncluida ? { ...m, uso: USO_VACIO, ivaTokens: 0, isdTokens: 0 } : m)),
   };
 }
 
