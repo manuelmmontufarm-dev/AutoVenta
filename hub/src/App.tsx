@@ -301,7 +301,8 @@ export default function App() {
           </div>
           <nav className="flex flex-col gap-0.5" aria-label="Principal">
             {lasDos && ([
-              { sub: "", label: "Resumen", icon: <IconChart size={18} /> },
+              { sub: "", label: "Resumen", icon: <IconSliders size={18} /> },
+              { sub: "metricas", label: "Métricas", icon: <IconChart size={18} /> },
               { sub: "inbox", label: "Inbox", icon: <IconInbox size={18} /> },
               { sub: "pipeline", label: "Pipeline", icon: <IconKanban size={18} /> },
               { sub: "para-cerrar", label: "Para cerrar", icon: <IconDiana size={18} /> },
