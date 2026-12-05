@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { asesoresConApp, enviarPushAAsesores, esSoloApp, soloPorLaApp, vaPorLaApp } from "./avisosEnLaApp.js";
+import { asesoresConApp, enviarPushAAsesores, enviarPushALaHermana, esSoloApp, pidieronSoloPorLaApp, soloPorLaApp, vaPorLaApp } from "./avisosEnLaApp.js";
 import { tel9 } from "./fuentes/contifico.js";
 import { config } from "../config.js";
 import { sql } from "../db/client.js";
@@ -717,6 +717,40 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
           where id = any(${ids})
         `;
         pendientes = creadas.filter((d) => !ids.includes(d.id));
+        salioPorApp = true;
+        emitLiveEvent("sync", input.conversationId);
+        if (!pendientes.length) return { sent: true, skipped: false };
+      }
+    }
+  }
+
+  // UNA SOLA APP PARA LAS DOS MARCAS (5-dic-2026). A quien no tiene la app en
+  // ESTE panel se le pasa el aviso a la app del panel de la otra marca, si la
+  // tiene allá. No reemplaza al WhatsApp —le llega por los dos lados— salvo a
+  // quien pidió todo por la app y el aviso de verdad le salió por allá.
+  if (creadas.length) {
+    const conApp = await asesoresConApp();
+    const sinAppAqui = pendientes.filter((d) => { const t = tel9(d.recipient_phone); return Boolean(t && !conApp.has(t)); });
+    if (sinAppAqui.length) {
+      const hermana = await enviarPushALaHermana({ telefonos: sinAppAqui.map((d) => d.recipient_phone) }, {
+        titulo: cabeceraDeEvento(input.eventType).replace(/\*/g, "").trim(),
+        cuerpo: `${input.title} · ${conversation.name ?? conversation.phone}`.slice(0, 180),
+        ruta: `#/ticket/${input.conversationId}`,
+        etiqueta: input.dedupeKey,
+      });
+      if (hermana.telefonos.length) {
+        const llegaron = new Set(hermana.telefonos);
+        const pedidos = await pidieronSoloPorLaApp();
+        const ids = sinAppAqui
+          .filter((d) => { const t = tel9(d.recipient_phone); return Boolean(t && llegaron.has(t) && pedidos.has(t)); })
+          .map((d) => d.id);
+        if (ids.length) {
+          await sql`
+            update advisor_notifications set channel='app', status='sent', sent_at=now(), updated_at=now()
+            where id = any(${ids})
+          `;
+          pendientes = pendientes.filter((d) => !ids.includes(d.id));
+        }
         salioPorApp = true;
         emitLiveEvent("sync", input.conversationId);
         if (!pendientes.length) return { sent: true, skipped: false };

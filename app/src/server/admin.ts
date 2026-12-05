@@ -173,7 +173,7 @@ import {
 import { UMBRAL_POR_DEFECTO_USD, anotarSaldo, estadoDelSaldo, revisarSaldo } from "../services/saldoDeIA.js";
 import {
   EVENTOS_POR_LA_APP, borrarSuscripcion, clavesPush, enviarPushAAsesores, guardarSuscripcion,
-  historialDeAvisos, leerSuscripcion, telefonoDelUsuario,
+  historialDeAvisos, leerSuscripcion, recibirPushDeHermana, telefonoDelUsuario,
 } from "../services/avisosEnLaApp.js";
 import { getAsesoresPorLocal, localesAsignables, saveAsesoresPorLocal } from "../services/asesoresPorLocal.js";
 import {
@@ -2810,18 +2810,39 @@ export function createAdminRouter(): express.Router {
   router.get("/hub/avisos", async (req, res) => {
     try {
       const telefono = req.usuario ? await telefonoDelUsuario(req.usuario.id) : null;
-      const avisos = await historialDeAvisos(telefono);
+      // TODOS los avisos del negocio, no solo los del nivel de quien mira
+      // (5-dic-2026); `mio` marca los suyos y `hayMios` le da el filtro al panel.
+      // Los avisos a soporte, solo a soporte (o a la clave cruda).
+      const conSoporte = !req.usuario || esUsuarioDeSoporte(req.usuario.id);
+      const avisos = await historialDeAvisos(telefono, 14, 200, conSoporte);
       res.json({
         ok: true,
-        soloMios: Boolean(telefono),
+        soloMios: false,
+        hayMios: Boolean(telefono),
         porLaApp: EVENTOS_POR_LA_APP,
         avisos: avisos.map((a) => ({
           ...a,
-          titulo: cabeceraDeEvento(a.evento as AdvisorEventType).replace(/\*/g, "").trim(),
+          titulo: a.titulo ?? cabeceraDeEvento(a.evento as AdvisorEventType).replace(/\*/g, "").trim(),
         })),
       });
     } catch (error) {
       res.status(500).json({ ok: false, error: mensaje(error, "No se pudieron cargar los avisos") });
+    }
+  });
+
+  // Un aviso que viene del servicio de la OTRA marca, para los teléfonos de
+  // este panel (ver `enviarPushALaHermana`). Solo lo puede pedir otro servicio
+  // con la clave cruda: un usuario del panel —ni por el puente— no manda
+  // notificaciones a los teléfonos de nadie.
+  router.post("/hub/push-de-hermana", async (req, res) => {
+    if (req.usuario) {
+      res.status(403).json({ ok: false, error: "Esto solo lo pide el servicio de la otra marca." });
+      return;
+    }
+    try {
+      res.json({ ok: true, ...(await recibirPushDeHermana(req.body)) });
+    } catch (error) {
+      res.status(500).json({ ok: false, error: mensaje(error, "No se pudo entregar el aviso") });
     }
   });
 

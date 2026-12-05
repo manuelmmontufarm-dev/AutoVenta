@@ -20,6 +20,8 @@
 import webpush from "web-push";
 import { config } from "../config.js";
 import { sql } from "../db/client.js";
+import { negocio } from "../negocio/index.js";
+import { configDelPuente } from "./puenteConfig.js";
 import { tel9 } from "./fuentes/contifico.js";
 import type { AdvisorEventType } from "./advisorNotifications.js";
 
@@ -166,14 +168,29 @@ export async function asesoresConApp(): Promise<Set<string>> {
  */
 export async function soloPorLaApp(): Promise<Set<string>> {
   try {
+    const pedidos = await pidieronSoloPorLaApp();
+    if (!pedidos.size) return pedidos;
+    const conApp = await asesoresConApp();
+    return new Set([...pedidos].filter((t) => conApp.has(t)));
+  } catch (error) {
+    console.error("⚠️ No se pudo leer avisos_solo_app:", error instanceof Error ? error.message : error);
+    return new Set();
+  }
+}
+
+/**
+ * Quienes PIDIERON todo por la app, tengan o no la app activada en ESTE panel.
+ * Sirve para la marca hermana (5-dic-2026): quien usa una sola app para las dos
+ * marcas la tiene activada en el otro panel, y el aviso le llega por allá
+ * (`enviarPushALaHermana`). Solo cuenta si ese envío de verdad salió.
+ */
+export async function pidieronSoloPorLaApp(): Promise<Set<string>> {
+  try {
     const [fila] = await sql<{ value: { telefonos?: unknown } | null }[]>`
       select value from settings where key = 'avisos_solo_app'
     `;
     const lista = Array.isArray(fila?.value?.telefonos) ? fila.value.telefonos : [];
-    const pedidos = new Set(lista.map((t) => tel9(String(t))).filter((t): t is string => Boolean(t)));
-    if (!pedidos.size) return pedidos;
-    const conApp = await asesoresConApp();
-    return new Set([...pedidos].filter((t) => conApp.has(t)));
+    return new Set(lista.map((t) => tel9(String(t))).filter((t): t is string => Boolean(t)));
   } catch (error) {
     console.error("⚠️ No se pudo leer avisos_solo_app:", error instanceof Error ? error.message : error);
     return new Set();
@@ -195,6 +212,11 @@ export interface AvisoPush {
   ruta?: string;
   /** Avisos con la misma etiqueta se reemplazan en vez de apilarse. */
   etiqueta?: string;
+  /**
+   * `"hermana"`: el aviso es de la OTRA marca (llegó por `/hub/push-de-hermana`).
+   * Al tocarlo, la app se pasa a esa marca antes de abrir el chat.
+   */
+  marca?: "hermana";
 }
 
 /** Quién firma los avisos ante Apple/Google: la dirección pública del panel de este negocio. */
@@ -237,7 +259,11 @@ export async function enviarPushAAsesores(telefonos: string[], aviso: AvisoPush)
  * a la persona, no a un nivel de asesor, y no dependen de la ventana de 24 h
  * de WhatsApp. Nunca lanza.
  */
-export async function enviarPushAUsuarios(userIds: readonly string[], aviso: AvisoPush): Promise<number> {
+export async function enviarPushAUsuarios(
+  userIds: readonly string[],
+  aviso: AvisoPush,
+  opciones: { sinHermana?: boolean } = {},
+): Promise<number> {
   const ids = [...new Set(userIds.map((u) => u.trim()).filter(Boolean))];
   if (!ids.length) return 0;
   try {
@@ -245,11 +271,104 @@ export async function enviarPushAUsuarios(userIds: readonly string[], aviso: Avi
       select id, endpoint, p256dh, auth from push_subscriptions
       where failed_count < 5 and user_id = any(${ids})
     `;
-    return await entregarPush(subs, aviso);
+    const aqui = await entregarPush(subs, aviso);
+    // Nadie de esos usuarios tiene la app en ESTE panel: puede tenerla en el de
+    // la otra marca (una sola app para las dos).
+    if (aqui > 0 || opciones.sinHermana) return aqui;
+    return (await enviarPushALaHermana({ usuarios: ids }, aviso)).enviados;
   } catch (error) {
     console.error("⚠️ No se pudo mandar el aviso por la app:", error instanceof Error ? error.message : error);
     return 0;
   }
+}
+
+// ── La otra marca (5-dic-2026) ───────────────────────────────────────────────
+
+/**
+ * UNA SOLA APP PARA LAS DOS MARCAS. Competimotor y Mundillantas son dos
+ * servicios, y el teléfono se suscribe a UNO (el panel por el que se instaló la
+ * app). Sin esto, los avisos de la otra marca nunca sonaban en esa app.
+ *
+ * Este servicio le pasa el aviso al otro (`MARCA_HERMANA_URL` + la clave de
+ * allá, las mismas del puente del panel), que lo entrega a SUS teléfonos con el
+ * nombre de esta marca delante y la marca `hermana`, para que el toque abra el
+ * chat en la marca correcta. Sin puente (Depot) no hace nada. Nunca lanza.
+ *
+ * Devuelve a cuántos teléfonos salió y los `tel9` de los asesores a los que les
+ * llegó (para quien pidió todo por la app).
+ */
+export async function enviarPushALaHermana(
+  destino: { telefonos?: string[]; usuarios?: string[] },
+  aviso: AvisoPush,
+): Promise<{ enviados: number; telefonos: string[] }> {
+  const nada = { enviados: 0, telefonos: [] as string[] };
+  const telefonos = [...new Set((destino.telefonos ?? []).map((t) => tel9(t)).filter((t): t is string => Boolean(t)))];
+  const usuarios = [...new Set((destino.usuarios ?? []).map((u) => u.trim()).filter(Boolean))];
+  if (!telefonos.length && !usuarios.length) return nada;
+  const puente = configDelPuente();
+  if (!puente) return nada;
+  const cuerpo = JSON.stringify({
+    telefonos,
+    usuarios,
+    aviso: { ...aviso, titulo: `${negocio.nombre} · ${aviso.titulo}`.slice(0, 120), marca: undefined },
+  });
+  try {
+    const respuesta = await (pedirALaHermana ?? pedirPorRed)(`${puente.url}/api/hub/push-de-hermana`, puente.clave, cuerpo);
+    const enviados = Number(respuesta?.enviados ?? 0) || 0;
+    const llegaron = Array.isArray(respuesta?.telefonos) ? respuesta.telefonos.map(String) : [];
+    return { enviados, telefonos: llegaron };
+  } catch (error) {
+    console.error("⚠️ No se pudo pasar el aviso a la app de la otra marca:", error instanceof Error ? error.message : error);
+    return nada;
+  }
+}
+
+type RespuestaDeHermana = { enviados?: unknown; telefonos?: unknown } | null;
+
+async function pedirPorRed(url: string, clave: string, cuerpo: string): Promise<RespuestaDeHermana> {
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-admin-key": clave },
+    body: cuerpo,
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!r.ok) throw new Error(`la otra marca respondió ${r.status}`);
+  return (await r.json()) as RespuestaDeHermana;
+}
+
+/** Para pruebas: en vez de salir a internet, el pedido se entrega a esta función. */
+let pedirALaHermana: typeof pedirPorRed | null = null;
+export function _usarPedidoALaHermana(fn: typeof pedirPorRed | null): void {
+  pedirALaHermana = fn;
+}
+
+/**
+ * EL OTRO LADO: entrega en ESTE panel un aviso que viene de la marca hermana.
+ * No lo vuelve a pasar (sería un ping-pong) y lo marca `hermana`.
+ */
+export async function recibirPushDeHermana(entrada: unknown): Promise<{ enviados: number; telefonos: string[] }> {
+  const e = entrada as { telefonos?: unknown; usuarios?: unknown; aviso?: Partial<AvisoPush> } | null;
+  const titulo = String(e?.aviso?.titulo ?? "").trim().slice(0, 120);
+  if (!titulo) return { enviados: 0, telefonos: [] };
+  const aviso: AvisoPush = {
+    titulo,
+    cuerpo: String(e?.aviso?.cuerpo ?? "").slice(0, 300),
+    ruta: typeof e?.aviso?.ruta === "string" && /^#\/[\w\-/]{0,80}$/.test(e.aviso.ruta) ? e.aviso.ruta : "#/avisos",
+    etiqueta: typeof e?.aviso?.etiqueta === "string" ? `hermana-${e.aviso.etiqueta}`.slice(0, 200) : undefined,
+    marca: "hermana",
+  };
+  const telefonos = (Array.isArray(e?.telefonos) ? e.telefonos : []).slice(0, 50)
+    .map((t) => tel9(String(t))).filter((t): t is string => Boolean(t));
+  const usuarios = (Array.isArray(e?.usuarios) ? e.usuarios : []).slice(0, 50).map((u) => String(u));
+  let enviados = 0;
+  const llegaron: string[] = [];
+  // Uno por uno: quien llama necesita saber A QUIÉN le llegó.
+  for (const t of new Set(telefonos)) {
+    const n = await enviarPushAAsesores([t], aviso);
+    if (n > 0) { enviados += n; llegaron.push(t); }
+  }
+  if (usuarios.length) enviados += await enviarPushAUsuarios(usuarios, aviso, { sinHermana: true });
+  return { enviados, telefonos: llegaron };
 }
 
 interface FilaDeSuscripcion { id: number; endpoint: string; p256dh: string; auth: string }
@@ -296,39 +415,83 @@ export interface AvisoDelHistorial {
   /** El número del cliente, para mostrarlo junto al nombre en el panel. */
   telefono: string | null;
   cuando: string;
+  /** ¿Este aviso le salió al asesor que está mirando? (sin asesor: `false`). */
+  mio: boolean;
+  /** Solo en los avisos a soporte: el título ya viene escrito. */
+  titulo?: string;
 }
 
 /**
- * Los avisos de los últimos días, lo más nuevo primero. Con `telefono` solo los
- * de ese asesor; sin él (un administrador que no recibe avisos) todos, uno por
- * aviso aunque haya salido a varios asesores.
+ * TODOS los avisos de los últimos días, lo más nuevo primero, uno por aviso
+ * aunque haya salido a varios asesores (5-dic-2026).
+ *
+ * Antes, con `telefono` solo salían los de ESE asesor: lo que no le tocaba por
+ * su nivel no existía en la app, aunque el bot lo hubiera avisado a otro
+ * (Manuel: «me meto a ver las notificaciones y a veces no me sale»). Ahora se
+ * ven todos y `mio` dice cuáles le salieron a él; de un aviso que salió a
+ * varios se muestra SU fila (por dónde le llegó a él).
+ *
+ * `conSoporte`: suma los avisos a soporte («el bot no respondió», «saldo
+ * bajo»), que viven en otra tabla. Llevan id NEGATIVO para no chocar con los
+ * demás ni encender el punto de la campana.
  */
-export async function historialDeAvisos(telefono: string | null, dias = 14, limite = 200): Promise<AvisoDelHistorial[]> {
+export async function historialDeAvisos(
+  telefono: string | null,
+  dias = 14,
+  limite = 200,
+  conSoporte = false,
+): Promise<AvisoDelHistorial[]> {
   const llave = telefono ? tel9(telefono) : null;
   const filas = await sql<{
     id: number; event_type: string; message: string; channel: string; status: string;
-    conversation_id: number | null; cliente: string | null; telefono: string | null; created_at: Date;
+    conversation_id: number | null; cliente: string | null; telefono: string | null; created_at: Date; mio: boolean;
   }[]>`
     select distinct on (n.dedupe_key) n.id, n.event_type, n.message, n.channel, n.status,
-      n.conversation_id, coalesce(c.name, c.phone) as cliente, c.phone as telefono, n.created_at
+      n.conversation_id, coalesce(c.name, c.phone) as cliente, c.phone as telefono, n.created_at,
+      (${llave}::text is not null and right(regexp_replace(n.recipient_phone, '\\D', '', 'g'), 9) = ${llave}) as mio
     from advisor_notifications n
     left join conversations c on c.id = n.conversation_id
     where n.created_at > now() - make_interval(days => ${dias})
-      and (${llave}::text is null or right(regexp_replace(n.recipient_phone, '\\D', '', 'g'), 9) = ${llave})
-    order by n.dedupe_key, n.created_at desc
+    order by n.dedupe_key, mio desc, n.created_at desc
   `;
-  return filas
-    .sort((a, b) => b.created_at.getTime() - a.created_at.getTime())
-    .slice(0, limite)
-    .map((f) => ({
-      id: Number(f.id),
-      evento: f.event_type,
-      mensaje: f.message,
-      canal: f.channel === "app" ? "app" : "whatsapp",
-      estado: f.status,
-      conversationId: f.conversation_id == null ? null : Number(f.conversation_id),
-      cliente: f.cliente,
-      telefono: f.telefono,
-      cuando: f.created_at.toISOString(),
-    }));
+  const avisos: AvisoDelHistorial[] = filas.map((f) => ({
+    id: Number(f.id),
+    evento: f.event_type,
+    mensaje: f.message,
+    canal: f.channel === "app" ? "app" : "whatsapp",
+    estado: f.status,
+    conversationId: f.conversation_id == null ? null : Number(f.conversation_id),
+    cliente: f.cliente,
+    telefono: f.telefono,
+    cuando: f.created_at.toISOString(),
+    mio: f.mio === true,
+  }));
+  if (conSoporte) {
+    const deSoporte = await sql<{
+      id: number; clase: string; titulo: string; cuerpo: string; conversation_id: number | null;
+      push_enviados: number; whatsapp: string; cliente: string | null; telefono: string | null; created_at: Date;
+    }[]>`
+      select s.id, s.clase, s.titulo, s.cuerpo, s.conversation_id, s.push_enviados, s.whatsapp,
+        coalesce(c.name, c.phone) as cliente, c.phone as telefono, s.created_at
+      from avisos_a_soporte s
+      left join conversations c on c.id = s.conversation_id
+      where s.created_at > now() - make_interval(days => ${dias})
+    `.catch(() => []);
+    for (const f of deSoporte) {
+      avisos.push({
+        id: -Number(f.id),
+        evento: `soporte_${f.clase}`,
+        titulo: f.titulo,
+        mensaje: `${f.titulo}\n${f.cuerpo}`,
+        canal: f.push_enviados > 0 ? "app" : "whatsapp",
+        estado: f.push_enviados > 0 || f.whatsapp === "texto" || f.whatsapp === "plantilla" ? "sent" : "failed",
+        conversationId: f.conversation_id == null ? null : Number(f.conversation_id),
+        cliente: f.cliente,
+        telefono: f.telefono,
+        cuando: f.created_at.toISOString(),
+        mio: true,
+      });
+    }
+  }
+  return avisos.sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, limite);
 }

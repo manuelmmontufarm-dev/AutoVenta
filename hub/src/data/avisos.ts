@@ -21,6 +21,8 @@ export interface Aviso {
   /** Desde el 3-dic-2026; un servidor viejo no lo manda. */
   telefono?: string | null;
   cuando: string;
+  /** ¿Le salió a quien está mirando? Desde el 5-dic-2026; un servidor viejo no lo manda. */
+  mio?: boolean;
 }
 
 export interface ConfigPush {
@@ -56,6 +58,8 @@ const leerVisto = (): number => {
 interface EstadoAvisos {
   avisos: Aviso[];
   soloMios: boolean;
+  /** El servidor sabe qué asesor es quien mira: se puede filtrar «Míos». */
+  hayMios: boolean;
   cargado: boolean;
   /** El id más alto que ya se vio: lo de arriba es «nuevo» y enciende el punto de la campana. */
   visto: number;
@@ -66,11 +70,13 @@ interface EstadoAvisos {
 export const useAvisos = create<EstadoAvisos>((set, get) => ({
   avisos: [],
   soloMios: false,
+  hayMios: false,
   cargado: false,
   visto: leerVisto(),
   async cargar() {
     try {
-      const r = await pedir<{ avisos: Aviso[]; soloMios: boolean }>("avisos");
+      const r = await pedir<{ avisos: Aviso[]; soloMios: boolean; hayMios?: boolean }>("avisos");
+      const hayMios = r.hayMios === true;
       // Lo que llegó desde la carga anterior se muestra en pantalla, con el
       // mismo texto que la campana y la app del teléfono (25-nov: reemplaza a
       // la tarjeta genérica de «Oportunidades»). La primera carga no avisa:
@@ -78,10 +84,12 @@ export const useAvisos = create<EstadoAvisos>((set, get) => ({
       const { cargado, avisos: antes } = get();
       if (cargado) {
         const tope = antes.reduce((m, a) => Math.max(m, a.id), 0);
-        const llegaron = r.avisos.filter((a) => a.id > tope).sort((a, b) => a.id - b.id).slice(-2);
+        // En pantalla saltan solo los propios: la lista muestra los de todo el
+        // equipo, pero la tarjeta que interrumpe es para lo que le toca a uno.
+        const llegaron = r.avisos.filter((a) => a.id > tope && (!hayMios || a.mio)).sort((a, b) => a.id - b.id).slice(-2);
         for (const a of llegaron) useHub.getState().avisar(tarjetaDe(a));
       }
-      set({ avisos: r.avisos, soloMios: r.soloMios, cargado: true });
+      set({ avisos: r.avisos, soloMios: r.soloMios, hayMios, cargado: true });
     } catch {
       set({ cargado: true });
     }
@@ -93,8 +101,8 @@ export const useAvisos = create<EstadoAvisos>((set, get) => ({
   },
 }));
 
-export const avisosNuevos = (s: Pick<EstadoAvisos, "avisos" | "visto">): number =>
-  s.avisos.filter((a) => a.id > s.visto).length;
+export const avisosNuevos = (s: Pick<EstadoAvisos, "avisos" | "visto"> & { hayMios?: boolean }): number =>
+  s.avisos.filter((a) => a.id > s.visto && (!s.hayMios || a.mio)).length;
 
 // ── Activar las notificaciones ───────────────────────────────────────────────
 

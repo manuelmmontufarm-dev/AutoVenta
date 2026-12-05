@@ -130,15 +130,34 @@ describe("avisos en la app", () => {
     expect(vi.mocked(wa.sendAdvisorText)).not.toHaveBeenCalled();
   });
 
-  it("el historial de un asesor trae solo los suyos, con el canal; sin asesor, uno por aviso", async () => {
+  it("el historial trae TODOS los avisos (uno por aviso) y marca cuáles son míos, con el canal", async () => {
+    // 5-dic-2026, Manuel: «necesito que todo me salga en la app, a mí y a todos».
+    const claves = await sql<{ n: number }[]>`select count(distinct dedupe_key)::int as n from advisor_notifications`;
     const deAna = await app.historialDeAvisos(CON_APP);
-    expect(deAna.length).toBeGreaterThan(0);
+    expect(deAna).toHaveLength(claves[0].n);
+    expect(deAna.every((a) => a.mio)).toBe(true);
     expect(deAna.find((a) => a.evento === "venta_confirmada")?.canal).toBe("app");
     expect(deAna.find((a) => a.evento === "human_requested")?.canal).toBe("whatsapp");
 
+    // Alguien que no está en la lista de asesores ve lo mismo, sin nada «mío».
+    const deOtro = await app.historialDeAvisos("593990000099");
+    expect(deOtro).toHaveLength(claves[0].n);
+    expect(deOtro.some((a) => a.mio)).toBe(false);
+
     const todos = await app.historialDeAvisos(null);
-    const claves = await sql<{ n: number }[]>`select count(distinct dedupe_key)::int as n from advisor_notifications`;
     expect(todos).toHaveLength(claves[0].n);
+  });
+
+  it("soporte ve también los avisos a soporte en el historial", async () => {
+    await sql`insert into avisos_a_soporte (clase, titulo, cuerpo) values ('bot_no_respondio', 'El bot no respondió', 'Carla Mendoza lleva 5 min sin respuesta')`.catch(async () => {
+      // Si la tabla pide más columnas, la prueba lo dice en vez de pasar en falso.
+      throw new Error("no se pudo sembrar avisos_a_soporte: revisar columnas");
+    });
+    const sin = await app.historialDeAvisos(CON_APP, 14, 200, false);
+    const con = await app.historialDeAvisos(CON_APP, 14, 200, true);
+    expect(con.length).toBe(sin.length + 1);
+    const soporte = con.find((a) => a.evento.startsWith("soporte_"));
+    expect(soporte?.id).toBeLessThan(0);
   });
 
   it("apagar las notificaciones devuelve a ese asesor a WhatsApp", async () => {
@@ -230,5 +249,85 @@ describe("solo por la app (avisos_solo_app, 28-nov-2026)", () => {
     } finally {
       await ponerSolo([]);
     }
+  });
+});
+
+describe("una sola app para las dos marcas (5-dic-2026)", () => {
+  const porWhatsApp = () => vi.mocked(wa.sendAdvisorText).mock.calls.map((c) => String(c[1]));
+  const ponerSolo = (telefonos: string[]) => sql`
+    insert into settings (key, value) values ('avisos_solo_app', ${sql.json({ telefonos })})
+    on conflict (key) do update set value = excluded.value
+  `;
+  let pedidos: { url: string; clave: string; cuerpo: { telefonos: string[]; usuarios: string[]; aviso: { titulo: string; ruta?: string } } }[] = [];
+  /** La otra marca «entrega» a estos tel9. */
+  let llegaAllaA: string[] = [];
+
+  beforeAll(() => {
+    process.env.MARCA_HERMANA_URL = "https://hermana.example.test";
+    process.env.MARCA_HERMANA_KEY = "clave-de-alla";
+    app._usarPedidoALaHermana(async (url, clave, cuerpo) => {
+      const c = JSON.parse(cuerpo);
+      pedidos.push({ url, clave, cuerpo: c });
+      const llegaron = (c.telefonos as string[]).filter((t) => llegaAllaA.includes(t));
+      return { enviados: llegaron.length, telefonos: llegaron };
+    });
+  });
+  beforeEach(() => { pedidos = []; llegaAllaA = []; });
+
+  it("a quien no tiene la app aquí se le pasa el aviso a la app de la otra marca, y además le llega por WhatsApp", async () => {
+    llegaAllaA = [SIN_APP.slice(-9)];
+    const id = await conversacion();
+    await avisar(id, "quote_created", "t:hermana");
+    expect(pedidos).toHaveLength(1);
+    expect(pedidos[0].url).toBe("https://hermana.example.test/api/hub/push-de-hermana");
+    expect(pedidos[0].clave).toBe("clave-de-alla");
+    expect(pedidos[0].cuerpo.telefonos).toContain(SIN_APP.slice(-9));
+    expect(pedidos[0].cuerpo.aviso.ruta).toBe(`#/ticket/${id}`);
+    expect(pedidos[0].cuerpo.aviso.titulo).toContain(" · ");
+    // No pidió «solo app»: el WhatsApp sale igual (las dos vías).
+    expect(porWhatsApp()).toContain(SIN_APP);
+    const beto = (await filas("t:hermana")).find((f) => f.recipient_phone === SIN_APP);
+    expect(beto?.channel).toBe("whatsapp");
+  });
+
+  it("quien pidió todo por la app y lo recibió en la otra marca NO recibe WhatsApp", async () => {
+    llegaAllaA = [SIN_APP.slice(-9)];
+    await ponerSolo([SIN_APP]);
+    try {
+      await avisar(await conversacion(), "human_requested", "t:hermana-solo");
+      expect(porWhatsApp()).not.toContain(SIN_APP);
+      const beto = (await filas("t:hermana-solo")).find((f) => f.recipient_phone === SIN_APP);
+      expect(beto).toMatchObject({ channel: "app", status: "sent" });
+    } finally {
+      await ponerSolo([]);
+    }
+  });
+
+  it("si la otra marca no lo entrega, quien pidió solo app recibe por WhatsApp: nadie se queda sin aviso", async () => {
+    await ponerSolo([SIN_APP]);
+    try {
+      await avisar(await conversacion(), "human_requested", "t:hermana-caida");
+      expect(pedidos).toHaveLength(1);
+      expect(porWhatsApp()).toContain(SIN_APP);
+    } finally {
+      await ponerSolo([]);
+    }
+  });
+
+  it("lo que llega de la otra marca se entrega aquí marcado «hermana» y no rebota", async () => {
+    // Carlos Romero tiene la app en este panel (prueba de arriba).
+    const r = await app.recibirPushDeHermana({
+      telefonos: ["998545638", "990000002"], usuarios: ["nadie"],
+      aviso: { titulo: "Mundillantas · Cotización enviada", cuerpo: "Carla", ruta: "#/ticket/7", etiqueta: "x" },
+    });
+    expect(r.telefonos).toEqual(["998545638"]);
+    expect(r.enviados).toBe(1);
+    expect(pushes).toHaveLength(1);
+    expect(pushes[0].aviso).toMatchObject({ titulo: "Mundillantas · Cotización enviada", ruta: "#/ticket/7", marca: "hermana" });
+    expect(pedidos).toHaveLength(0);
+    // Una ruta rara no pasa tal cual.
+    await app.recibirPushDeHermana({ telefonos: ["998545638"], aviso: { titulo: "x", ruta: "https://malo.example" } });
+    expect(pushes[1].aviso.ruta).toBe("#/avisos");
+    expect((await app.recibirPushDeHermana({ telefonos: ["998545638"], aviso: {} })).enviados).toBe(0);
   });
 });

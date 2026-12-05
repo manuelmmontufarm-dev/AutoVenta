@@ -28,33 +28,16 @@ import http from "node:http";
 import https from "node:https";
 import express from "express";
 import { negocio } from "../negocio/index.js";
+import { configDelPuente, type ConfigDelPuente } from "../services/puenteConfig.js";
+
+export { configDelPuente, type ConfigDelPuente };
 import { esUsuarioDeSoporte } from "../services/avisosASoporte.js";
 import { permisosDeUsuario, type Usuario } from "./auth.js";
-
-export interface ConfigDelPuente {
-  /** Origen del otro servicio, sin barra final: `https://otra.up.railway.app`. */
-  url: string;
-  /** La `ADMIN_KEY` del otro servicio. */
-  clave: string;
-}
 
 /** Marca de las respuestas que da el PUENTE (no el otro servicio). */
 export const CABECERA_PUENTE = "x-puente";
 /** Quién pide, para el otro lado. Solo vale junto a la clave del servicio. */
 export const CABECERA_USUARIO = "x-puente-usuario";
-
-export function configDelPuente(env: NodeJS.ProcessEnv = process.env): ConfigDelPuente | null {
-  const url = (env.MARCA_HERMANA_URL ?? "").trim().replace(/\/+$/, "");
-  const clave = (env.MARCA_HERMANA_KEY ?? "").trim();
-  if (!url || !clave) return null;
-  try {
-    const u = new URL(url);
-    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
-    return { url: u.origin, clave };
-  } catch {
-    return null;
-  }
-}
 
 /** ¿Este usuario puede mirar la otra marca? Sin usuario = clave cruda = sí. */
 export function puedeVerOtraMarca(usuario: Usuario | undefined | null): boolean {
