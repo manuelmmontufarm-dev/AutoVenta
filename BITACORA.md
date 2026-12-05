@@ -1,3 +1,15 @@
+## 5-dic-2026 · Avisos · Todo aviso se ve en la app, y una sola app para las dos marcas (feat/avisos-todo-en-la-app)
+
+- **Qué:** La pestaña Avisos muestra TODOS los avisos del negocio (antes solo los del nivel de quien
+  miraba), con «Todos | Míos»; soporte ve ahí también los avisos a soporte («el bot no respondió», saldo).
+  Los avisos de una marca suenan en la app instalada por el panel de la otra: el servicio le pasa el aviso
+  al de la marca hermana (`POST /api/hub/push-de-hermana`, solo con la clave del servicio), que lo entrega
+  a sus teléfonos con el nombre de la marca delante; al tocarlo abre el chat en la marca correcta. Sigue
+  saliendo además por WhatsApp, salvo a quien pidió todo por la app y de verdad lo recibió allá.
+- **Por qué:** Manuel: «necesito que todo me salga en notificación en la app, a mí y a todos»; y Joaquín,
+  Jenny y Carlos usan una sola app (la de Competimotor) para las dos marcas.
+- **Horas:** 1,5
+
 ## 5-dic-2026 · Mundillantas · Logo original, mapa del local Tsáchila (Kenda) y pendientes al día (feat/mundillantas-locales-logo)
 
 - **Qué:** El local Kenda (= «Tsáchila») tiene su ficha de Google Maps y sus coordenadas; ya no sale la

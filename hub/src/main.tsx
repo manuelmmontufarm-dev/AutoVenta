@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { RedDeSeguridad, vigilarErrores } from "./components/redDeSeguridad";
-import { abrirRutaPropia } from "./data/marca";
+import { abrirRutaDeMarca } from "./data/marca";
 // Fuentes auto-hospedadas: el Hub abre en un taller con internet de taller,
 // y una fuente que depende de Google es una fuente que a veces no llega.
 import "@fontsource-variable/archivo";
@@ -22,12 +22,13 @@ vigilarErrores();
  */
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", (event) => {
-    const dato = event.data as { tipo?: string; ruta?: string } | null;
+    const dato = event.data as { tipo?: string; ruta?: string; marca?: string } | null;
     if (dato?.tipo !== "abrir-ruta" || typeof dato.ruta !== "string" || !dato.ruta.startsWith("#/")) return;
     // Las notificaciones son de la marca de este panel: si se estaba mirando
     // la otra, se vuelve a esta antes de abrir el chat (si no, abriría el
     // chat con ese mismo número… de la otra marca).
-    if (abrirRutaPropia(dato.ruta)) return;
+    // …salvo que el aviso sea de la otra marca: entonces se pasa a ella.
+    if (abrirRutaDeMarca(dato.ruta, dato.marca === "hermana" ? "hermana" : "propia")) return;
     if (window.location.hash === dato.ruta) window.dispatchEvent(new Event("autoventa:refrescar"));
     else window.location.hash = dato.ruta;
   });

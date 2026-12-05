@@ -95,11 +95,14 @@ export function instalarPuente(): void {
   seleccion = leer();
   const direccion = new URL(window.location.href);
   if (direccion.searchParams.has("aviso")) {
+    // `?aviso=hermana` (5-dic-2026): el aviso lo mandó el servicio de la otra
+    // marca a esta app; se abre mirando ESA marca.
+    const destino: Seleccion = direccion.searchParams.get("aviso") === "hermana" ? "hermana" : "propia";
     direccion.searchParams.delete("aviso");
     window.history.replaceState(null, "", direccion.toString());
-    if (seleccion !== "propia") {
-      seleccion = "propia";
-      guardar("propia");
+    if (seleccion !== destino) {
+      seleccion = destino;
+      guardar(destino);
     }
   }
   if (seleccion === "ambas" && !window.location.hash.startsWith(RUTA_LAS_DOS)) window.location.hash = RUTA_LAS_DOS;
@@ -140,8 +143,16 @@ export function elegirMarca(nueva: Seleccion, ruta?: string): void {
  * si se encargó (la página se está recargando).
  */
 export function abrirRutaPropia(ruta: string): boolean {
-  if (seleccion === "propia") return false;
-  guardar("propia");
+  return abrirRutaDeMarca(ruta, "propia");
+}
+
+/**
+ * Lo mismo, para un aviso de cualquiera de las dos marcas: si no se está
+ * mirando la marca del aviso, se cambia a ella (recarga) y se abre ahí.
+ */
+export function abrirRutaDeMarca(ruta: string, marca: "propia" | "hermana"): boolean {
+  if (seleccion === marca) return false;
+  guardar(marca);
   window.location.hash = ruta;
   window.location.reload();
   return true;

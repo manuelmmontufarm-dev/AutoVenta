@@ -17,7 +17,11 @@ import { useHub } from "../store";
 export function Avisos() {
   const dataMode = useHub((s) => s.dataMode);
   const usuario = useHub((s) => s.usuario);
-  const { avisos, soloMios, cargado, cargar, marcarVistos } = useAvisos();
+  const { avisos: todos, hayMios, cargado, cargar, marcarVistos } = useAvisos();
+  // Se ven los de TODO el equipo (5-dic-2026: lo que no era del nivel de uno no
+  // aparecía en la app); «Míos» deja solo los que le salieron a quien mira.
+  const [soloLosMios, setSoloLosMios] = useState(false);
+  const avisos = useMemo(() => (soloLosMios && hayMios ? todos.filter((a) => a.mio) : todos), [todos, soloLosMios, hayMios]);
 
   useEffect(() => {
     if (dataMode === "real") void cargar();
@@ -25,7 +29,7 @@ export function Avisos() {
   // Abrir la pantalla es haberlos visto: se apaga el punto de la campana.
   useEffect(() => {
     if (cargado) marcarVistos();
-  }, [cargado, avisos.length, marcarVistos]);
+  }, [cargado, todos.length, marcarVistos]);
 
   const porDia = useMemo(() => {
     const dias: { clave: string; avisos: Aviso[] }[] = [];
@@ -51,11 +55,29 @@ export function Avisos() {
 
           {!cargado ? (
             <div className="skeleton h-[220px] w-full" aria-busy="true" />
-          ) : avisos.length === 0 ? (
+          ) : todos.length === 0 ? (
             <EmptyState titulo="Todavía no hay avisos" detalle="Cuando el bot avise de una cotización, una venta o un cliente que pide ayuda, queda anotado aquí." />
           ) : (
             <>
-              {!soloMios && <p className="text-[12px] text-text2">Se muestran los avisos de todo el equipo.</p>}
+              {hayMios ? (
+                <div className="flex gap-2" role="group" aria-label="Qué avisos ver">
+                  {([[false, "Todos"], [true, "Míos"]] as const).map(([valor, texto]) => (
+                    <button
+                      key={texto}
+                      type="button"
+                      aria-pressed={soloLosMios === valor}
+                      data-testid={valor ? "avisos-mios" : "avisos-todos"}
+                      onClick={() => setSoloLosMios(valor)}
+                      className={`rounded-full px-3 py-1 text-[13px] font-medium ${soloLosMios === valor ? "bg-text text-white" : "border border-line text-text2"}`}
+                    >
+                      {texto}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[12px] text-text2">Se muestran los avisos de todo el equipo.</p>
+              )}
+              {avisos.length === 0 && <p className="text-[13px] text-text2">No hay avisos tuyos en estos días.</p>}
               {porDia.map((dia) => (
                 <section key={dia.clave} data-testid="avisos-dia">
                   <h2 className="sticky top-0 z-[1] bg-bg py-1.5 text-[13px] font-semibold text-text2">{diaDelChat(dia.avisos[0].cuando)}</h2>

@@ -127,7 +127,8 @@ self.addEventListener("push", (event) => {
       icon: "icon-192.png",
       badge: "icon-192.png",
       tag: aviso.etiqueta || undefined,
-      data: { ruta: aviso.ruta || "#/avisos" },
+      // `marca: "hermana"`: el aviso es de la otra marca (una sola app para las dos).
+      data: { ruta: aviso.ruta || "#/avisos", marca: aviso.marca === "hermana" ? "hermana" : "propia" },
     }),
   );
 });
@@ -147,12 +148,14 @@ self.addEventListener("notificationclick", (event) => {
   // `?aviso=1`: le dice al panel que viene de una notificación, que siempre es
   // de la marca de ESTE panel (ver `data/marca.ts`). La página guardada se
   // reconoce igual: el `?…` no cuenta para eso.
-  const destino = new URL("./?aviso=1" + ruta, alcance()).href;
+  // `?aviso=hermana`: es de la OTRA marca, y el panel se pasa a ella antes de abrir.
+  const marca = event.notification.data && event.notification.data.marca === "hermana" ? "hermana" : "propia";
+  const destino = new URL("./?aviso=" + (marca === "hermana" ? "hermana" : "1") + ruta, alcance()).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (ventanas) => {
       const abierta = ventanas.find((v) => v.url.startsWith(alcance()));
       if (!abierta) return self.clients.openWindow(destino);
-      abierta.postMessage({ tipo: "abrir-ruta", ruta });
+      abierta.postMessage({ tipo: "abrir-ruta", ruta, marca });
       try {
         await abierta.focus();
       } catch (e) {
