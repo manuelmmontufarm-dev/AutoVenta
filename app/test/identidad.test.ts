@@ -165,7 +165,9 @@ describe("faltantesDelPerfil", () => {
     // Los numéricos declarados también van.
     // Las garantías llegaron el 18-nov; lo que Jenny dejó en blanco sí va.
     expect(faltantes.some((f) => f.startsWith("garantías por marca"))).toBe(false);
-    expect(faltantes.some((f) => f.startsWith("promoción de diciembre"))).toBe(true);
+    // Carlos, 5-dic: la promoción de diciembre la suben ellos en Promociones.
+    expect(faltantes.some((f) => f.startsWith("promoción de diciembre"))).toBe(false);
+    expect(faltantes.some((f) => f.startsWith("envíos a otras ciudades"))).toBe(true);
     // Lo que Jenny confirmó el 6-nov NO aparece.
     expect(faltantes).not.toContain("piezas · condiciones de las piezas");
     expect(faltantes).not.toContain("local2 · dirección");

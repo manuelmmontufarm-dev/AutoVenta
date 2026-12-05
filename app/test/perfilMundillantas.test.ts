@@ -76,14 +76,20 @@ describe("Mundillantas · solo lo confirmado", () => {
     expect(por("matriz").lng).toBeCloseTo(-79.186715, 6);
     expect(por("matriz").mapsUrl).toBe("https://maps.app.goo.gl/swNHGotRKPLJn3LZA");
     expect(por("local2").nombre).toBe("Mundillantas Kenda");
+    // 5-dic: Kenda es el local «Tsáchila»; ficha de Maps (Joaquín, 4-dic) y pin de Carlos.
+    expect(por("local2").lat).toBeCloseTo(-0.2592093, 6);
+    expect(por("local2").lng).toBeCloseTo(-79.1824536, 6);
+    expect(por("local2").mapsUrl).toBe("https://maps.app.goo.gl/ebiDSMGBpNST35KH8");
+    expect(por("local2").lat).not.toBeCloseTo(por("matriz").lat, 4);
+    expect(por("local2").comoLoNombran.test("voy al local tsachila")).toBe(true);
+    expect(por("local2").comoLoNombran.test("mundillantas tsachila")).toBe(true);
+    expect(por("local2").comoLoNombran.test("estoy en santo domingo de los tsachilas")).toBe(false);
     expect(por("local2").direccion).toContain("a una cuadra del Banco Pichincha");
     expect(por("competimotor").direccion).toContain("Juan León Mera #834");
     expect(por("competimotor").lat).toBeCloseTo(-0.2595733, 6);
     expect(por("competimotor").lng).toBeCloseTo(-79.1829972, 6);
     expect(por("competimotor").mapsUrl).toBe("https://maps.app.goo.gl/QTFCzK2KDRXULRwz7");
-    // Kenda sigue sin pin propio: NUNCA el link de otro local. Desde el 17-nov
-    // lleva la búsqueda de Google Maps con su propio nombre y dirección.
-    expect(por("local2").mapsUrl).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Mundillantas%20Kenda/);
+    // Cada local con SU link: nunca el de otro local.
     expect(por("local2").mapsUrl).not.toBe(por("matriz").mapsUrl);
     for (const l of MUNDILLANTAS.locales) expect(l.nombreCorto.length).toBeLessThanOrEqual(20);
     // El servicio de Competimotor solo conoce el suyo.

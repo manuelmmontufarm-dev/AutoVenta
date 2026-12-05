@@ -1,4 +1,7 @@
-# Muestras de Mundillantas (3-dic-2026)
+# Muestras de Mundillantas (3-dic-2026; imágenes y textos rehechos el 5-dic)
+
+> **5-dic-2026:** los PNG y `textos.md` se volvieron a dibujar con el logo original y el mapa del
+> local Kenda (Tsáchila). Los PDF y la carpeta `del-simulador/` son del 3-dic (logo viejo).
 
 Todas las piezas que puede recibir un cliente del servicio **Mundillantas**
 (`NEGOCIO=mundillantas` + `IDENTIDAD=mundillantas`, WhatsApp +593 96 983 7513), dibujadas con el

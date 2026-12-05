@@ -171,10 +171,10 @@ describe("lo que Jenny dejó en blanco sigue pendiente", () => {
   it("el panel ya no pide las garantías, y sí lo que falta", () => {
     const faltantes = faltantesDelPerfil(negocio).join(" | ");
     expect(faltantes).not.toMatch(/garant[ií]as por marca/);
-    // País, mantenimiento e instalación llegaron esa noche; el costo del envío y diciembre no.
-    for (const falta of [/env[ií]o/i, /diciembre/i]) {
-      expect(faltantes).toMatch(falta);
-    }
+    // País, mantenimiento e instalación llegaron esa noche; el costo del envío no.
+    // Diciembre dejó de ser pendiente el 5-dic: Carlos sube la promoción en el panel.
+    expect(faltantes).toMatch(/env[ií]o/i);
+    expect(faltantes).not.toMatch(/diciembre/i);
   });
 
   it("la promoción de diciembre no se anuncia", () => {
