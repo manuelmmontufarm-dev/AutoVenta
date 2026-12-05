@@ -130,8 +130,8 @@ describe("Mundillantas · nada de lo que sale al cliente nombra a Competimotor",
     expect(negocio.locales[0].direccion).toBe("Vía Quevedo km 2 y Manuel Borrero, margen derecho, Santo Domingo");
     expect(negocio.locales[0].mapsUrl).toBe(MAPS_FALKEN);
     expect(negocio.locales[1].direccion).toBe("Vía Quevedo km 1½, a una cuadra del Banco Pichincha, margen derecho, Santo Domingo");
-    // Kenda no tiene pin confirmado: va la BÚSQUEDA de Maps, nunca el link de Falken.
-    expect(negocio.locales[1].mapsUrl).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Mundillantas%20Kenda/);
+    // 5-dic: Kenda (local Tsáchila) ya tiene su ficha de Maps; nunca el link de otro local.
+    expect(negocio.locales[1].mapsUrl).toBe("https://maps.app.goo.gl/ebiDSMGBpNST35KH8");
     expect(negocio.locales[1].mapsUrl).not.toBe(MAPS_FALKEN);
   });
 
@@ -140,7 +140,7 @@ describe("Mundillantas · nada de lo que sale al cliente nombra a Competimotor",
     const { ubicaciones, pregunta } = buildStoreChoiceBlocks();
     expect(ubicaciones.split("\n")).toHaveLength(3);
     expect(ubicaciones).toContain(`📍 *Mundillantas Falken* (Vía Quevedo km 2 y Manuel Borrero): ${MAPS_FALKEN}`);
-    expect(ubicaciones).toContain("📍 *Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://www.google.com/maps/search/");
+    expect(ubicaciones).toContain("📍 *Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://maps.app.goo.gl/ebiDSMGBpNST35KH8");
     expect(pregunta).toBe("¿A cuál local le queda mejor ir, *Mundillantas Falken* o *Mundillantas Kenda*? 📍");
     expect(`${ubicaciones}\n${pregunta}`).not.toMatch(/competi|juan le[oó]n mera/i);
     expect(`${ubicaciones}\n${pregunta}`).not.toContain(MAPS_COMPETIMOTOR);

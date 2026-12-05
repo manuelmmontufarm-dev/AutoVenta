@@ -26,7 +26,7 @@ Soy el asistente de Mundillantas
 ```
 Puede pasar sin compromiso a verlas y probarlas en su vehículo.
 📍 *Mundillantas Falken* (Vía Quevedo km 2 y Manuel Borrero): https://maps.app.goo.gl/swNHGotRKPLJn3LZA
-📍 *Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://www.google.com/maps/search/?api=1&query=Mundillantas%20Kenda%2C%20V%C3%ADa%20Quevedo%20km%201.5%2C%20Santo%20Domingo%2C%20Ecuador
+📍 *Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://maps.app.goo.gl/ebiDSMGBpNST35KH8
 ```
 
 ## Cierre de la cotización · mensaje 2 (pregunta)
@@ -39,7 +39,7 @@ Puede pasar sin compromiso a verlas y probarlas en su vehículo.
 
 ```
 📍 *Mundillantas Falken* (Vía Quevedo km 2 y Manuel Borrero): https://maps.app.goo.gl/swNHGotRKPLJn3LZA
-📍 *Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://www.google.com/maps/search/?api=1&query=Mundillantas%20Kenda%2C%20V%C3%ADa%20Quevedo%20km%201.5%2C%20Santo%20Domingo%2C%20Ecuador
+📍 *Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://maps.app.goo.gl/ebiDSMGBpNST35KH8
 ```
 
 ## Local ya elegido: Mundillantas Falken
@@ -53,7 +53,7 @@ Puede pasar sin compromiso a verlas y probarlas en su vehículo.
 
 ```
 ¿Qué día cree que puede pasar por *Mundillantas Kenda*? Con ese dato le aviso al asesor y le tienen lista su cotización apenas llegue. 📅
-📍 *Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://www.google.com/maps/search/?api=1&query=Mundillantas%20Kenda%2C%20V%C3%ADa%20Quevedo%20km%201.5%2C%20Santo%20Domingo%2C%20Ecuador
+📍 *Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://maps.app.goo.gl/ebiDSMGBpNST35KH8
 ```
 
 ## Cupón · el texto que acompaña al ticket
@@ -64,7 +64,7 @@ Por confirmar su visita, son *$20.61 menos* sobre su cotización.
 
 Su código: *MU-PUMA47*
 
-⚠️ *Dígalo o muestre esta imagen en caja antes de pagar.* Si no lo presenta, no le pueden aplicar el 2 %. Válido hasta el domingo 6 de diciembre.
+⚠️ *Dígalo o muestre esta imagen en caja antes de pagar.* Si no lo presenta, no le pueden aplicar el 2 %. Válido hasta el martes 8 de diciembre.
 ```
 
 ## Página /privacy · responsable

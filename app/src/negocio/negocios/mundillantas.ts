@@ -27,12 +27,13 @@ import type { PerfilDeNegocio } from "../perfil.js";
  * marca `[PENDIENTE]`, así que se listan acá para que el panel los muestre.
  */
 export const PENDIENTES_NUMERICOS = [
-  "Mundillantas Kenda · pin (Jenny reenvió el mismo de Falken el 6-nov; puesto el de Falken; 18-nov: «ya le pido este»)",
   // Lo que Jenny todavía no dijo. El 18-nov (tarde y noche) respondió las
   // garantías, el país de origen, qué incluye el mantenimiento, quién paga el
   // envío y cuánto demora la instalación.
   "envíos a otras ciudades: cuánto cuesta (lo paga el cliente; el envío gratis de Black Friday no está confirmado)",
-  "promoción de diciembre: cuál es (el 18-nov solo dijo «desde el 10 hasta el 31»; no se anuncia)",
+  // La promoción de diciembre ya no es un pendiente del perfil: Carlos, 5-dic,
+  // «sí va a haber, pero como ud nos enseñó a subirla ya me encargo yo de
+  // subir» (pestaña Promociones del panel, `docs/PROMOCIONES.md`).
 ];
 
 /**
@@ -46,12 +47,14 @@ const PIN_FALKEN = { lat: -0.2617224, lng: -79.186715 };
 const PIN_COMPETIMOTOR = { lat: -0.2595733, lng: -79.1829972 };
 const MAPS_FALKEN = "https://maps.app.goo.gl/swNHGotRKPLJn3LZA";
 const MAPS_COMPETIMOTOR = "https://maps.app.goo.gl/QTFCzK2KDRXULRwz7";
-// Kenda no tiene ficha propia todavía (Jenny reenvió el pin de Falken). Manuel,
-// 17-nov: mientras tanto, la búsqueda de Google Maps con su nombre y dirección.
-// No es una coordenada inventada: Maps busca y muestra lo que encuentre.
-const MAPS_KENDA = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  "Mundillantas Kenda, Vía Quevedo km 1.5, Santo Domingo, Ecuador",
-)}`;
+// KENDA = EL LOCAL «TSÁCHILA» (Carlos Romero, 5-dic-2026: «Tsáchila es Kenda y
+// Falken es Matriz»). Su ficha de Google Maps se llama «Mundi Llantas»
+// (Av. Quevedo 836); el link lo mandó Joaquín el 4-dic. Carlos mandó el 5-dic
+// un pin suelto del mismo local (-0.2590405, -79.1821049), a ~40 m de la
+// ficha: confirma que es ese. Va la ficha, igual que en los otros dos locales,
+// porque al cliente le abre el local con nombre y fotos.
+const PIN_KENDA = { lat: -0.2592093, lng: -79.1824536 };
+const MAPS_KENDA = "https://maps.app.goo.gl/ebiDSMGBpNST35KH8";
 
 type Respaldo = NonNullable<PerfilDeNegocio["piezas"]["respaldo"]>;
 
@@ -108,7 +111,8 @@ export const MUNDILLANTAS: PerfilDeNegocio = {
   telefono: "+593 98 548 7924",
   // Jenny, 8-nov: los tres locales atienden igual, «de lunes a viernes de 8am
   // hasta las 6pm y los sábados de 8am hasta las 4pm». El domingo no lo nombró
-  // en ninguna respuesta (ni en el pitch): cerrado.
+  // en ninguna respuesta (ni en el pitch): cerrado. Carlos, 5-dic, sobre los
+  // dos de Mundillantas: «los horarios son los mismos de Competimotor».
   horarioEnPalabras: "Lunes a viernes 8:00–18:00 y sábados 8:00–16:00",
   horasPorDia: {
     0: null,
@@ -172,14 +176,14 @@ export const MUNDILLANTAS: PerfilDeNegocio = {
       nombre: "Mundillantas Kenda",
       nombreCorto: "Mundillantas Kenda",
       direccion: "Vía Quevedo km 1½, a una cuadra del Banco Pichincha, margen derecho, Santo Domingo",
-      // Jenny reenvió el pin de Falken para este local (PENDIENTES_NUMERICOS).
-      // NUNCA se inventa una coordenada: queda el de Falken hasta el real.
-      lat: PIN_FALKEN.lat,
-      lng: PIN_FALKEN.lng,
+      lat: PIN_KENDA.lat,
+      lng: PIN_KENDA.lng,
       mapsUrl: MAPS_KENDA,
       claveHorario: "local2",
       referencia: "Vía Quevedo km 1½, a una cuadra del Banco Pichincha",
-      comoLoNombran: /\bmundi(llantas)?\s+kenda\b|\bkenda\s+mundi|\bbanco\s+pichincha\b/,
+      // «Tsáchila» es como lo llaman ellos y como figura en Fénix y en su
+      // WhatsApp («Mundillantas Tsáchila»); «matriz» ya elige el de Falken.
+      comoLoNombran: /\bmundi(llantas)?\s+kenda\b|\bkenda\s+mundi|\bbanco\s+pichincha\b|\bmundi(llantas)?\s+tsachilas?\b|\b(local|sucursal|el|la|del?)\s+tsachilas?\b/,
     },
     {
       slug: "competimotor",

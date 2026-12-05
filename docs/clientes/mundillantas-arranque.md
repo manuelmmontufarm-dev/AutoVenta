@@ -234,8 +234,8 @@ Pruebas: `test/mundillantasMarcaUnica.test.ts` (espejo de `competimotorMarcaUnic
 
 | Falta | Hoy sale |
 |---|---|
-| Pin o link de Google Maps de **Mundillantas Kenda** | Una búsqueda de Maps con su nombre y dirección («Mundillantas Kenda, Vía Quevedo km 1.5, Santo Domingo»). Puede abrir un resultado que no sea el local. La dirección escrita sí es la de Jenny |
-| Logo original de Mundillantas (PNG transparente, PDF o AI) | El recorte de una captura de 270 px: se lee, pero se ve blando |
+| ~~Pin o link de Google Maps de **Mundillantas Kenda**~~ (llegó el 5-dic, ver abajo) | ~~Una búsqueda de Maps con su nombre y dirección («Mundillantas Kenda, Vía Quevedo km 1.5, Santo Domingo»). Puede abrir un resultado que no sea el local. La dirección escrita sí es la de Jenny |
+| ~~Logo original de Mundillantas~~ (llegó el 5-dic) | El logo original |
 | Nombre del vendedor del bot | «Soy el asistente de Mundillantas», sin nombre de persona |
 | Otro número para los avisos de Moroni Pazmiño | El 0969837513 que Jenny dio el 6-nov como su celular es ahora el número del bot: un aviso a ese número no le llega a nadie |
 | Qué asesor atiende cada local (Falken y Kenda) | Lo que se cargue en Ajustes → Asesores de la base nueva; sin eso el aviso de visita no sabe a quién ir |
@@ -257,3 +257,22 @@ paleta de las piezas y si el cupón está encendido (prefijo `MU-`).
 4. El PDF de respaldo dibuja «%É» donde iría la foto cuando la llanta no tiene foto.
 5. La imagen de la cotización muestra solo el precio con tarjeta; el texto da tarjeta y efectivo.
 6. «Black Friday: 27 llantas con precio especial» sigue saliendo el 3-dic.
+
+## 5-dic-2026: Carlos Romero mandó lo que faltaba de Mundillantas
+
+Por WhatsApp (9:09–11:51), «la información que me solicitó Joaquín para el bot de MUNDILLANTAS»:
+
+| Qué dijo | Dónde quedó |
+|---|---|
+| «Tsáchila es Kenda y Falken es Matriz» | `local2` (Mundillantas Kenda) = local **Tsáchila**; `matriz` (Mundillantas Falken) = **Matriz**. El cliente que escribe «el local Tsáchila» o «Mundillantas Tsáchila» ya elige Kenda (`comoLoNombran`). Son también las columnas `Matriz` y `Tsachila` del Excel de Fénix |
+| Pin del local Tsáchila (Kenda): `maps.app.goo.gl/w5pPVJYkXRCBiyWX9` = -0.2590405, -79.1821049 | Confirma la ficha de Maps que mandó Joaquín el 4-dic (`maps.app.goo.gl/ebiDSMGBpNST35KH8`, «Mundi Llantas», Av. Quevedo 836, -0.2592093, -79.1824536; a ~40 m). Al cliente le va la ficha, como en los otros locales. Se acabó la búsqueda de Maps y el pin prestado de Falken |
+| «Los horarios son los mismos de Competimotor» | Ya estaba así en el perfil y en la base del servicio (`store_hours`: L–V 8–18, sáb 8–16, dom cerrado, `matriz` y `local2`). Nada que cambiar |
+| «La promo de diciembre sí va a haber, ya me encargo yo de subir» | Sale de los pendientes del perfil. La sube él en la pestaña Promociones del panel de Mundillantas |
+| «Ya le coloqué en las 2 cuentas la tarjeta» | Las dos cuentas de WhatsApp (Competimotor Online y Mundillantas) tienen método de pago: las plantillas de Mundillantas ya pueden salir. Falta comprobarlo con un envío real |
+| Logo original de Mundillantas (PNG 1080×1080 transparente) | `app/assets/mundillantas/logo-mundillantas[-blanco].png` y `hub/public/marcas/mundillantas.png` (ver `LEEME.md` de esa carpeta) |
+| Dos contactos: «Mundillantas Matriz» +593 96 330 4788 y «Mundillantas Tsáchila» +593 97 861 3853 | **Sin cargar todavía.** La base del servicio de Mundillantas tiene 0 asesores. Falta que Manuel confirme que son los números que reciben los avisos de cada local |
+
+**Lo que sigue faltando:** nombre del vendedor del bot (hoy «Soy el asistente de Mundillantas»),
+costo del envío a otras ciudades, frase del precio sin descuento, colores de las piezas
+(Ajustes → Piezas), asesores en el panel y encender el bot para todos (`BOT_APAGADO_EXCEPTO`).
+

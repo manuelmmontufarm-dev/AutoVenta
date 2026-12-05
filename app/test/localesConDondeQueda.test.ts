@@ -33,7 +33,7 @@ describe("Mundillantas: la pregunta del local dice dónde queda cada uno", () =>
   it("lista los dos con su referencia, y el link de Maps cuando hay", () => {
     const cuerpo = conDondeQueda(bloque);
     expect(cuerpo).toContain("📍 *Mundillantas Falken* (Vía Quevedo km 2 y Manuel Borrero): https://maps.app.goo.gl/swNHGotRKPLJn3LZA");
-    expect(cuerpo).toMatch(/📍 \*Mundillantas Kenda\* \(Vía Quevedo km 1½, a una cuadra del Banco Pichincha\): https:\/\/www\.google\.com\/maps\/search\//);
+    expect(cuerpo).toContain("📍 *Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://maps.app.goo.gl/ebiDSMGBpNST35KH8");
     expect(cuerpo).not.toMatch(/competimotor/i);
     // La pregunta va al final, pegada a los botones.
     expect(cuerpo.endsWith(bloque)).toBe(true);
@@ -55,7 +55,7 @@ describe("Mundillantas: la pregunta del local dice dónde queda cada uno", () =>
     const lineas = bloque.split("\n");
     expect(lineas).toHaveLength(2);
     for (const linea of lineas) expect(linea).toMatch(/^📍 \*[^*]+\* \([^)]+\): https:\/\//);
-    expect(bloque).toContain("Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://www.google.com/maps/search/");
+    expect(bloque).toContain("Mundillantas Kenda* (Vía Quevedo km 1½, a una cuadra del Banco Pichincha): https://maps.app.goo.gl/ebiDSMGBpNST35KH8");
   });
 
   it("con un local elegido, solo ese", () => {

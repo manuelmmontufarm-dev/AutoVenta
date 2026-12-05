@@ -129,10 +129,10 @@ describe("origen por marca: dónde se hace y de qué tecnología", () => {
 });
 
 describe("lo respondido sale de los pendientes; lo que falta, queda", () => {
-  it("sin país, sin qué incluye, sin demora, sin quién paga; el costo del envío y la promo de diciembre siguen", () => {
+  it("sin país, sin qué incluye, sin demora, sin quién paga; el costo del envío sigue (diciembre lo sube Carlos en el panel, 5-dic)", () => {
     const f = faltantesDelPerfil(negocio).join(" | ");
     expect(f).not.toMatch(/pa[ií]s de origen|qu[eé] incluye|cu[aá]nto demora|qui[eé]n paga/i);
     expect(f).toMatch(/cu[aá]nto cuesta/i);
-    expect(f).toMatch(/diciembre/i);
+    expect(f).not.toMatch(/diciembre/i);
   });
 });

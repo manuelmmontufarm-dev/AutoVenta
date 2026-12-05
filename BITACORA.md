@@ -1,3 +1,13 @@
+## 5-dic-2026 · Mundillantas · Logo original, mapa del local Tsáchila (Kenda) y pendientes al día (feat/mundillantas-locales-logo)
+
+- **Qué:** El local Kenda (= «Tsáchila») tiene su ficha de Google Maps y sus coordenadas; ya no sale la
+  búsqueda de Maps ni el pin prestado de Falken, y «local Tsáchila» elige ese local. El logo original de
+  Mundillantas va en las piezas, los PDF y el selector de marcas del panel. Del perfil salen dos pendientes:
+  el pin de Kenda y la promoción de diciembre (la sube Carlos en Promociones). Horarios: sin cambio.
+- **Por qué:** Carlos Romero mandó el 5-dic lo que faltaba («Tsáchila es Kenda y Falken es Matriz», el pin,
+  horarios iguales a Competimotor, el logo) y Joaquín el link del local el 4-dic.
+- **Horas:** 0,5
+
 ## 4-dic-2026 · Cuenta · El costo de IA lo ve solo Manuel (fix/ia-solo-manuel)
 
 - **Qué:** Con la IA incluida, el consumo de IA y sus impuestos los ve solo soporte (usuario «manuel» o la
