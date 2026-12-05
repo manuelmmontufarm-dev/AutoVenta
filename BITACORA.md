@@ -4,6 +4,9 @@
   búsqueda de Maps ni el pin prestado de Falken, y «local Tsáchila» elige ese local. El logo original de
   Mundillantas va en las piezas, los PDF y el selector de marcas del panel. Del perfil salen dos pendientes:
   el pin de Kenda y la promoción de diciembre (la sube Carlos en Promociones). Horarios: sin cambio.
+- **Después (fix/mundillantas-logo-panel):** el logo nuevo también en el panel YA construido
+  (`app/site/admin/marcas/` y `demo-showroom-gp/marcas/`), que es el que sirve producción; el primer PR solo
+  lo había puesto en `hub/public/`.
 - **Por qué:** Carlos Romero mandó el 5-dic lo que faltaba («Tsáchila es Kenda y Falken es Matriz», el pin,
   horarios iguales a Competimotor, el logo) y Joaquín el link del local el 4-dic.
 - **Horas:** 0,5
