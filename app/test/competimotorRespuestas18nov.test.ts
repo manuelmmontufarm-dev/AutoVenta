@@ -99,21 +99,22 @@ describe("garantías por marca (hoja Garantías)", () => {
 });
 
 describe("conocimiento de marcas: origen, km y tecnología", () => {
-  it("Kenda: China, tecnología taiwanesa 100 % garantizada, hasta 70.000 km", () => {
+  it("Kenda: marca taiwanesa 100 % garantizada, hasta 70.000 km", () => {
     const k = respaldoDeMarca("KENDA")!;
-    expect(k.origen.pais).toBe("China");
-    expect(k.origen.fraseDeVenta).toMatch(/tecnolog[ií]a taiwanesa/i);
+    expect(k.origen.pais).toBe("Taiwán");
+    expect(k.origen.fraseDeVenta).toMatch(/marca taiwanesa/i);
+    expect(k.origen.fraseDeVenta).not.toMatch(/China/i);
     expect(k.kmPromedio).toBe(70000);
     expect(k.seguroMeses).toBe(12);
     expect(k.garantiaFabricaAnios).toBe(1);
   });
 
   // El país llegó esa misma noche (ver competimotorRespuestas2): Tailandia.
-  it("Falken: tecnología japonesa y reforzada, hasta 100.000 km, hecha en Tailandia", () => {
+  it("Falken: marca japonesa y reforzada, hasta 100.000 km", () => {
     const f = respaldoDeMarca("FALKEN")!;
     expect(f.origen.fraseDeVenta).toMatch(/japonesa/i);
     expect(f.origen.fraseDeVenta).toMatch(/reforzad/i);
-    expect(f.origen.pais).toBe("Tailandia");
+    expect(f.origen.pais).toBe("Japón");
     expect(f.kmPromedio).toBe(100000);
     expect(f.seguroMeses).toBe(18);
     expect(f.garantiaFabricaAnios).toBe(1.5);

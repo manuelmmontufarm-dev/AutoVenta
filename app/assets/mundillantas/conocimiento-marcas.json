@@ -1,12 +1,12 @@
 {
  "version": "1",
  "generado": "2026-11-18",
- "proposito": "Origen, tecnología, garantía, seguro y rendimiento por marca, tal como Jenny los devolvió el 18-nov-2026 (docs/clientes/Preguntas-Competimotor-Mundillantas-respondido-18nov.xlsx, hojas Preguntas y Garantías). 20-nov-2026: Carlos corrigió que el seguro contra impacto es SOLO de Kenda y Falken; Winrun y Maxxis quedan con seguro 0 (= no tienen) y su garantía de fábrica. El país de origen llegó esa noche: dónde se hace cada una y de qué tecnología es. Los km son los que ella escribió con «hasta»: se dicen como máximo aproximado.",
+ "proposito": "Origen, tecnología, garantía, seguro y rendimiento por marca, tal como Jenny los devolvió el 18-nov-2026 (docs/clientes/Preguntas-Competimotor-Mundillantas-respondido-18nov.xlsx, hojas Preguntas y Garantías). 20-nov-2026: Carlos corrigió que el seguro contra impacto es SOLO de Kenda y Falken; Winrun y Maxxis quedan con seguro 0 (= no tienen) y su garantía de fábrica. El país de origen llegó esa noche (dónde se hace cada una); desde el 6-dic-2026 se dice SOLO el país de la marca (Kenda y Maxxis Taiwán, Falken Japón, Winrun China), nunca dónde se fabricó el lote. Los km son los que ella escribió con «hasta»: se dicen como máximo aproximado.",
  "marcas": {
   "KENDA": {
    "origen": {
-    "pais": "China",
-    "frase_de_venta": "Kenda se hace en China y es de tecnología taiwanesa, 100 % garantizada."
+    "pais": "Taiwán",
+    "frase_de_venta": "Kenda es una marca taiwanesa, 100 % garantizada."
    },
    "garantia_fabrica": {
     "anios": 1,
@@ -24,8 +24,8 @@
   },
   "FALKEN": {
    "origen": {
-    "pais": "Tailandia",
-    "frase_de_venta": "Falken se hace en Tailandia y es de tecnología japonesa; viene reforzada: son llantas reforzadas."
+    "pais": "Japón",
+    "frase_de_venta": "Falken es una marca japonesa; viene reforzada: son llantas reforzadas."
    },
    "garantia_fabrica": {
     "anios": 1.5,
@@ -44,7 +44,7 @@
   "WINRUN": {
    "origen": {
     "pais": "China",
-    "frase_de_venta": "Winrun se hace en China; es una de las líneas de la marca Kenda."
+    "frase_de_venta": "Winrun es una marca china; es una de las líneas de la marca Kenda."
    },
    "garantia_fabrica": {
     "anios": 0.5,
@@ -62,8 +62,8 @@
   },
   "MAXXIS": {
    "origen": {
-    "pais": "China",
-    "frase_de_venta": "Maxxis se hace en China y es de tecnología taiwanesa."
+    "pais": "Taiwán",
+    "frase_de_venta": "Maxxis es una marca taiwanesa."
    },
    "garantia_fabrica": {
     "anios": 1,
