@@ -130,6 +130,54 @@ export function LineChart({ data, unidad, fmt = (v) => String(v), ancho = 560, a
   );
 }
 
+/* ── Varias líneas en el mismo gráfico: una por serie, cada una con su color ──
+   Para ver dos marcas en los mismos ejes. Todas las series traen los mismos
+   rótulos de X, en el mismo orden. */
+
+export interface Serie {
+  nombre: string;
+  color: string;
+  data: Punto[];
+}
+
+export function LineasChart({ series, unidad, fmt = (v) => String(v), ancho = 560, alto = 220, cadaX, etiqueta }: Omit<BaseProps, "data"> & { series: Serie[] }) {
+  const base = series[0]?.data ?? [];
+  const g = useGeometria({ data: series.flatMap((s) => s.data), ancho, alto });
+  const [tip, setTip] = useState<number | null>(null);
+  if (base.length === 0) return <Vacio alto={alto} />;
+  const n = base.length;
+  const slot = g.iw / n;
+  const x = (i: number) => g.L + slot * i + slot / 2;
+  const cada = cadaX ?? (n > 8 ? 2 : 1);
+  return (
+    <svg viewBox={`0 0 ${ancho} ${alto}`} className="block w-full" style={{ overflow: "visible" }} role="img" aria-label={etiqueta ?? `${unidad}: ${series.map((s) => s.nombre).join(" y ")}`} onMouseLeave={() => setTip(null)}>
+      <Ejes L={g.L} T={g.T} iw={g.iw} ih={g.ih} pasos={g.pasos} paso={g.paso} unidad={unidad} fmt={fmt} />
+      {series.map((s) => (
+        <g key={s.nombre}>
+          <polyline points={s.data.map((d, i) => `${x(i)},${g.y(d.y)}`).join(" ")} fill="none" stroke={s.color} strokeWidth={1.75} />
+          {s.data.map((d, i) => (
+            <circle key={i} cx={x(i)} cy={g.y(d.y)} r={tip === i ? 4 : 2.5} fill={tip === i ? s.color : "#ffffff"} stroke={s.color} strokeWidth={1.5} />
+          ))}
+        </g>
+      ))}
+      {base.map((d, i) => (
+        <g key={i} onMouseEnter={() => setTip(i)} onTouchStart={() => setTip(i)}>
+          <rect x={x(i) - slot / 2} y={g.T} width={slot} height={g.ih} fill="transparent" />
+          {(i % cada === 0 || i === n - 1) && (
+            <text x={x(i)} y={g.T + g.ih + 18} textAnchor="middle" fontFamily={MONO} fontSize={11} fill="var(--color-text2)">{d.x}</text>
+          )}
+        </g>
+      ))}
+      {tip !== null && (
+        <Tooltip
+          x={x(tip)} y={g.y(Math.max(...series.map((s) => s.data[tip]?.y ?? 0)))} L={g.L} iw={g.iw}
+          texto={`${base[tip].x} · ${series.map((s) => `${s.nombre} ${fmt(s.data[tip]?.y ?? 0)}`).join(" · ")}`}
+        />
+      )}
+    </svg>
+  );
+}
+
 function Vacio({ alto }: { alto: number }) {
   return (
     <div className="grid place-items-center text-[13px] text-text2" style={{ height: alto / 2 }}>
@@ -257,7 +305,7 @@ export interface PuntoPareado {
 }
 
 export function BarrasPareadas({
-  data, unidad, fmt = (v) => String(v), ancho = 560, alto = 200, etiqueta,
+  data, unidad, fmt = (v) => String(v), ancho = 560, alto = 200, etiqueta, colores,
 }: {
   data: PuntoPareado[];
   unidad: string;
@@ -265,6 +313,8 @@ export function BarrasPareadas({
   ancho?: number;
   alto?: number;
   etiqueta?: string;
+  /** El color de cada serie cuando no son «bot contra tienda» (p. ej. una marca contra la otra). */
+  colores?: [string, string];
 }) {
   const [tip, setTip] = useState<number | null>(null);
   const id = useId();
@@ -283,8 +333,8 @@ export function BarrasPareadas({
       {data.map((d, i) => (
         <g key={i} onMouseEnter={() => setTip(i)} onTouchStart={() => setTip(i)}>
           <rect x={x(i) - slot / 2} y={T} width={slot} height={ih} fill="transparent" />
-          <rect x={x(i) - w - 1} y={y(d.a)} width={w} height={Math.max(0, T + ih - y(d.a))} rx={2} fill={tip === i ? "var(--color-reddark)" : "var(--color-signal)"} />
-          <rect x={x(i) + 1} y={y(d.b)} width={w} height={Math.max(0, T + ih - y(d.b))} rx={2} fill={tip === i ? GRIS_TIENDA_TIP : GRIS_TIENDA} />
+          <rect x={x(i) - w - 1} y={y(d.a)} width={w} height={Math.max(0, T + ih - y(d.a))} rx={2} fill={colores ? colores[0] : tip === i ? "var(--color-reddark)" : "var(--color-signal)"} opacity={colores && tip !== null && tip !== i ? 0.55 : 1} />
+          <rect x={x(i) + 1} y={y(d.b)} width={w} height={Math.max(0, T + ih - y(d.b))} rx={2} fill={colores ? colores[1] : tip === i ? GRIS_TIENDA_TIP : GRIS_TIENDA} opacity={colores && tip !== null && tip !== i ? 0.55 : 1} />
           <text x={x(i)} y={T + ih + 18} textAnchor="middle" fontFamily={MONO} fontSize={11} fill="var(--color-text2)">{d.x}</text>
         </g>
       ))}

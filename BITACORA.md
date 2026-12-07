@@ -1,3 +1,16 @@
+## 7-dic-2026 · Competimotor/Mundillantas · Métricas de «Las dos» iguales a las de cada marca (feat/las-dos-metricas-iguales)
+
+- **Qué:** La pestaña Métricas de «Las dos marcas» dejó de ser una tabla y ahora es la misma pantalla de
+  Métricas de cada marca (secciones Ventas y General, los mismos números grandes y bloques), con la suma
+  arriba y cada marca en su color dentro del mismo gráfico (`screens/LasDosMetricas.tsx`). Las ventas se
+  cuentan igual que adentro de cada marca: solo las que tienen factura (`comprobables.ventas`), también en
+  el Resumen. Si hay un «ganado» del tablero sin factura, un aviso lo dice y de qué marca es.
+- **Por qué:** Manuel: «que sea el mismo UX más el resumen de las dos… en los mismos gráficos pero con dos
+  colores», y «sale que hay una venta en diciembre pero no la veo ni en Mundi ni en Competi». Esa venta
+  era un chat de Competimotor marcado «ganado» sin factura: «Las dos» sumaba los ganados a mano y las
+  Métricas de cada marca solo las ventas con factura.
+- **Horas:** 2
+
 ## 7-dic-2026 · Competimotor/Mundillantas · Un solo login para las dos marcas (feat/login-unico-marcas)
 
 - **Qué:** El panel de Mundillantas ya no tiene usuarios propios: con `USUARIOS_EN_LA_HERMANA=1` lee y

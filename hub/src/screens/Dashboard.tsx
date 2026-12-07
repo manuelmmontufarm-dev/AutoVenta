@@ -310,7 +310,7 @@ function PlegadoEnMovil({ titulo, children }: { titulo: string; children: ReactN
 }
 
 /** Título de una sección de Métricas: más fuerte que el de un bloque, con una raya de tinta debajo. */
-function Seccion({ id, titulo, sub }: { id: string; titulo: string; sub: string }) {
+export function Seccion({ id, titulo, sub }: { id: string; titulo: string; sub: string }) {
   return (
     <div id={id} className="mt-3 flex scroll-mt-3 flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b-2 border-text pb-1.5">
       <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{titulo}</h2>
@@ -338,7 +338,7 @@ function SaltoDeSeccion() {
   );
 }
 
-function FilaKpis({ children }: { children: ReactNode }) {
+export function FilaKpis({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-line bg-surface lg:grid-cols-4">{children}</div>;
 }
 
@@ -346,7 +346,7 @@ function FilaKpis({ children }: { children: ReactNode }) {
  * Un número grande con su nombre. En el teléfono la nota (qué cuenta ese
  * número) queda plegada y aparece al tocar la celda; en escritorio va siempre.
  */
-function Kpi({ nombre, valor, nota }: { nombre: string; valor: ReactNode; nota: string }) {
+export function Kpi({ nombre, valor, nota, reparto }: { nombre: string; valor: ReactNode; nota: string; /** En «Las dos marcas»: cuánto de ese número es de cada una. */ reparto?: ReactNode }) {
   const [abierta, setAbierta] = useState(false);
   return (
     <div
@@ -359,6 +359,7 @@ function Kpi({ nombre, valor, nota }: { nombre: string; valor: ReactNode; nota: 
         <IconChevronR size={13} className={`mt-0.5 shrink-0 text-text3 transition-transform md:hidden ${abierta ? "rotate-90" : ""}`} />
       </span>
       <span className="tnum font-mono text-[28px] leading-[1.1] font-medium tracking-[-0.02em] md:text-[32px]">{valor}</span>
+      {reparto}
       <span className={`text-[12px] text-text2 ${abierta ? "" : "hidden md:inline"}`}>{nota}</span>
     </div>
   );
@@ -371,7 +372,7 @@ function claveDelMesSiguiente(clave: string): string {
   return mes === 12 ? `${año + 1}-01` : `${año}-${String(mes + 1).padStart(2, "0")}`;
 }
 
-function deliveryLabel(status: string): string {
+export function deliveryLabel(status: string): string {
   const labels: Record<string, string> = {
     queued: "En cola",
     sent: "Enviados",
