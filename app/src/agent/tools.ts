@@ -1047,6 +1047,38 @@ async function sendVisual(
   }
 }
 
+/**
+ * EL AVISO DE LLANTA DE PEDIDO SALE DE LA COTIZACIÓN MISMA (7-dic-2026).
+ *
+ * El aviso «Cotizó una llanta de la lista de pedido» lo armaba la salida del
+ * turno leyendo la huella del agente. Pero tres caminos cotizan SIN el agente
+ * (`cotizarLoElegido`, `recotizar`, `recomendarConLaPieza`): el «sí, cotíceme
+ * las 4» a la única opción salía por uno de ellos y el asesor nunca se
+ * enteraba de que había que conseguir la llanta (simulador, LK2 r1). Ahora la
+ * herramienta avisa al cotizar, por cualquier camino. Si la salida del turno
+ * también avisa, la llave del aviso es la misma y la base lo deja pasar una vez.
+ */
+function conAvisoDeLlantaDePedido(tool: AgentTool, ctx: AgentContext): AgentTool {
+  if (!politica.listaDePedido) return tool;
+  return {
+    ...tool,
+    execute: async (args) => {
+      const resultado = await tool.execute(args);
+      if (/"enviada"\s*:\s*true/.test(resultado)) {
+        const { avisarLlantaDePedido } = await import("../services/llantaDePedidoAlAsesor.js");
+        await avisarLlantaDePedido({
+          conversation: ctx.conversation,
+          huella: [{ herramienta: "generar_cotizacion", argumentos: JSON.stringify(args ?? {}), resultado }],
+          textoDelCliente: ctx.currentUserText,
+        }).catch((e: unknown) => {
+          console.error(`⚠️ Conv ${ctx.conversation.id}: no salió el aviso de llanta de pedido al cotizar:`, e instanceof Error ? e.message : e);
+        });
+      }
+      return resultado;
+    },
+  };
+}
+
 export function buildTools(ctx: AgentContext) {
   /**
    * El uso que el cliente declaró en esta visita (`domain/usoYTipo.ts`): sus
@@ -4850,7 +4882,7 @@ export function buildTools(ctx: AgentContext) {
     fitmentVehiculo,
     prepararOpciones,
     enviarComparacion,
-    generarCotizacion,
+    conAvisoDeLlantaDePedido(generarCotizacion, ctx),
     reenviarCotizacion,
     localMasCercano,
     ubicacionLocales,

@@ -21,7 +21,7 @@ import { ordenarPorCercania, type Direccion } from "../domain/equivalencia.js";
 import { mencionaProducto } from "../domain/guardianNoVendeSolo.js";
 import { formatTireSize, parseTireSize, type TireSize } from "../domain/tireSize.js";
 import { normalizarTipo, tipoDeProducto } from "../domain/tireTypes.js";
-import { itemsDeLaLista, leerListaGuardada } from "./fuentes/listaDePedido.js";
+import { itemsDeLaLista, itemsDeProveedores, leerListaDeProveedoresGuardada, leerListaGuardada } from "./fuentes/listaDePedido.js";
 import { aplicarPreciosEspeciales, msHastaElProximoCambio } from "../domain/preciosEspeciales.js";
 import { aplicarPromociones, msHastaElProximoCambioDePromociones, preciosBaseDe, type PrecioBase, type Promocion } from "../domain/promociones.js";
 import { promocionesParaElCatalogo } from "./promociones.js";
@@ -165,9 +165,27 @@ async function armarCatalogo(resultado: ResultadoDeCatalogo, fuente: IdFuente): 
   // llega sin reinicio). Si falla, queda la última buena: nunca tumba el
   // inventario principal.
   if (politica.listaDePedido) {
-    deLaLista = await leerListaGuardada().then(itemsDeLaLista).catch((e: unknown) => {
-      console.error("⚠️ No se pudo leer la lista de pedido:", e instanceof Error ? e.message : e);
-      return deLaLista;
+    // Dos listas (7-dic-2026): la mayorista (mismo día) y la de proveedores
+    // (Kenda/Falken/Winrun, de un día a otro). Si una falla, queda lo último
+    // bueno de esa. Una llanta repetida vale la primera: la del mismo día.
+    const previasMismoDia = deLaLista.filter((i) => i.listaDePedido !== "de_un_dia_a_otro");
+    const previasProveedores = deLaLista.filter((i) => i.listaDePedido === "de_un_dia_a_otro");
+    const [mismoDia, proveedores] = await Promise.all([
+      leerListaGuardada().then((l) => itemsDeLaLista(l)).catch((e: unknown) => {
+        console.error("⚠️ No se pudo leer la lista de pedido:", e instanceof Error ? e.message : e);
+        return previasMismoDia;
+      }),
+      leerListaDeProveedoresGuardada().then(itemsDeProveedores).catch((e: unknown) => {
+        console.error("⚠️ No se pudo leer la lista de proveedores:", e instanceof Error ? e.message : e);
+        return previasProveedores;
+      }),
+    ]);
+    const vistos = new Set<string>();
+    deLaLista = [...mismoDia, ...proveedores].filter((i) => {
+      const c = i.code.toLowerCase();
+      if (vistos.has(c)) return false;
+      vistos.add(c);
+      return true;
     });
   } else {
     deLaLista = [];

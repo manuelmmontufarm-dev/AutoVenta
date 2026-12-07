@@ -75,6 +75,8 @@ const CATALOGO_POR_ARCHIVO = perfilSim?.catalogo === "archivo";
 const ARCHIVO_CATALOGO = valor("catalogo-archivo", null);
 // La lista de pedido (Competimotor, 4-dic-2026): llantas que se consiguen el mismo día.
 const ARCHIVO_LISTA_PEDIDO = valor("lista-pedido", null);
+// La lista de proveedores (7-dic-2026): Kenda/Falken/Winrun, de un día a otro.
+const ARCHIVO_LISTA_PROVEEDORES = valor("lista-proveedores", null);
 if (ARCHIVO_CATALOGO && !CATALOGO_POR_ARCHIVO) {
   throw new Error("--catalogo-archivo solo vale con un --perfil cuyo catálogo sea «archivo».");
 }
@@ -439,6 +441,7 @@ async function main() {
     const items = await esperarCatalogo();
     console.log(`📋 Catálogo cargado desde el archivo: ${items} productos`);
     if (ARCHIVO_LISTA_PEDIDO) await subirListaDePedido(ARCHIVO_LISTA_PEDIDO);
+    if (ARCHIVO_LISTA_PROVEEDORES) await subirListaDePedido(ARCHIVO_LISTA_PROVEEDORES, "/catalog/pedido/proveedores/import");
   } else if (CATALOGO_POR_ARCHIVO) {
     // Sin archivo no hay nada que esperar: el bot arranca con catálogo vacío y
     // se dice, en vez de esperar un minuto a un catálogo que no va a llegar.
@@ -1341,11 +1344,11 @@ async function subirCatalogoPorArchivo(ruta) {
  * La lista de pedido por la ruta del panel (`POST /api/catalog/pedido/import`).
  * En el simulador no hay marca hermana: no se reenvía a ningún lado.
  */
-async function subirListaDePedido(ruta) {
+async function subirListaDePedido(ruta, endpoint = "/catalog/pedido/import") {
   const archivo = resolve(ruta);
-  if (!existsSync(archivo)) throw new Error(`--lista-pedido: no existe ${archivo}`);
+  if (!existsSync(archivo)) throw new Error(`lista de pedido: no existe ${archivo}`);
   const nombre = archivo.split("/").pop();
-  const r = await fetch(`http://127.0.0.1:${PUERTO_APP}/api/catalog/pedido/import?nombre=${encodeURIComponent(nombre)}&desdeHermana=1`, {
+  const r = await fetch(`http://127.0.0.1:${PUERTO_APP}/api${endpoint}?nombre=${encodeURIComponent(nombre)}&desdeHermana=1`, {
     method: "POST",
     headers: { "x-admin-key": "sim", "Content-Type": "application/octet-stream" },
     body: readFileSync(archivo),
@@ -1353,7 +1356,7 @@ async function subirListaDePedido(ruta) {
   });
   const cuerpo = await r.json().catch(() => ({}));
   if (!r.ok || !cuerpo.ok) throw new Error(`La subida de la lista de pedido falló (HTTP ${r.status}): ${cuerpo.error ?? ""}`);
-  console.log(`📦 Lista de pedido cargada: ${cuerpo.llantas} llantas`);
+  console.log(`📦 Lista cargada (${endpoint}): ${cuerpo.llantas} llantas`);
 }
 
 /** El catálogo sincroniza DESPUÉS de que /health responde; sin esperarlo, el primer turno sale en frío. */

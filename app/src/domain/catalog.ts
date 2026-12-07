@@ -24,6 +24,8 @@ export interface ContificoProductWire {
   imagen?: unknown;
 }
 
+export type OrigenDeLaLista = "mismo_dia" | "de_un_dia_a_otro";
+
 export interface CatalogItem {
   id: string;
   code: string;
@@ -65,6 +67,12 @@ export interface CatalogItem {
    * y al asesor le llega un aviso. Ver `services/fuentes/listaDePedido.ts`.
    */
   deLaListaDePedido?: boolean;
+  /**
+   * De cuál lista de pedido viene (7-dic-2026): la mayorista se consigue el
+   * mismo día; la de proveedores (Kenda, Falken, Winrun) llega de un día a otro
+   * desde otra ciudad. Al cliente se le ofrecen igual; cambia el aviso al asesor.
+   */
+  listaDePedido?: OrigenDeLaLista;
   /**
    * La promoción de precio que esta llanta lleva HOY (Black Friday de
    * Competimotor, 20-nov-2026): la pone `aplicarPreciosEspeciales` al armar el

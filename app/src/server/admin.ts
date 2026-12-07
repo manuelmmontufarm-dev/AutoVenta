@@ -141,7 +141,15 @@ import type { BorradorDePromocion, FocoDeVistaPrevia } from "../services/vistaPr
 import { MODOS_PROMOCION } from "../domain/promocion.js";
 import { negocioPublico } from "./negocioPublico.js";
 import { CABECERA_USUARIO, configDelPuente, leerUsuarioDelPuente, marcasParaElPanel } from "./marcaHermana.js";
-import { estadoListaDePedido, importarListaDePedido, ListaRechazada, quitarListaDePedido } from "../services/fuentes/listaDePedido.js";
+import {
+  estadoListaDePedido,
+  estadoListaDeProveedores,
+  importarListaDePedido,
+  importarListaDeProveedores,
+  ListaRechazada,
+  quitarListaDePedido,
+  quitarListaDeProveedores,
+} from "../services/fuentes/listaDePedido.js";
 import { atenderPendientes, reorganizarEtapas } from "../services/hubMaintenance.js";
 import {
   getChannelConfig,
@@ -2099,6 +2107,43 @@ export function createAdminRouter(): express.Router {
     if (!politica.listaDePedido) return res.status(404).json({ ok: false, error: "Este negocio no usa lista de pedido." });
     await quitarListaDePedido();
     const hermana = req.query.desdeHermana === "1" ? null : await reenviarALaHermana("DELETE", "/catalog/pedido?desdeHermana=1");
+    res.json({ ok: true, hermana });
+  });
+
+  // ── Lista de proveedores: Kenda, Falken, Winrun, de un día a otro (7-dic-2026) ──
+  // Casilla aparte de la mayorista; cada marca se guarda por su lado. Mismo
+  // puente a la marca hermana que la lista de pedido.
+  router.get("/catalog/pedido/proveedores", async (_req, res) => {
+    if (!politica.listaDePedido) return res.json({ ok: true, habilitada: false, marcas: [] });
+    res.json({ ok: true, habilitada: true, marcas: await estadoListaDeProveedores(), conHermana: Boolean(configDelPuente()) });
+  });
+
+  router.post("/catalog/pedido/proveedores/import", archivoCrudo, async (req, res) => {
+    if (!politica.listaDePedido) return res.status(404).json({ ok: false, error: "Este negocio no usa lista de pedido." });
+    const cuerpo = cuerpoDelArchivo(req);
+    if (!cuerpo) return res.status(400).json({ ok: false, error: "Falta el archivo (cuerpo vacío)" });
+    const desdeHermana = req.query.desdeHermana === "1";
+    const nombre = nombreDelArchivo(req);
+    try {
+      const importado = await importarListaDeProveedores(nombre, cuerpo, { origen: desdeHermana ? "marca hermana" : negocio.nombre });
+      const hermana = desdeHermana
+        ? null
+        : await reenviarALaHermana("POST", `/catalog/pedido/proveedores/import?desdeHermana=1&nombre=${encodeURIComponent(nombre)}`, cuerpo);
+      res.json({ ok: true, ...importado, hermana, marcas: await estadoListaDeProveedores() });
+    } catch (error) {
+      res.status(error instanceof ListaRechazada ? 400 : 500).json({
+        ok: false,
+        error: error instanceof Error ? error.message : "No se pudo cargar la lista",
+      });
+    }
+  });
+
+  router.delete("/catalog/pedido/proveedores", async (req, res) => {
+    if (!politica.listaDePedido) return res.status(404).json({ ok: false, error: "Este negocio no usa lista de pedido." });
+    const marca = typeof req.query.marca === "string" && req.query.marca.trim() ? req.query.marca.trim() : null;
+    await quitarListaDeProveedores(marca);
+    const ruta = `/catalog/pedido/proveedores?desdeHermana=1${marca ? `&marca=${encodeURIComponent(marca)}` : ""}`;
+    const hermana = req.query.desdeHermana === "1" ? null : await reenviarALaHermana("DELETE", ruta);
     res.json({ ok: true, hermana });
   });
 
