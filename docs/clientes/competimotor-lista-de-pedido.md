@@ -50,3 +50,26 @@ cd app && node scripts/sim/competimotor-flota.mjs --escenarios scripts/sim/escen
 ```
 
 El Excel de Carlos no se versiona (`scripts/sim/datos/` está en `.gitignore`): copiarlo ahí.
+
+
+## 7-dic-2026 · Tercera lista: proveedores (Kenda, Falken, Winrun), de un día a otro
+
+Carlos, 7-dic: «son 3 en total: 1 el del sistema, el segundo que son llantas de otra bodega, y este
+que va a ser de KENDA, FALKEN y WINRUN … estas sí son bajo pedido, de un día a otro … son llantas en
+otra ciudad». ¿Cómo las ofrece el bot? «Sí, como normal».
+
+- **Casilla aparte**: Panel → Inventario → «Llantas de proveedor, de un día a otro». Se guarda en
+  `settings.catalogo_pedido_proveedores`, así que subirla **no borra** la mayorista.
+- **Una lista por marca**: subir la de Kenda no borra la de Falken; se quita marca por marca. Un Excel
+  con una hoja por marca carga todas de una vez. La misma subida se reenvía a la marca hermana.
+- **El archivo del proveedor no trae columna MARCA**: la marca sale del nombre de la hoja («KENDA»), del
+  título («LISTA DE PRECIOS KENDA…») o del nombre del archivo. Si no se puede saber, se rechaza y pide
+  poner la marca como nombre de la hoja.
+- La descripción repite medida, índice de carga y lonas («155R13C 91/89N KR33 8PR TL»): para la pieza
+  queda «KR33 TL». Las notas al pie («CONDICIONES COMERCIALES…») no cuentan como filas malas.
+- **Al cliente, igual que la mayorista** (misma regla de cuándo se asoma, B tarjeta / C efectivo, como si
+  estuviera en stock). Si una llanta está en las dos listas, vale la de la mayorista (mismo día).
+- **Al asesor**: el aviso dice que viene de otra ciudad y llega de un día a otro — «pídela hoy al
+  proveedor y acuerda con el cliente cuándo la recibe».
+- Primer archivo: «LISTA KENDA 07 DICIEMBRE 2026.xlsx», 205 llantas, 0 filas fuera.
+- Simulador: `escenarios-lista-proveedores.mjs` con `--lista-proveedores`.

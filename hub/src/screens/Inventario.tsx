@@ -11,6 +11,7 @@ import {
   type ResultadoSubida,
 } from "../data/inventario";
 import { useListaDePedido, type ResultadoLista } from "../data/listaDePedido";
+import { useListaDeProveedores, type ResultadoProveedores } from "../data/listaDeProveedores";
 import { navigate } from "../router";
 import { usePermisos } from "../store";
 
@@ -144,6 +145,8 @@ export function Inventario() {
         </Panel>
 
         <ListaDePedido />
+
+        <ListaDeProveedores />
 
         {permisos.verAjustes && (
           <p className="text-[12px] text-text2">
@@ -411,6 +414,132 @@ function ListaDePedido() {
         </div>
       ) : (
         <p className="mx-5 my-5 text-[13px] text-text2 md:mx-6">Todavía no hay lista cargada.</p>
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * LLANTAS DE PROVEEDOR, DE UN DÍA A OTRO (Carlos, 7-dic-2026): la tercera
+ * lista — Kenda, Falken y Winrun que están en otra ciudad. Casilla aparte de la
+ * mayorista; cada marca se guarda por su lado, así que subir la de Kenda no
+ * borra la de Falken. El bot las ofrece igual que las otras («como normal») y
+ * al asesor le avisa que hay que pedirlas ese día.
+ */
+function ListaDeProveedores() {
+  const { habilitada, marcas, conHermana, cargar, subir, quitar } = useListaDeProveedores();
+  const [subiendo, setSubiendo] = useState(false);
+  const [resultado, setResultado] = useState<{ ok: ResultadoProveedores; archivo: string } | { error: string; archivo: string } | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  if (!habilitada) return null;
+
+  const enviar = async (archivo: File) => {
+    setSubiendo(true);
+    setResultado(null);
+    try {
+      setResultado({ ok: await subir(archivo), archivo: archivo.name });
+    } catch (e) {
+      setResultado({ error: e instanceof Error ? e.message : "No se pudo subir el archivo", archivo: archivo.name });
+    } finally {
+      setSubiendo(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+
+  return (
+    <Panel className="overflow-hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-[18px] md:px-6">
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Llantas de proveedor, de un día a otro</h2>
+        <span className="text-[12px] text-text2">Kenda, Falken, Winrun · un Excel por marca</span>
+      </div>
+      <p className="mx-5 mt-2 max-w-[70ch] text-[13px] text-text2 md:mx-6">
+        Igual que la lista de arriba: si Fénix no tiene la medida (o el tipo), el bot las ofrece como cualquier otra, con el
+        Precio B (y el C en efectivo). Al asesor le avisa que hay que pedirla ese día porque llega de otra ciudad.
+        Cada marca se guarda aparte: subir la de Kenda no borra la de Falken.
+        {conHermana ? " Se sube una vez: queda cargada en las dos marcas." : ""}
+      </p>
+
+      <div className="mx-5 mt-4 flex flex-wrap items-center gap-3 md:mx-6">
+        <button
+          type="button"
+          className="btn-signal inline-flex h-11 items-center rounded-[6px] px-5 text-[14px] font-semibold disabled:opacity-60"
+          disabled={subiendo}
+          onClick={() => input.current?.click()}
+        >
+          {subiendo ? "Subiendo…" : "Subir lista de proveedor"}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          accept=".xls,.xlsx,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          className="hidden"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) void enviar(f); }}
+        />
+      </div>
+
+      {resultado && (
+        <div className="mx-5 mt-4 md:mx-6">
+          {"ok" in resultado ? (
+            <div className="flex items-start gap-2 rounded-[6px] border border-line bg-bg p-3 text-[13px]" role="status">
+              <IconCheck size={16} className="mt-px shrink-0 text-ok" />
+              <span>
+                {resultado.ok.mismoArchivo
+                  ? <><b>Esta lista ya estaba cargada</b>: no cambió nada.</>
+                  : <><b>Listo: {resultado.ok.marcas.map((m) => `${m.llantas} ${m.marca}`).join(", ")}</b> de «{resultado.archivo}». El bot ya las usa.</>}
+                {resultado.ok.hermana && (resultado.ok.hermana.ok
+                  ? " También quedó cargada en la otra marca."
+                  : ` No se pudo cargar en la otra marca (${resultado.ok.hermana.error ?? "no contestó"}): súbala también desde ese panel.`)}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2 rounded-[6px] border border-signal/30 bg-signal-tint p-3 text-[13px] text-signal" role="alert">
+              <IconAlert size={16} className="mt-px shrink-0" />
+              <span><b>No se cargó «{resultado.archivo}».</b> {resultado.error}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {marcas.length ? (
+        <ul className="mt-5 flex flex-col divide-y divide-line border-t border-line">
+          {marcas.map((m) => {
+            const fuera = m.descartadas.reduce((n, g) => n + g.filas.length, 0);
+            return (
+              <li key={m.marca} className="px-5 py-4 md:px-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
+                    <Dato etiqueta="Marca" grande>{m.marca}</Dato>
+                    <Dato etiqueta="Llantas" grande>{m.llantas.toLocaleString("es-EC")}</Dato>
+                    <Dato etiqueta="Archivo"><span className="break-all">{m.nombreArchivo}</span></Dato>
+                    <Dato etiqueta="Subida">{fechaLarga(m.subidoEn)}</Dato>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-quiet h-10 rounded-[6px] px-4 text-[13px]"
+                    disabled={subiendo}
+                    onClick={() => {
+                      if (window.confirm(`¿Quitar la lista de ${m.marca}? El bot deja de ofrecer esas llantas.`)) void quitar(m.marca);
+                    }}
+                  >
+                    Quitar {m.marca}
+                  </button>
+                </div>
+                {fuera > 0 && (
+                  <p className="mt-2 text-[12px] text-text3">
+                    {fuera} {fuera === 1 ? "fila no entró" : "filas no entraron"}: {m.descartadas.map((g) => `${g.motivo} (${g.filas.slice(0, 8).join(", ")}${g.filas.length > 8 ? "…" : ""})`).join("; ")}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="mx-5 my-5 text-[13px] text-text2 md:mx-6">Todavía no hay listas de proveedor cargadas.</p>
       )}
     </Panel>
   );

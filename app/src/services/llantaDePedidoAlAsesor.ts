@@ -58,7 +58,22 @@ export async function avisarLlantaDePedido(input: {
   const titulo = cotizada
     ? `Cotizó una llanta de la lista de pedido: ${nombres.join("; ")}${conCantidad}`
     : `Le mostró llantas de la lista de pedido: ${nombres.join("; ")}`;
-  const detalle = `No están en el inventario de Fénix: son de la lista de llantas que se consiguen el mismo día. Al cliente se le ofrecieron como si estuvieran en stock.`;
+  // 7-dic-2026: la lista de proveedores (Kenda/Falken/Winrun) viene de otra
+  // ciudad y llega de un día a otro; la mayorista se consigue el mismo día.
+  const deOtroDia = llantas.some((p) => p.listaDePedido === "de_un_dia_a_otro");
+  const soloDeOtroDia = llantas.every((p) => p.listaDePedido === "de_un_dia_a_otro");
+  const deDonde = soloDeOtroDia
+    ? "son de la lista de proveedores (otra ciudad), llegan de un día a otro"
+    : deOtroDia
+      ? "son de las listas de pedido (las de proveedor llegan de un día a otro desde otra ciudad)"
+      : "son de la lista de llantas que se consiguen el mismo día";
+  const detalle = `No están en el inventario de Fénix: ${deDonde}. Al cliente se le ofrecieron como si estuvieran en stock.`;
+  const conseguir = deOtroDia
+    ? "Pedirla hoy mismo al proveedor (llega de un día a otro) y acordar con el cliente cuándo la recibe."
+    : "Conseguir la llanta hoy y confirmarle al cliente.";
+  const revisar = deOtroDia
+    ? "Revisar con el proveedor que la tenga por si elige una de estas (llega de un día a otro)."
+    : "Revisar que se puede conseguir hoy por si elige una de estas.";
 
   await createBotAlert({
     conversationId: input.conversation.id,
@@ -67,9 +82,7 @@ export async function avisarLlantaDePedido(input: {
     priority: cotizada ? "high" : "medium",
     summary: titulo,
     exactReason: `${detalle} Cliente: «${(input.textoDelCliente ?? "").slice(0, 160)}»`,
-    suggestedAction: cotizada
-      ? "Conseguir la llanta hoy y confirmarle al cliente."
-      : "Revisar que se puede conseguir hoy por si elige una de estas.",
+    suggestedAction: cotizada ? conseguir : revisar,
     dedupeKey,
   });
   const envio = await notifyAdvisor({
@@ -83,8 +96,8 @@ export async function avisarLlantaDePedido(input: {
       ? "El cliente ya tiene la cotización de esta llanta."
       : "El bot se la mostró al cliente entre sus opciones.",
     action: cotizada
-      ? "Consíguela para hoy y confírmale al cliente."
-      : "Revisa que se pueda conseguir hoy por si la elige.",
+      ? (deOtroDia ? "Pídela hoy al proveedor (llega de un día a otro) y acuerda con el cliente cuándo la recibe." : "Consíguela para hoy y confírmale al cliente.")
+      : (deOtroDia ? "Revisa con el proveedor que la tenga por si la elige (llega de un día a otro)." : "Revisa que se pueda conseguir hoy por si la elige."),
   });
   console.log(`📦 Conv ${input.conversation.id}: ${cotizada ? "cotizó" : "mostró"} de la lista de pedido (${nombres.join("; ")}); aviso al asesor ${envio.sent ? "enviado" : envio.skipped ? "sin destinatario o ya enviado" : `falló: ${envio.error}`}.`);
   return { avisado: true, cotizada, llantas: nombres };

@@ -1,3 +1,14 @@
+## 7-dic-2026 · Competimotor/Mundillantas · Lista de proveedores (Kenda, Falken, Winrun) en su propia casilla (feat/lista-proveedores)
+
+- **Qué:** Tercera lista de llantas para el bot: las de proveedor, que están en otra ciudad y llegan de un
+  día a otro. Casilla aparte en Inventario (no borra la mayorista), una lista por marca, lector que saca la
+  marca del nombre de la hoja/título/archivo porque el Excel del proveedor no trae columna MARCA. El bot
+  las ofrece como las demás; el aviso al asesor dice que hay que pedirla ese día.
+- **Por qué:** Carlos mandó «LISTA KENDA 07 DICIEMBRE 2026.xlsx» («son 3 en total … KENDA, FALKEN y
+  WINRUN … de un día a otro … como normal»); en la casilla de la mayorista se rechazaba (sin MARCA) y, de
+  entrar, habría reemplazado las 765 de la mayorista.
+- **Horas:** 1
+
 ## 5-dic-2026 · Avisos · Todo aviso se ve en la app, y una sola app para las dos marcas (feat/avisos-todo-en-la-app)
 
 - **Qué:** La pestaña Avisos muestra TODOS los avisos del negocio (antes solo los del nivel de quien
