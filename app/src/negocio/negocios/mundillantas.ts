@@ -253,13 +253,15 @@ export const MUNDILLANTAS: PerfilDeNegocio = {
     // Cómo se llama SU seguro (no el de Depot, que «cubre golpes, cortes o
     // cualquier daño»). Jenny, 18-nov: «solo con la factura y solo en marcas
     // maxxis, falken, kenda y winrun». Nada más: ni qué cubre ni exclusiones.
-    // Jenny, 18-nov (noche): dónde se hace cada marca y de qué tecnología es.
-    // La primera bandera es el país donde se hace; la segunda, la tecnología.
+    // Solo de dónde es la MARCA, no dónde se fabricó el lote (Manuel y
+    // Joaquín, 6-dic): «CHINA · tecnología taiwanesa» en Kenda se leía como
+    // «Kenda es china». Jenny (18-nov) dijo dónde se hacen; eso queda para
+    // cuando el cliente pregunte, y el país exacto está en el costado.
     origenDeMarcas: {
-      FALKEN: { banderas: ["tailandia", "japon"], pais: "TAILANDIA", nota: "tecnología japonesa" },
-      KENDA: { banderas: ["china", "taiwan"], pais: "CHINA", nota: "tecnología taiwanesa" },
-      MAXXIS: { banderas: ["china", "taiwan"], pais: "CHINA", nota: "tecnología taiwanesa" },
-      WINRUN: { banderas: ["china"], pais: "CHINA", nota: "línea de la marca Kenda" },
+      FALKEN: { banderas: ["japon"], pais: "JAPÓN", nota: "marca japonesa" },
+      KENDA: { banderas: ["taiwan"], pais: "TAIWÁN", nota: "marca taiwanesa" },
+      MAXXIS: { banderas: ["taiwan"], pais: "TAIWÁN", nota: "marca taiwanesa" },
+      WINRUN: { banderas: ["china"], pais: "CHINA", nota: "marca china" },
     },
     seguro: {
       enTexto: "de seguro contra impacto",

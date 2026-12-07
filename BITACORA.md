@@ -10,6 +10,15 @@
   era un chat de Competimotor marcado «ganado» sin factura: «Las dos» sumaba los ganados a mano y las
   Métricas de cada marca solo las ventas con factura.
 - **Horas:** 2
+## 7-dic-2026 · Competimotor/Mundillantas · Solo el país de la marca: Kenda y Maxxis taiwanesas (fix/origen-marca-competimotor)
+
+- **Qué:** La pieza, el conocimiento del bot y el Guardián dicen solo de dónde es la MARCA: Kenda y Maxxis
+  TAIWÁN («marca taiwanesa», una sola bandera), Falken JAPÓN, Winrun CHINA. Sale de la tarjeta
+  «línea de la marca Kenda». Dónde se fabricó el lote ya no se dice; el país exacto está en el costado.
+- **Por qué:** La cotización mostraba Kenda como «CHINA · tecnología taiwanesa» con la bandera china
+  primero (dato de Jenny, 18-nov: dónde se hacen). Joaquín: «kenda no es china … no es el mensaje que se
+  quiere dar … la marca es taiwanesa»; Manuel: «mejor solo poner de dónde es la marca».
+- **Horas:** 1
 
 ## 7-dic-2026 · Competimotor/Mundillantas · Un solo login para las dos marcas (feat/login-unico-marcas)
 
