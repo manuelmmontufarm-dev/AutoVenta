@@ -189,6 +189,8 @@ import {
   actualizarUsuarioHub,
   borrarUsuarioHub,
   cargarUsuariosHub,
+  guardarListaCompartida,
+  listaCompartida,
   crearUsuarioHub,
   estadoClave,
   restablecerClaveHub,
@@ -3401,6 +3403,36 @@ export function createAdminRouter(): express.Router {
     const { invitacion: _codigo, ...sinCodigo } = resto;
     return { ...sinCodigo, estadoClave: estadoClave(completo), invitacionVigente: Boolean(completo.invitacionHash) };
   };
+
+  /**
+   * Un solo login para las dos marcas (7-dic-2026): la marca que no guarda
+   * usuarios (`USUARIOS_EN_LA_HERMANA=1`) lee y escribe aquí la lista entera.
+   * Solo con la clave cruda de ESTE servicio — un usuario con sesión, o el
+   * puente (que siempre dice quién pide), recibe 403: la lista trae hashes.
+   */
+  router.get("/hub-users/compartidos", async (req, res) => {
+    if (req.usuario) {
+      res.status(403).json({ ok: false, error: "Esto solo lo pide el servicio de la otra marca." });
+      return;
+    }
+    try {
+      res.json({ ok: true, usuarios: await listaCompartida() });
+    } catch (error) {
+      res.status(409).json({ ok: false, error: mensaje(error, "No se pudo leer la lista") });
+    }
+  });
+
+  router.put("/hub-users/compartidos", async (req, res) => {
+    if (req.usuario) {
+      res.status(403).json({ ok: false, error: "Esto solo lo pide el servicio de la otra marca." });
+      return;
+    }
+    try {
+      res.json({ ok: true, usuarios: await guardarListaCompartida(req.body) });
+    } catch (error) {
+      res.status(400).json({ ok: false, error: mensaje(error, "No se pudo guardar la lista") });
+    }
+  });
 
   router.get("/hub-users", exigirNivelMaximo, (_req, res) => {
     res.json({ ok: true, usuarios: usuariosHub().map((u) => usuarioParaPanel(u, u)) });
