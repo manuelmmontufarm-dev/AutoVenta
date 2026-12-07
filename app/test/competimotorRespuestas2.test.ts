@@ -6,8 +6,9 @@
  * - Mantenimiento cada 10.000 km (con 2 o 4 llantas): rotación de llantas,
  *   revisión mecánica y nitrógeno gratis.
  * - Instalación: hora y media, porque se hace un chequeo general del carro.
- * - Origen: Falken hecha en Tailandia, tecnología japonesa; Winrun hecha en
- *   China; Maxxis y Kenda hechas en China, tecnología taiwanesa.
+ * - Origen: Jenny dijo dónde se hace cada una (Kenda y Maxxis en China), pero
+ *   desde el 6-dic se dice SOLO el país de la marca: Kenda/Maxxis Taiwán,
+ *   Falken Japón, Winrun China («Kenda no es china», Joaquín).
  */
 import { describe, expect, it } from "vitest";
 
@@ -83,15 +84,15 @@ describe("instalación: hora y media", () => {
   });
 });
 
-describe("origen por marca: dónde se hace y de qué tecnología", () => {
+describe("origen por marca: solo de dónde es la marca (6-dic)", () => {
   const casos = [
-    { marca: "FALKEN", pais: "Tailandia", tecnologia: /japonesa/ },
+    { marca: "FALKEN", pais: "Japón", tecnologia: /japonesa/ },
     { marca: "WINRUN", pais: "China", tecnologia: null },
-    { marca: "MAXXIS", pais: "China", tecnologia: /taiwanesa/ },
-    { marca: "KENDA", pais: "China", tecnologia: /taiwanesa/ },
+    { marca: "MAXXIS", pais: "Taiwán", tecnologia: /taiwanesa/ },
+    { marca: "KENDA", pais: "Taiwán", tecnologia: /taiwanesa/ },
   ];
   for (const { marca, pais, tecnologia } of casos) {
-    it(`${marca}: hecha en ${pais}`, () => {
+    it(`${marca}: marca de ${pais}`, () => {
       const r = respaldoDeMarca(marca)!;
       expect(r.origen.pais).toBe(pais);
       if (tecnologia) expect(r.origen.fraseDeVenta).toMatch(tecnologia);
@@ -100,31 +101,33 @@ describe("origen por marca: dónde se hace y de qué tecnología", () => {
 
   it("el guardián tiene el país de las cuatro como hecho", () => {
     const hecho = hechoDeOrigenDeMarcas() ?? "";
-    expect(hecho).toContain("FALKEN: Tailandia");
+    expect(hecho).toContain("FALKEN: Japón");
     expect(hecho).toContain("WINRUN: China");
-    expect(hecho).toContain("MAXXIS: China");
-    expect(hecho).toContain("KENDA: China");
+    expect(hecho).toContain("MAXXIS: Taiwán");
+    expect(hecho).toContain("KENDA: Taiwán");
   });
 
-  it("el conocimiento de modelos ya no dice otra cosa", () => {
+  it("el conocimiento de modelos dice solo el país de la marca (6-dic)", () => {
     const modelos = JSON.parse(readFileSync(new URL("../assets/mundillantas/conocimiento-modelos.json", import.meta.url), "utf8"));
-    expect(modelos.temas.origen).toMatch(/Falken hecha en Tailandia/);
-    expect(modelos.temas.origen).not.toMatch(/Winrun china, una l[ií]nea de Kenda/);
+    expect(modelos.temas.origen).toMatch(/Kenda TAIWANESA/);
+    expect(modelos.temas.origen).not.toMatch(/Kenda hecha en China|Falken hecha en Tailandia/);
   });
 
-  it("la pieza dibuja el país donde se hace y la tecnología (Falken: TAILANDIA · tecnología japonesa)", () => {
+  it("la pieza dibuja solo de dónde es la marca: Kenda y Maxxis TAIWÁN, nunca CHINA", () => {
     const linea = (brand: string) => ({
       brand, design: "ZE310", sizeLabel: "205/55R16", loadSpeedLabel: "91V", loadSpeedTranslation: null,
       quantity: 4, unitConIva: 80, pvpConIva: null, availability: "available" as const,
       golpesMeses: 18, fabricaAnios: 1.5, photoUri: "data:image/png;base64,iVBORw0KGgo=",
     });
     const de = (brand: string) => textoDe(quotePosterDiaNoche({ number: "COT-1", dateLabel: "18 / 11 / 2026", line: linea(brand), total: 320 }, "noche"));
-    expect(de("FALKEN")).toMatch(/TAILANDIA\s+•\s+tecnología japonesa/);
-    expect(de("FALKEN")).not.toContain("JAPÓN");
-    expect(de("KENDA")).toMatch(/CHINA\s+•\s+tecnología taiwanesa/);
-    expect(de("MAXXIS")).toMatch(/CHINA\s+•\s+tecnología taiwanesa/);
-    expect(de("WINRUN")).toMatch(/CHINA/);
-    expect(de("WINRUN")).not.toMatch(/alemana/);
+    expect(de("FALKEN")).toMatch(/JAPÓN\s+•\s+marca japonesa/);
+    expect(de("FALKEN")).not.toContain("TAILANDIA");
+    expect(de("KENDA")).toMatch(/TAIWÁN\s+•\s+marca taiwanesa/);
+    expect(de("KENDA")).not.toMatch(/CHINA/);
+    expect(de("MAXXIS")).toMatch(/TAIWÁN\s+•\s+marca taiwanesa/);
+    expect(de("MAXXIS")).not.toMatch(/CHINA/);
+    expect(de("WINRUN")).toMatch(/CHINA\s+•\s+marca china/);
+    expect(de("WINRUN")).not.toMatch(/alemana|l[ií]nea de la marca/);
   });
 });
 
