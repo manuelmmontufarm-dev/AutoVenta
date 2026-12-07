@@ -16,6 +16,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { sql } from "../db/client.js";
 import { negocio } from "../negocio/index.js";
+import { configDelPuente, type ConfigDelPuente } from "./puenteConfig.js";
 import type { Permisos, Rol, Usuario } from "../server/auth.js";
 
 export interface UsuarioHub extends Usuario {
@@ -122,8 +123,64 @@ function clonar(lista: UsuarioHub[]): UsuarioHub[] {
   return lista.map((u) => ({ ...u, permisos: { ...u.permisos } }));
 }
 
+// ── Un solo login para las dos marcas (7-dic-2026) ───────────────────────────
+//
+// Manuel: «Carlos, Joaquín, Jenny y yo y los registrados entran a Mundillantas
+// por el mismo login, un solo login para Competi y Mundi». Carlos abrió el
+// panel de Mundillantas y en el desplegable solo estaba Manuel: cada servicio
+// tenía su propia lista.
+//
+// Ahora el servicio que tiene `USUARIOS_EN_LA_HERMANA=1` (Mundillantas) NO
+// guarda usuarios: lee y escribe la lista del servicio de la marca hermana
+// (Competimotor) por `/api/hub-users/compartidos`, con la clave de ese
+// servicio (`MARCA_HERMANA_URL` + `MARCA_HERMANA_KEY`). Mismo usuario, misma
+// clave, mismos permisos en los dos paneles; crear a alguien o cambiar su clave
+// desde cualquiera de los dos vale para ambos. Si la hermana no contesta, el
+// login sigue con lo último que se supo (como cuando la base calla).
+
+/** La hermana dueña de la lista, o null si esta lista es propia. */
+export function duenaDeLosUsuarios(env: NodeJS.ProcessEnv = process.env): ConfigDelPuente | null {
+  const flag = (env.USUARIOS_EN_LA_HERMANA ?? "").trim().toLowerCase();
+  if (flag !== "1" && flag !== "true" && flag !== "si" && flag !== "sí") return null;
+  return configDelPuente(env);
+}
+
+const RUTA_COMPARTIDOS = "/api/hub-users/compartidos";
+
+async function leerDeLaHermana(duena: ConfigDelPuente): Promise<UsuarioHub[]> {
+  const r = await fetch(`${duena.url}${RUTA_COMPARTIDOS}`, {
+    headers: { "x-admin-key": duena.clave },
+    signal: AbortSignal.timeout(8000),
+  });
+  const dato = (await r.json().catch(() => ({}))) as { ok?: boolean; usuarios?: unknown; error?: string };
+  if (!r.ok || dato.ok === false) throw new Error(dato.error ?? `la marca hermana respondió ${r.status}`);
+  return ListaSchema.parse(dato.usuarios);
+}
+
+async function escribirEnLaHermana(duena: ConfigDelPuente, lista: UsuarioHub[]): Promise<UsuarioHub[]> {
+  const r = await fetch(`${duena.url}${RUTA_COMPARTIDOS}`, {
+    method: "PUT",
+    headers: { "x-admin-key": duena.clave, "content-type": "application/json" },
+    body: JSON.stringify({ usuarios: lista }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const dato = (await r.json().catch(() => ({}))) as { ok?: boolean; usuarios?: unknown; error?: string };
+  if (!r.ok || dato.ok === false) throw new Error(dato.error ?? `la marca hermana respondió ${r.status}`);
+  return ListaSchema.parse(dato.usuarios);
+}
+
 /** Trae la lista guardada. Si nunca se guardó, deja la semilla. */
 export async function cargarUsuariosHub(): Promise<void> {
+  const duena = duenaDeLosUsuarios();
+  if (duena) {
+    try {
+      espejo = await leerDeLaHermana(duena);
+      espejoAt = Date.now();
+    } catch (error) {
+      console.error("⚠️ No se pudo leer los usuarios de la marca hermana:", error instanceof Error ? error.message : error);
+    }
+    return;
+  }
   try {
     const [row] = await sql<{ value: unknown }[]>`select value from settings where key = 'hub_users'`;
     if (row) {
@@ -143,25 +200,36 @@ export async function cargarUsuariosHub(): Promise<void> {
   }
 }
 
+function refrescarSiViejo(): void {
+  if (Date.now() - espejoAt > ESPEJO_TTL_MS) {
+    espejoAt = Date.now(); // evita disparar N refrescos en ráfaga
+    void cargarUsuariosHub();
+  }
+}
+
 /**
  * Lectura síncrona para el gate. Si el espejo está viejo dispara un refresco de
  * fondo — el gate no puede esperar a la base en cada petición.
  */
 export function usuariosHub(): UsuarioHub[] {
-  if (Date.now() - espejoAt > ESPEJO_TTL_MS) {
-    espejoAt = Date.now(); // evita disparar N refrescos en ráfaga
-    void cargarUsuariosHub();
-  }
+  refrescarSiViejo();
   return clonar(espejo);
 }
 
 export function usuarioHubPorId(id: string): UsuarioHub | null {
+  refrescarSiViejo();
   const u = espejo.find((x) => x.id === id);
   return u ? { ...u, permisos: { ...u.permisos } } : null;
 }
 
 async function guardar(lista: UsuarioHub[]): Promise<UsuarioHub[]> {
   const valida = ListaSchema.parse(lista);
+  const duena = duenaDeLosUsuarios();
+  if (duena) {
+    espejo = await escribirEnLaHermana(duena, valida);
+    espejoAt = Date.now();
+    return clonar(espejo);
+  }
   await sql`
     insert into settings (key, value) values ('hub_users', ${sql.json(valida)})
     on conflict (key) do update set value = excluded.value, updated_at = now()
@@ -313,6 +381,24 @@ export async function nuevaInvitacionHub(id: string): Promise<UsuarioHub & { inv
   const editado: UsuarioHub = { ...actual, invitacionHash: crearHashDeClave(invitacion) };
   await guardar(espejo.map((u) => (u.id === id ? editado : u)));
   return { ...editado, permisos: { ...editado.permisos }, invitacion };
+}
+
+/**
+ * Lo que pide la marca hermana que no guarda usuarios propios: la lista
+ * COMPLETA (con los hashes, que allá hacen falta para comprobar la clave).
+ * Solo se sirve con la clave cruda del servicio; ver la ruta en admin.ts.
+ */
+export async function listaCompartida(): Promise<UsuarioHub[]> {
+  if (duenaDeLosUsuarios()) throw new Error("Este servicio no es el dueño de los usuarios");
+  await cargarUsuariosHub();
+  return clonar(espejo);
+}
+
+/** La marca hermana guarda la lista entera (creó, editó o activó a alguien allá). */
+export async function guardarListaCompartida(input: unknown): Promise<UsuarioHub[]> {
+  if (duenaDeLosUsuarios()) throw new Error("Este servicio no es el dueño de los usuarios");
+  const usuarios = (input as { usuarios?: unknown } | null)?.usuarios;
+  return guardar(ListaSchema.parse(usuarios));
 }
 
 /** Solo para pruebas: fija la lista en memoria sin tocar la base. */

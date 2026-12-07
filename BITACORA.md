@@ -1,3 +1,14 @@
+## 7-dic-2026 · Competimotor/Mundillantas · Un solo login para las dos marcas (feat/login-unico-marcas)
+
+- **Qué:** El panel de Mundillantas ya no tiene usuarios propios: con `USUARIOS_EN_LA_HERMANA=1` lee y
+  escribe la lista de Competimotor por `/api/hub-users/compartidos` (solo con la clave del servicio).
+  Mismo usuario, misma clave y mismos permisos en los dos paneles. `HUB_PIN` de Mundillantas igualado al
+  de Competimotor para que la clave compartida de Manuel también sea una sola.
+- **Por qué:** Carlos entró al panel de Mundillantas y en el desplegable solo estaba Manuel. Manuel:
+  «Carlos, Joaquín, Jenny y yo y los registrados entran a Mundillantas por el mismo login, un solo login
+  para Competi y Mundi».
+- **Horas:** 1
+
 ## 7-dic-2026 · Competimotor/Mundillantas · Lista de proveedores (Kenda, Falken, Winrun) en su propia casilla (feat/lista-proveedores)
 
 - **Qué:** Tercera lista de llantas para el bot: las de proveedor, que están en otra ciudad y llegan de un
