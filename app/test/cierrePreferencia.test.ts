@@ -272,10 +272,10 @@ describe.sequential("Cierre por preferencia — reunión del 25-ago", () => {
       expect(texto).not.toContain("¿Necesita alguna recomendación?");
     });
 
-    it("el descuento en efectivo se confirma en sucursal, sin monto y sin negarlo", () => {
+    it("Depot (8-dic): en efectivo no hay descuento aparte, es el mismo precio", () => {
       const texto = prompts.buildSystemPrompt();
-      expect(texto).toMatch(/descuento adicional pagando en efectivo/i);
-      expect(texto).toMatch(/se confirma en la sucursal/);
+      expect(texto).toMatch(/En efectivo NO hay descuento aparte/);
+      expect(texto).not.toMatch(/se confirma en la sucursal/);
     });
 
     it("lo INCLUIDO se afirma; el playbook compacto dice lo mismo (regla de los dos lados)", async () => {

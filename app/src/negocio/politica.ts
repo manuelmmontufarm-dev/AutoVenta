@@ -39,6 +39,15 @@ export interface PoliticaComercial {
    */
   descuentoEnEfectivo: string | null;
   /**
+   * La frase COMPLETA que dice que pagar en efectivo o transferencia cuesta LO
+   * MISMO que con tarjeta (no hay descuento aparte por efectivo), o null/ausente.
+   * Es lo contrario de `descuentoEnEfectivo` y no van juntas: con esta, el
+   * candado `sin_descuento_negado` se da vuelta y quita las frases que AFIRMAN
+   * un descuento por efectivo. Depot desde el 8-dic-2026 (Manuel: «el precio es
+   * el mismo con efectivo o tarjeta, o sea 25 % off para todos»).
+   */
+  precioIgualConCualquierPago?: string | null;
+  /**
    * ¿Las cotizaciones de este negocio traen descuento? Si es false, la pregunta
    * del día de la visita no puede decir «le aplican el descuento de su
    * cotización»: en Competimotor no hay descuento y la frase salía en 16 de 18
@@ -383,6 +392,7 @@ export function faltantesDeLaPolitica(valores: PoliticaComercial): string[] {
   for (const forma of valores.formasDePago) if (pendiente(forma)) faltantes.push(`Política · forma de pago «${forma}»`);
   if (pendiente(valores.cuotasSinIntereses)) faltantes.push("Política · cuotas sin intereses");
   if (pendiente(valores.descuentoEnEfectivo)) faltantes.push("Política · descuento en efectivo");
+  if (pendiente(valores.precioIgualConCualquierPago ?? null)) faltantes.push("Política · mismo precio con cualquier pago");
   if (pendiente(valores.beneficioDeRedes)) faltantes.push("Política · beneficio de redes");
   for (const servicio of valores.serviciosQueOfrece) if (pendiente(servicio)) faltantes.push(`Política · servicio «${servicio}»`);
   if (pendiente(valores.gentilicio)) faltantes.push("Política · gentilicio");

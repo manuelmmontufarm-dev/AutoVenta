@@ -69,3 +69,21 @@ export function achicarPieza(png: Buffer, ancho: number): Buffer {
     return png;
   }
 }
+
+/**
+ * EL PANEL MUESTRA LA PIEZA QUE SALIÓ, NO UNA DIBUJADA HOY (8-dic-2026).
+ *
+ * Competimotor, conv 3600: a las 08:42 el cliente recibió la lámina con dos
+ * llantas (Tourador y Kenda KR601). A las 10:23 subieron el Excel de Fénix sin
+ * la KR601 (se vendió) y el panel, que redibujaba la pieza con el catálogo de
+ * ESE momento, mostraba «UNA OPCIÓN PARA SU MEDIDA». Manuel: «aquí le mando
+ * dos opciones pero en las opciones enviadas solo le paso una foto». Pasó 4
+ * veces desde el 4-dic. Ahora cada pieza enviada se guarda (a 900 px, unos
+ * 300 kB en vez de ~900 kB) junto al mensaje, y el panel sirve esa.
+ */
+export const ANCHO_PIEZA_GUARDADA = 900;
+
+/** La pieza tal como se le mandó al cliente, lista para guardar (achicada). */
+export function piezaParaGuardar(png: Buffer): Buffer {
+  return achicarPieza(png, ANCHO_PIEZA_GUARDADA);
+}

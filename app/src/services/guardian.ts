@@ -80,7 +80,7 @@ import { hechoDeTemporadaParaElGuardian } from "./hechosDeTemporada.js";
 import { formatStoreHours, getGuardianConfig, getPiecesConfig, getStoreHours } from "./settings.js";
 import { faltanteDeCotizacion } from "./stockCorto.js";
 import { alcanzaParaVender, nombraElStockAlCliente, REGLA_STOCK_CORTO_SE_VENDE, stockCortoSeVende } from "../domain/stockCorto.js";
-import { hayDescuentoEnEfectivo, politicaDePagos } from "../domain/datosDelNegocio.js";
+import { hayDescuentoEnEfectivo, hayPrecioIgualConCualquierPago, politicaDePagos } from "../domain/datosDelNegocio.js";
 import { politica } from "../negocio/politica.js";
 import { REGLA_SIN_NO_HAY_GUARDIAN } from "../domain/sinNoHay.js";
 import { hechoDePromocionPorCantidad } from "../domain/promociones.js";
@@ -409,6 +409,11 @@ export function hechoDePagos(): string {
     return base
       + "Que en efectivo hay un descuento es CIERTO: NO lo borres, NO digas que el precio es el mismo en efectivo ni que no hay descuento, "
       + "y NO agregues una cifra (el monto lo confirman en el local).";
+  }
+  if (hayPrecioIgualConCualquierPago()) {
+    return base
+      + "En efectivo, con tarjeta o por transferencia es el MISMO precio: decir que pagando en efectivo hay un descuento aparte "
+      + "(o que «se lo confirman en el local») es **hecho_comercial_inventado** y se corrige con esta política.";
   }
   return `${base}No hay descuento por efectivo ni cuotas fuera de lo dicho: NO los prometas.`;
 }

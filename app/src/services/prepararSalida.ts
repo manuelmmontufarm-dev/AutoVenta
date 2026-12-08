@@ -82,7 +82,8 @@ import { sinFraseColgando } from "../domain/fraseColgando.js";
 import { soloQuitaOReordena } from "../domain/soloQuita.js";
 import { esFraseDelDescuento, hablaDelDescuento, respuestaDelDescuento } from "../domain/ahorro.js";
 import { ahorroVigente } from "./ahorroVigente.js";
-import { DESCUENTO_LO_CONFIRMA_EL_ASESOR, hayDescuentoEnEfectivo, hayPoliticaDePagos, preguntaPorDescuentoEnEfectivo, sinFrasesDeDescuentoSinDato, mencionaDescuentoEnEfectivo, politicaDePagos, preguntaPorElPago, niegaDescuentoEnEfectivo, respondeElPagoCompleto, sinDescuentoNegado, sinPagoSinRespuesta } from "../domain/datosDelNegocio.js";
+import { pideQueSeLaRepitan, sinPreciosYaListados } from "../domain/preciosYaListados.js";
+import { DESCUENTO_LO_CONFIRMA_EL_ASESOR, hayDescuentoEnEfectivo, hayPrecioIgualConCualquierPago, sinDescuentoAfirmado, hayPoliticaDePagos, preguntaPorDescuentoEnEfectivo, sinFrasesDeDescuentoSinDato, mencionaDescuentoEnEfectivo, politicaDePagos, preguntaPorElPago, niegaDescuentoEnEfectivo, respondeElPagoCompleto, sinDescuentoNegado, sinPagoSinRespuesta } from "../domain/datosDelNegocio.js";
 import { sinNumerosDeCotizacion } from "../domain/numerosDeCotizacion.js";
 import { precioDeLaOpcionGuardada, precioDelProducto, promocionVigente, type SegundaLlanta } from "../domain/promocionDeTemporada.js";
 import { sinPrecioPorLlantaConPromo } from "../domain/sinPrecioPorLlantaConPromo.js";
@@ -1168,6 +1169,19 @@ export const PASOS: readonly PasoDeSalida[] = [
     nombre: "sin_descuento_negado",
     corre: ["respuesta", "retomada", "seguimiento"],
     async aplicar(texto, ctx) {
+      // AL REVÉS CUANDO EL PRECIO ES EL MISMO CON CUALQUIER PAGO (Depot desde
+      // el 8-dic-2026, Manuel: «el precio es el mismo con efectivo o tarjeta, o
+      // sea 25 % off para todos»). Lo inventado ahora es AFIRMAR un descuento
+      // por efectivo —la política vieja que el modelo, el Guardián o el
+      // historial todavía repiten—: esa frase sale y entra la política.
+      if (hayPrecioIgualConCualquierPago()) {
+        const { texto: limpio, quitadas } = sinDescuentoAfirmado(texto);
+        if (!quitadas.length) return texto;
+        console.warn(`💳 Conv ${ctx.conversation.id}: se quitó una frase que prometía descuento en efectivo: ${quitadas.join(" | ").slice(0, 300)}`);
+        if (niegaDescuentoEnEfectivo(limpio)) return limpio;
+        const resto = sinPagoSinRespuesta(limpio, { estricto: true });
+        return resto.trim() ? `${politicaDePagos()}\n---\n${resto}` : politicaDePagos();
+      }
       // Un negocio sin descuento por efectivo (o sin formas de pago
       // confirmadas) no tiene nada que defender: el candado se apaga y el
       // texto pasa sin tocar, sin la política ni un «---» colgando.
@@ -1235,7 +1249,7 @@ export const PASOS: readonly PasoDeSalida[] = [
       // Descuento en efectivo que el negocio NO confirmó (Competimotor, conv 40,
       // 17-nov): no se niega ni se promete, lo confirma un asesor. El precio de
       // la cotización se queda; las formas de pago no contestan esa pregunta.
-      if (!hayDescuentoEnEfectivo() && preguntaPorDescuentoEnEfectivo(ctx.textoDelCliente)) {
+      if (!hayDescuentoEnEfectivo() && !hayPrecioIgualConCualquierPago() && preguntaPorDescuentoEnEfectivo(ctx.textoDelCliente)) {
         const resto = sinFrasesDeDescuentoSinDato(texto);
         console.warn(`💳 Conv ${ctx.conversation.id}: descuento en efectivo sin dato del negocio; lo confirma un asesor.`);
         await createBotAlert({
@@ -1870,6 +1884,22 @@ export const PASOS: readonly PasoDeSalida[] = [
       );
       if (ultimaPieza !== null && sinBloquesCalcados(texto, vigentes.map((m) => m.content ?? "")).calcados.length > resultado.calcados.length) {
         console.log(`🆕 Conv ${ctx.conversation.id}: la pregunta repetida va sobre una lámina o cotización nueva; no es calco y se conserva.`);
+      }
+      // LA LISTA DICTADA OTRA VEZ EN PROSA (conv 57556, 8-dic-2026): los precios
+      // de la lista que salió después de la última lámina no se repiten con otras
+      // palabras. Si el turno era SOLO eso, se deja como estaba (nunca mudo).
+      const despuesDeLaPieza = ultimaPieza === null
+        ? vigentes
+        : vigentes.filter((m) => new Date(m.created_at).getTime() > ultimaPieza);
+      const base = resultado.calcados.length ? resultado.texto : texto;
+      const sinRepetir = base === null || pideQueSeLaRepitan(ctx.textoDelCliente)
+        ? { texto: "", quitadas: [] as string[] }
+        : sinPreciosYaListados(base, despuesDeLaPieza.map((m) => m.content ?? ""));
+      if (sinRepetir.quitadas.length && sinRepetir.texto.trim()) {
+        console.warn(`✂️ Conv ${ctx.conversation.id}: precios de la lista repetidos en prosa, quitados: ${sinRepetir.quitadas.join(" | ").slice(0, 200)}`);
+        if (!resultado.calcados.length) return sinRepetir.texto;
+        resultado.texto = sinRepetir.texto;
+        resultado.calcados.push(...sinRepetir.quitadas);
       }
       if (!resultado.calcados.length) return texto;
       console.warn(

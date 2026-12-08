@@ -65,7 +65,13 @@ export function politicaDePagos(p: PoliticaComercial = politica): string {
     partes.push(`Con tarjeta *no* es más caro: no sube, es el mismo precio y se puede diferir a ${p.cuotasSinIntereses}.`);
   }
   if (p.descuentoEnEfectivo) partes.push(p.descuentoEnEfectivo);
-  const yaDichas = new Set([tarjetaConCuotas ? "tarjeta" : "", p.descuentoEnEfectivo ? "efectivo" : ""]);
+  else if (p.precioIgualConCualquierPago) partes.push(p.precioIgualConCualquierPago);
+  const yaDichas = new Set([
+    tarjetaConCuotas ? "tarjeta" : "",
+    p.descuentoEnEfectivo || p.precioIgualConCualquierPago ? "efectivo" : "",
+    // «En efectivo o por transferencia también es el mismo precio»: la nombra.
+    !p.descuentoEnEfectivo && p.precioIgualConCualquierPago ? "transferencia" : "",
+  ]);
   const resto = p.formasDePago.filter((forma) => !yaDichas.has(forma));
   if (resto.length) partes.push(`${partes.length ? "También se acepta" : "Se acepta"} ${enLista(resto)}.`);
   return partes.join(" ");
@@ -87,6 +93,14 @@ export function hayDescuentoEnEfectivo(p: PoliticaComercial = politica): boolean
 }
 
 /**
+ * ¿El negocio cobra LO MISMO en efectivo que con tarjeta? (Depot desde el
+ * 8-dic-2026.) Con esto, decir que en efectivo hay descuento es lo inventado.
+ */
+export function hayPrecioIgualConCualquierPago(p: PoliticaComercial = politica): boolean {
+  return hayPoliticaDePagos(p) && !p.descuentoEnEfectivo && Boolean(p.precioIgualConCualquierPago);
+}
+
+/**
  * ¿El texto ya trae la respuesta COMPLETA sobre el pago, según la política?
  *
  * Para Depot son las dos mitades de Manuel (12-sep 21:37): con tarjeta no sube
@@ -96,6 +110,11 @@ export function hayDescuentoEnEfectivo(p: PoliticaComercial = politica): boolean
  */
 export function respondeElPagoCompleto(texto: string, p: PoliticaComercial = politica): boolean {
   const conCuotas = p.formasDePago.includes("tarjeta") && Boolean(p.cuotasSinIntereses);
+  // Mismo precio con cualquier pago (Depot, 8-dic): la otra mitad es decir que
+  // en efectivo es el MISMO precio, que es justo lo que `niegaDescuentoEnEfectivo` lee.
+  if (hayPrecioIgualConCualquierPago(p)) {
+    return (!conCuotas || respondeElPago(texto)) && niegaDescuentoEnEfectivo(texto);
+  }
   if (!conCuotas && !p.descuentoEnEfectivo) {
     const n = texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     return p.formasDePago.some((forma) => n.includes(forma.normalize("NFD").replace(/[̀-ͯ]/g, "")));
@@ -167,6 +186,29 @@ export function niegaDescuentoEnEfectivo(texto: string | null | undefined): bool
   const mismoPrecio =
     /\b(?:mismo|igual) (?:precio|valor|costo)\b|\b(?:precio|valor|costo)s? (?:es |son |queda |quedan |sigue |siguen |se mantiene |se mantienen )?(?:el |los )?(?:mismos?|igual(?:es)?)\b|\bno (?:cambia|cambian|varia|varian|baja|bajan) (?:el |los )?(?:precio|valor|costo)s?\b|\b(?:precio|valor|costo)s? no (?:cambia|cambian|varia|varian|baja|bajan)\b|\bse mantiene el (?:precio|valor)\b/.test(n);
   return negacionDelDescuento || mismoPrecio;
+}
+
+/**
+ * ¿La frase AFIRMA que pagando en efectivo hay un descuento aparte?
+ *
+ * Es lo contrario de `niegaDescuentoEnEfectivo` y sirve al negocio que cobra lo
+ * mismo con cualquier pago (Depot desde el 8-dic-2026): «en efectivo sí hay un
+ * descuento, que se lo confirman en el local» era la política de antes y el
+ * modelo (o el Guardián, o un seguimiento viejo) la puede seguir repitiendo.
+ * No cuenta la frase que dice que el descuento es PARA TODOS («el 25 % de
+ * descuento es para todos, pague en efectivo o con tarjeta»): eso es verdad.
+ */
+export function afirmaDescuentoEnEfectivo(texto: string | null | undefined): boolean {
+  const n = sinTildes(texto ?? "");
+  if (!/\b(?:efectivo|cash|contado)\b/.test(n)) return false;
+  if (!/\bdescuent\w*\b|\brebaj\w*\b|\bmas barat\w*\b/.test(n)) return false;
+  if (niegaDescuentoEnEfectivo(texto)) return false;
+  return !/\bpara todos\b|\bpague como pague\b|\bcualquier (?:forma|medio)\b|\bsea cual sea\b|\bpague (?:en efectivo|con tarjeta) o\b/.test(n);
+}
+
+/** Quita del borrador las frases que afirman un descuento por pagar en efectivo. */
+export function sinDescuentoAfirmado(texto: string): { texto: string; quitadas: string[] } {
+  return sinFrasesDelTema(texto, afirmaDescuentoEnEfectivo);
 }
 
 /**
