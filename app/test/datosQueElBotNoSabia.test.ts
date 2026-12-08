@@ -43,13 +43,13 @@ describe("las lonas salen del nombre del producto", () => {
 });
 
 describe("la política de pagos es un hecho, no una suposición", () => {
-  it("Manuel, 12-sep: con tarjeta NO es más caro, y en efectivo hay descuento que se confirma en el local", () => {
+  it("Manuel, 12-sep: con tarjeta NO es más caro; 8-dic: en efectivo es el mismo precio, 25 % para todos", () => {
     const t = politicaDePagos();
     expect(t).toMatch(/no\*? es más caro/i);
     expect(t).toMatch(/efectivo/i);
-    expect(t).toMatch(/descuento/i);
-    expect(t).toMatch(/confirman en el local/i);
-    expect(t).not.toMatch(/\d+\s*%/);
+    expect(t).toMatch(/mismo precio/i);
+    expect(t).toMatch(/25 % de descuento es para todos/);
+    expect(t).not.toMatch(/confirman en el local/i);
   });
 
   it("conv 17804: dice que con tarjeta no sube y que hay diferido", () => {

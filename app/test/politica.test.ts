@@ -42,13 +42,17 @@ const sha = (texto: string) => createHash("sha256").update(texto).digest("hex");
 describe("fijación de Depot: el prompt del sistema, byte a byte", () => {
   it("buildSystemPrompt con la config por defecto es el de dc50dab", () => {
     expect(sha(buildSystemPrompt(DEFAULT_AI_CONFIG))).toBe(
-      "464f76fc887240258b8e0ac5cfe1c2f25c11a1888c2c4479a46ebb9d9fdeb651",
+      // 8-dic-2026: cambió A PROPÓSITO la política de pagos (Manuel: «el precio es
+      // el mismo con efectivo o tarjeta, 25 % off para todos»). Solo cambiaron la
+      // línea de formas de pago y la del efectivo en «Ayudar a elegir» (diff revisado).
+      "2ced0fbfd496bcfc74d631043537467da62e431442be02276c8835aa59a73617",
     );
   });
 
   it("el playbook compacto es el de dc50dab", () => {
     expect(sha(COMPACT_PLAYBOOK)).toBe(
-      "ea2c64b9819e8399bdbcad0a3befd615a55093b58fb1e271a655349b595f9ad7",
+      // 8-dic-2026: la línea del efectivo (mismo precio para todos). Ver arriba.
+      "cc7cde2cf7b8e7675de21bd1ffc273fd294c07b3ffc7d2073d074a10cf002946",
     );
   });
 

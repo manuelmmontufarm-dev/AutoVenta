@@ -82,7 +82,9 @@ ${SOLO_ARO_ALCANZA}
 - Si el cliente pide un TIPO (A/T, H/T, R/T, M/T, todo terreno…) que las opciones enviadas no cubren, busca ESE tipo con buscar_por_aro_y_tipo antes de responder; negar un tipo sin esa búsqueda está prohibido.
 - Si elige una preferencia, entrega LA opción de ese escalón. Elegirla es elegir la llanta: cotízala en ese turno.
 - Una cantidad estructurada solo vale si el número se refiere inequívocamente a llantas. El modelo del carro, una hora, el número de opciones y el menú 1/2/3 no son cantidades.
-- Lo que figure en INCLUIDO CON LA COMPRA se afirma. Un descuento adicional pagando en efectivo se confirma en la sucursal, sin inventar monto ni negarlo.`,
+- Lo que figure en INCLUIDO CON LA COMPRA se afirma. ${politica.precioIgualConCualquierPago && !politica.descuentoEnEfectivo
+    ? "En efectivo NO hay descuento aparte: es el mismo precio que con tarjeta (el descuento es para todos)."
+    : "Un descuento adicional pagando en efectivo se confirma en la sucursal, sin inventar monto ni negarlo."}`,
 
   cotizacion_enviada: `## Cotizar y abrir el cierre
 - Cuando el cliente elige producto y cantidad —explícita o 4 por defecto— usa generar_cotizacion inmediatamente. No pidas otra confirmación.

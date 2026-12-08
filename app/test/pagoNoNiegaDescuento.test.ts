@@ -7,7 +7,7 @@
  * en efectivo, tarjeta o transferencia»: un negativo inventado. No es un chat
  * suelto: es un modelo que niega un dato de negocio que el sistema sí tiene.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 process.env.OPENAI_API_KEY ||= "test";
 process.env.WHATSAPP_TOKEN ||= "test";
@@ -16,10 +16,37 @@ process.env.WHATSAPP_VERIFY_TOKEN ||= "test";
 process.env.WHATSAPP_PHONE_ID ||= "test";
 process.env.DATABASE_URL ||= "postgresql://manue@localhost/postgres";
 
-const { niegaDescuentoEnEfectivo, politicaDePagos, mencionaDescuentoEnEfectivo, respondeElPago } =
+const { niegaDescuentoEnEfectivo, politicaDePagos: politicaDePagosDe, mencionaDescuentoEnEfectivo, respondeElPago, afirmaDescuentoEnEfectivo, respondeElPagoCompleto } =
   await import("../src/domain/datosDelNegocio.js");
-const { PASOS, pasosPara } = await import("../src/services/prepararSalida.js");
-const { hechoDePagos } = await import("../src/services/guardian.js");
+const { politica: POLITICA_REAL } = await import("../src/negocio/politica.js");
+const { pasosPara } = await import("../src/services/prepararSalida.js");
+
+/*
+ * Depot dejó de dar descuento en efectivo el 8-dic-2026 (Manuel: «el precio es
+ * el mismo con efectivo o tarjeta»). El candado sigue sirviendo a un negocio
+ * que SÍ lo dé, así que esta familia se prueba con esa política (la de Depot
+ * hasta el 8-dic); lo nuevo de Depot está al final del archivo.
+ */
+const CON_DESCUENTO = {
+  ...POLITICA_REAL,
+  descuentoEnEfectivo: "Si paga en efectivo sí hay un descuento, que se lo confirman en el local.",
+  precioIgualConCualquierPago: null,
+};
+const politicaDePagos = () => politicaDePagosDe(CON_DESCUENTO);
+
+async function conPolitica(cambios: Partial<typeof POLITICA_REAL>) {
+  vi.resetModules();
+  vi.doMock("../src/negocio/politica.js", async (original) => {
+    const real = await original<typeof import("../src/negocio/politica.js")>();
+    return { ...real, politica: { ...real.politica, ...cambios } };
+  });
+  const salida = await import("../src/services/prepararSalida.js");
+  const guardian = await import("../src/services/guardian.js");
+  vi.doUnmock("../src/negocio/politica.js");
+  return { PASOS: salida.PASOS, hechoDePagos: guardian.hechoDePagos };
+}
+const { PASOS, hechoDePagos } = await conPolitica(CON_DESCUENTO);
+const DEPOT = await conPolitica({});
 
 const bloques = (t: string) => t.split(/\n\s*-{3,}\s*\n/).map((b) => b.trim());
 
@@ -120,5 +147,57 @@ describe("el guardián no borra la política de pagos: está en sus hechos", () 
     expect(h).toContain(politicaDePagos());
     expect(h).toMatch(/PUEDE/);
     expect(h).toMatch(/efectivo/i);
+  });
+});
+
+describe("Depot desde el 8-dic-2026: mismo precio en efectivo o tarjeta (25 % para todos)", () => {
+  const paso = () => DEPOT.PASOS.find((p) => p.nombre === "sin_descuento_negado")!;
+  const ctx = (textoDelCliente: string | null) =>
+    ({ conversation: { id: 1, current_cycle: 1 }, tipo: "respuesta", textoDelCliente }) as never;
+  const pagosDepot = politicaDePagosDe(POLITICA_REAL);
+
+  it("la política dice que es el mismo precio y no promete descuento en efectivo", () => {
+    expect(pagosDepot).toMatch(/mismo precio/);
+    expect(pagosDepot).toMatch(/25 %/);
+    expect(pagosDepot).not.toMatch(/confirman en el local/);
+    for (const f of pagosDepot.split(/(?<=[.!?])\s+/)) expect(afirmaDescuentoEnEfectivo(f), f).toBe(false);
+    expect(respondeElPagoCompleto(pagosDepot)).toBe(true);
+  });
+
+  it("afirmaDescuentoEnEfectivo: lo de antes sí, lo de ahora no", () => {
+    for (const t of [
+      "Si paga en efectivo sí hay un descuento, que se lo confirman en el local.",
+      "En efectivo hay descuento; el monto se lo confirman en el local.",
+      "El descuento por pago en efectivo se lo confirman directamente en el local.",
+      "Con tarjeta no sube, y si paga en efectivo hay un descuento adicional.",
+    ]) expect(afirmaDescuentoEnEfectivo(t), t).toBe(true);
+    for (const t of [
+      "El precio es el mismo en efectivo, tarjeta o transferencia.",
+      "No hay descuento adicional por efectivo.",
+      "El 25 % de descuento es para todos, pague en efectivo o con tarjeta.",
+      "Se acepta efectivo, tarjeta y transferencia.",
+    ]) expect(afirmaDescuentoEnEfectivo(t), t).toBe(false);
+  });
+
+  it("el candado quita el descuento en efectivo que el modelo repite y pone la política", async () => {
+    const borrador = "Claro. Si paga en efectivo sí hay un descuento, que se lo confirman en el local. Tenemos stock de las 4.\n---\n¿A cuál local le queda mejor ir?";
+    const salida = (await paso().aplicar(borrador, ctx("y si pago en efectivo?")))!;
+    expect(afirmaDescuentoEnEfectivo(salida)).toBe(false);
+    expect(salida).not.toMatch(/confirman en el local/);
+    expect(salida).toContain(pagosDepot);
+    expect(salida).toContain("Tenemos stock de las 4.");
+    expect(bloques(salida).at(-1)).toBe("¿A cuál local le queda mejor ir?");
+  });
+
+  it("decir que es el mismo precio pasa idéntico", async () => {
+    const t = "Claro. El precio es el mismo en efectivo, tarjeta o transferencia.\n---\n¿A cuál local le queda mejor ir?";
+    expect(await paso().aplicar(t, ctx("y si pago en efectivo?"))).toBe(t);
+  });
+
+  it("el guardián recibe que es el mismo precio y que prometer descuento en efectivo es inventado", () => {
+    const h = DEPOT.hechoDePagos();
+    expect(h).toContain(pagosDepot);
+    expect(h).toMatch(/MISMO precio/);
+    expect(h).not.toMatch(/es CIERTO/);
   });
 });

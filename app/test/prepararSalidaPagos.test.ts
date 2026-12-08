@@ -28,11 +28,13 @@ const paso = (nombre: string) => PASOS.find((p) => p.nombre === nombre)!;
 const ctx = (textoDelCliente: string | null) =>
   ({ conversation: { id: 1, current_cycle: 1 }, tipo: "respuesta", textoDelCliente }) as never;
 
-// La política de pagos de Depot, TAL CUAL salía el 4-nov-2026 (dc50dab).
+// La política de pagos de Depot desde el 8-dic-2026 (Manuel: «el precio es el
+// mismo con efectivo o tarjeta, o sea 25 % off para todos»). Hasta ese día la
+// segunda frase era «Si paga en efectivo sí hay un descuento, que se lo
+// confirman en el local. También se acepta transferencia.» (dc50dab).
 const PAGOS_DEPOT =
   "Con tarjeta *no* es más caro: no sube, es el mismo precio y se puede diferir a 3 y 6 meses "
-  + "sin intereses. Si paga en efectivo sí hay un descuento, que se lo confirman en el local. "
-  + "También se acepta transferencia.";
+  + "sin intereses. En efectivo o transferencia es el mismo precio: el 25 % de descuento es para todos.";
 
 // El beneficio de redes de Depot, tal cual lo redactó Joaquín el 10-sep-2026.
 const BENEFICIO_DEPOT =
@@ -54,8 +56,8 @@ describe("fijación de Depot: la política de pagos sale byte a byte como hoy", 
   it("hechoDePagos lleva la política canónica al guardián", () => {
     expect(hechoDePagos()).toBe(
       `Formas de pago (política del negocio, el bot PUEDE afirmarlo y no debe mandarlo al asesor): ${PAGOS_DEPOT} `
-      + "Que en efectivo hay un descuento es CIERTO: NO lo borres, NO digas que el precio es el mismo en efectivo ni que no hay descuento, "
-      + "y NO agregues una cifra (el monto lo confirman en el local).",
+      + "En efectivo, con tarjeta o por transferencia es el MISMO precio: decir que pagando en efectivo hay un descuento aparte "
+      + "(o que «se lo confirman en el local») es **hecho_comercial_inventado** y se corrige con esta política.",
     );
   });
 
@@ -75,12 +77,25 @@ describe("fijación de Depot: la política de pagos sale byte a byte como hoy", 
     expect(salida).toBe(`${PAGOS_DEPOT}\n---\n¿A cuál local le queda mejor ir?`);
   });
 
-  it("sin_descuento_negado: la negación inventada se reemplaza por la política", async () => {
+  it("sin_descuento_negado (8-dic): el descuento en efectivo de antes se reemplaza por la política", async () => {
     const salida = (await paso("sin_descuento_negado").aplicar(
-      "No hay descuento adicional por efectivo.",
+      "Si paga en efectivo sí hay un descuento, que se lo confirman en el local.",
       ctx("ok"),
     ))!;
     expect(salida).toBe(PAGOS_DEPOT);
+  });
+
+  it("sin_descuento_negado (8-dic): decir que en efectivo es el mismo precio ya es lo correcto", async () => {
+    const t = "No hay descuento adicional por efectivo: es el mismo precio.";
+    expect(await paso("sin_descuento_negado").aplicar(t, ctx("ok"))).toBe(t);
+  });
+
+  it("el_pago_se_responde (8-dic): «¿en efectivo hay descuento?» se contesta con la política, no con el asesor", async () => {
+    const salida = (await paso("el_pago_se_responde").aplicar(
+      "El descuento por pago en efectivo se lo confirman en el local.\n---\n¿A cuál local le queda mejor ir?",
+      ctx("y si pago en efectivo hay descuento?"),
+    ))!;
+    expect(salida).toBe(`${PAGOS_DEPOT}\n---\n¿A cuál local le queda mejor ir?`);
   });
 
   it("el_beneficio_se_responde: la pregunta por beneficios trae el texto de Joaquín", async () => {
@@ -109,7 +124,7 @@ async function pasosCon(cambios: Partial<import("../src/negocio/politica.js").Po
 }
 
 describe("sin formas de pago en la política, los pasos de pago no tocan el texto", () => {
-  const sinPagos = { formasDePago: [], cuotasSinIntereses: null, descuentoEnEfectivo: null };
+  const sinPagos = { formasDePago: [], cuotasSinIntereses: null, descuentoEnEfectivo: null, precioIgualConCualquierPago: null };
 
   it("el_pago_se_responde devuelve el borrador intacto, sin «---» colgando", async () => {
     const { paso } = await pasosCon(sinPagos);
@@ -130,7 +145,7 @@ describe("sin formas de pago en la política, los pasos de pago no tocan el text
 });
 
 describe("con formas de pago pero sin descuento ni cuotas", () => {
-  const soloFormas = { formasDePago: ["efectivo", "transferencia"], cuotasSinIntereses: null, descuentoEnEfectivo: null };
+  const soloFormas = { formasDePago: ["efectivo", "transferencia"], cuotasSinIntereses: null, descuentoEnEfectivo: null, precioIgualConCualquierPago: null };
 
   it("el candado del descuento negado se apaga", async () => {
     const { paso } = await pasosCon(soloFormas);

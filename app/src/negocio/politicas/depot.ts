@@ -10,17 +10,24 @@
  */
 import type { PoliticaComercial } from "../politica.js";
 
+/** El −25 % que Depot da a todos (Manuel, 24-nov y 8-dic-2026). */
+const DESCUENTO_DE_SIEMPRE = 25;
+
 export const POLITICA_DEPOT: PoliticaComercial = {
   formasDePago: ["efectivo", "tarjeta", "transferencia"],
   // Manuel, 12-sep-2026 21:37: «que cuando pregunte si es más caro con tarjeta
-  // diga que NO, pero que si paga en cash hay descuento, pero eso se confirma
-  // en el local». El monto del descuento no se dice: lo confirma el asesor.
+  // diga que NO». Lo del efectivo cambió el 8-dic-2026 (ver abajo).
   cuotasSinIntereses: "3 y 6 meses sin intereses",
   cotizacionConDescuento: true,
   // «No gracias» se despide con el texto aprobado de siempre; ofrecer otra
   // opción como en Competimotor es decisión de Manuel. Ver politica.ts.
   noGraciasPideOtraOpcion: false,
-  descuentoEnEfectivo: "Si paga en efectivo sí hay un descuento, que se lo confirman en el local.",
+  // Hasta el 8-dic-2026 era «Si paga en efectivo sí hay un descuento, que se lo
+  // confirman en el local». Manuel, 8-dic: «Solo pongamos que el precio es el
+  // mismo con efectivo o tarjeta. O sea 25 % off para todos».
+  descuentoEnEfectivo: null,
+  precioIgualConCualquierPago:
+    `En efectivo o transferencia es el mismo precio: el ${DESCUENTO_DE_SIEMPRE} % de descuento es para todos.`,
   // Pedido de Joaquín, 10-sep-2026, con su redacción palabra por palabra. Las
   // dos cosas que pidió con énfasis: que se entienda ADICIONAL, y que el
   // cliente sepa que tiene que mencionarlo en el local.
@@ -56,7 +63,7 @@ export const POLITICA_DEPOT: PoliticaComercial = {
   // Manuel, 24-nov-2026: el −25 % que Depot da siempre (antes venía escondido
   // en el «precio mínimo» del Interbot) pasa a ser una promoción con
   // interruptor; el precio de lista sale de Contífico, de la empresa que factura.
-  descuentoDeSiempre: { nombre: "Descuento de siempre", porcentaje: 25 },
+  descuentoDeSiempre: { nombre: "Descuento de siempre", porcentaje: DESCUENTO_DE_SIEMPRE },
   promocionDeTemporada: {
     nombre: "Black Friday",
     lema: "El Black Friday se vive TODO NOVIEMBRE",

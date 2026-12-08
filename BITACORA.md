@@ -1,3 +1,15 @@
+## 8-dic-2026 · Depot · Mismo precio en efectivo o tarjeta y la lista no se repite en prosa (fix/cotizacion-sin-repetir-y-depot-mismo-precio)
+
+- **Qué:** (1) Si la lista con precios acaba de salir, el turno siguiente ya no la vuelve a dictar con
+  otras palabras (frase con los tres precios, viñetas con totales, «La 1 está en…»); se queda lo que
+  agrega algo y lo que el cliente pide repetir (`domain/preciosYaListados.ts`, en `sin_calco_reciente`).
+  (2) Depot: en efectivo, tarjeta o transferencia es el mismo precio, el 25 % es para todos. Campo nuevo
+  `precioIgualConCualquierPago`; el candado ahora quita las frases que prometen descuento en efectivo.
+- **Por qué:** Conv 57556 (CX-5, 225/55R19): lista y, 17 s después, «Precio por llanta con IVA: …» con
+  los mismos números. Manuel: «esto está repetitivo». Y: «solo pongamos que el precio es el mismo con
+  efectivo o tarjeta, o sea 25 % off para todos».
+- **Horas:** 2
+
 ## 7-dic-2026 · Competimotor/Mundillantas · Solo el país de la marca: Kenda y Maxxis taiwanesas (fix/origen-marca-competimotor)
 
 - **Qué:** La pieza, el conocimiento del bot y el Guardián dicen solo de dónde es la MARCA: Kenda y Maxxis

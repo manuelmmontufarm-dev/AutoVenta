@@ -60,11 +60,11 @@ describe("descuento en efectivo sin dato del negocio → lo confirma un asesor",
     }
   });
 
-  it("Depot sí tiene descuento cargado: sigue con su frase de siempre", async () => {
+  it("Depot tiene el dato (8-dic: mismo precio): contesta con su política, no con el asesor", async () => {
     const { paso, datos } = await pasoComo("depot");
     const salida = await paso.aplicar("Claro.", ctx("y si pago en efectivo hay descuento?"));
     expect(salida).not.toContain(datos.DESCUENTO_LO_CONFIRMA_EL_ASESOR);
-    expect(salida).toContain("Si paga en efectivo sí hay un descuento");
+    expect(salida).toContain("En efectivo o transferencia es el mismo precio");
   });
 
   it("una pregunta de pago sin descuento no cambia (Mundillantas)", async () => {
