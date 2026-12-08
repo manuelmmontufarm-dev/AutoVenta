@@ -1372,6 +1372,20 @@ export function createAdminRouter(): express.Router {
         res.setHeader("Cache-Control", "private, max-age=86400");
         return res.send(foto);
       }
+      // La pieza que salió, si quedó guardada (desde el 8-dic-2026): es lo que el
+      // cliente vio. Redibujarla con el catálogo de hoy puede perder una llanta que
+      // ya se vendió (conv 3600 de Competimotor). Ver services/piezasDelChat.ts.
+      if (row.type === "image") {
+        const enviada = await medioDelMensaje(Number(req.params.id), downloadMedia).catch(() => null);
+        if (enviada?.kind === "image" && enviada.mime === "image/png") {
+          let png = enviada.bytes;
+          if (chica) png = achicarPieza(png, 560);
+          guardarPieza(claveDePieza, png);
+          res.setHeader("Content-Type", "image/png");
+          res.setHeader("Cache-Control", "private, max-age=86400");
+          return res.send(png);
+        }
+      }
       await ensureCatalogReady().catch(() => undefined);
       const pieza = String(meta.piece ?? (meta.quoteNumber ? "quote" : "options"));
       const codes = Array.isArray(meta.codes) ? (meta.codes as string[]) : [];

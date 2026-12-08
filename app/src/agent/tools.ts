@@ -1039,6 +1039,17 @@ async function sendVisual(
     png = await render();
     etapa = "envío";
     const providerId = await sendImage(conversationId, to, png, caption, filename);
+    // Lo que el cliente recibió queda guardado para el panel (services/piezasDelChat.ts):
+    // redibujarla después usa el catálogo de ese momento y puede mostrar otra cosa.
+    // guardarMedio no lanza nunca, y se hace sin esperar para no demorar el turno.
+    if (providerId) {
+      const enviada = png;
+      void (async () => {
+        const { piezaParaGuardar } = await import("../services/piezasDelChat.js");
+        const { guardarMedio } = await import("../services/mediosDelChat.js");
+        await guardarMedio({ waMessageId: providerId, conversationId, kind: "image", mime: "image/png", filename, bytes: piezaParaGuardar(enviada) });
+      })().catch(() => undefined);
+    }
     return { ok: true, providerId, png };
   } catch (err) {
     const motivo = err instanceof Error ? err.message : String(err);

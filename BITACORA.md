@@ -1,3 +1,14 @@
+## 8-dic-2026 · Todos · El panel muestra la lámina que recibió el cliente (fix/cotizacion-sin-repetir-y-depot-mismo-precio)
+
+- **Qué:** Cada pieza que el bot manda (opciones, cotización, comparativa) se guarda a 900 px en
+  `message_media` al enviarse, y `/hub/messages/:id/pieza.png` sirve esa. Las piezas viejas, sin copia,
+  se siguen redibujando como antes.
+- **Por qué:** Competimotor, conv 3600: el cliente recibió la lámina con la Tourador y la Kenda KR601, a
+  las 10:23 subieron el Excel de Fénix sin la KR601 y el panel, que la redibujaba con el catálogo de ese
+  momento, mostraba «UNA OPCIÓN PARA SU MEDIDA». Manuel: «aquí le mando dos opciones pero en las
+  opciones enviadas solo le paso una foto». Pasó 4 veces desde el 4-dic.
+- **Horas:** 1
+
 ## 8-dic-2026 · Depot · Mismo precio en efectivo o tarjeta y la lista no se repite en prosa (fix/cotizacion-sin-repetir-y-depot-mismo-precio)
 
 - **Qué:** (1) Si la lista con precios acaba de salir, el turno siguiente ya no la vuelve a dictar con
