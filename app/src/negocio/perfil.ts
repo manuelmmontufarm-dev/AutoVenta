@@ -281,6 +281,13 @@ export interface PerfilDeNegocio {
     /** Nota de la cotización en texto: «Precio incluye IVA y Ecovalor.» */
     notaDePrecioUnitario?: string;
     /**
+     * Letra chica en la esquina de abajo de los PDF de cotización y comparativa
+     * («Cotización válida por 7 días…»). Sin valor, el PDF no dice nada de
+     * validez. Depot lo pidió el 9-dic-2026: los clientes volvían semanas
+     * después con la promoción ya vencida.
+     */
+    validezDeCotizacion?: string;
+    /**
      * Cuotas sin intereses que la plantilla día y noche calcula sobre el total
      * («3 cuotas de $X · 6 cuotas de $Y»). Depot: [3, 6]. A diferencia de los
      * textos de arriba, SIN el campo no se dibuja ninguna: una cuota es una

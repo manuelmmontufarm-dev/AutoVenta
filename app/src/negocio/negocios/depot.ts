@@ -133,6 +133,8 @@ export const DEPOT: PerfilDeNegocio = {
     precioSinDescuento: "Precio directo de distribuidor",
     notaDePrecios: "Precios por unidad incluyen IVA y Ecovalor.",
     notaDePrecioUnitario: "Precio incluye IVA y Ecovalor.",
+    // Pedido por Manuel el 9-dic-2026: los clientes volvían con la promoción vencida.
+    validezDeCotizacion: "Cotización válida por 7 días desde su emisión. Precios y promociones sujetos a cambio.",
     // Las que la plantilla día y noche calcula sobre el total (estaban como
     // `[3, 6]` dentro de diaNoche.ts).
     cuotasSinIntereses: [3, 6],
