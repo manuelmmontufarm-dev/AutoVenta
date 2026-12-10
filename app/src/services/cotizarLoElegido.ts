@@ -24,28 +24,27 @@ import { sql } from "../db/client.js";
 import { buildTools, type AgentContext } from "../agent/tools.js";
 import { getAgentSalesFacts } from "../agent/agent.js";
 import { cantidadValidaDeLaFicha, conLaCantidadDicha } from "../domain/cantidadGrande.js";
-import { eleccionDeLaVitrina, type OpcionDeVitrina } from "../domain/eleccionDeVitrina.js";
+import { type OpcionDeVitrina } from "../domain/eleccionDeVitrina.js";
 import { mencionaVehiculo } from "../domain/vehiculoEnTexto.js";
-import {
-  cantidadDelTexto, escalonContestado, esReferenciaPluralAlMenu, pideVariasOpciones,
-  esLaListaNumerada,
-} from "../domain/salesIntent.js";
-import { confirmacionDeLaOpcion, opcionPorPosicion, posicionElegida } from "../domain/listaDeOpciones.js";
-import { decirPrecioDeLaLinea, precioDeLaOpcionGuardada, precioDelProducto, type SegundaLlanta } from "../domain/promocionDeTemporada.js";
+import { cantidadDelTexto } from "../domain/salesIntent.js";
+import { confirmacionDeLaOpcion } from "../domain/listaDeOpciones.js";
+import { decirPrecioDeLaLinea, precioDelProducto } from "../domain/promocionDeTemporada.js";
 import { cantidadDelCliente, lineaCotizadaDe } from "./lineasConPromo.js";
 import { politica } from "../negocio/politica.js";
 import { findByCode } from "./catalog.js";
 import { buildStoreLinksBlockOnce } from "./storeLinks.js";
+import { buildBenefitsBlockOnce } from "./benefits.js";
+import { efectivoDeLaLlanta } from "../domain/preciosPorPago.js";
 import { preguntamosElLocal } from "../domain/storeSelection.js";
 import { composeBlocks, invitacionConMapas } from "./quoteMessages.js";
 import { porQueNoPasaPorElLocal } from "./dondeEstaElCliente.js";
 import { cierreSinVisita } from "../domain/compraADistancia.js";
 import { logFunnelEvent, updateConversationFacts } from "./conversations.js";
 import {
-  codigoDeLoOfrecido, menuDeCotizarAbierto, ofertaDeCotizacionAceptada, preguntaCualLeCotizo, soloAcuseOCantidad,
+  codigoDeLoOfrecido, menuDeCotizarAbierto, ofertaDeCotizacionAceptada,
 } from "../domain/ofertaAceptada.js";
 import { ultimoTurnoDelBot } from "../domain/cotizarLaUnica.js";
-import { aceptaLaOferta, opcionesDelMenuAbierto, type OfertaDeCotizar } from "../domain/ofertaVigente.js";
+import { aceptaLaOferta, opcionesDelMenuAbierto, siConPedidoDeFoto, type OfertaDeCotizar } from "../domain/ofertaVigente.js";
 import { leerOfertaVigente } from "./ofertaVigente.js";
 import { soloLoDelTurno } from "../pipeline/corteDelTurno.js";
 
@@ -59,131 +58,10 @@ export interface CotizarLoElegidoContext {
   registro?: { ofertaDelTurno?: OfertaDeCotizar | null };
 }
 
-interface Escalon { codigo?: string; nombre?: string; precio_con_iva?: number; segunda_llanta?: SegundaLlanta | null }
-type Escalones = Partial<Record<"economica" | "equilibrada" | "premium", Escalon | null>>;
-
-function esPedidoDeAmbasOpcionesDe(texto: string, previousOutbound: string | null): boolean {
-  return esReferenciaPluralAlMenu(texto, previousOutbound);
-}
-
-/** Cuántas llantas DISTINTAS trae la lámina (tres escalones con el mismo código son una). */
-function opcionesDistintas(escalones: Escalones | null): number {
-  return new Set([escalones?.economica, escalones?.equilibrada, escalones?.premium]
-    .map((o) => o?.codigo).filter(Boolean)).size;
-}
-
-/** Puro: qué llanta señaló el cliente, o qué pregunta corresponde si señaló varias. */
-export function loQueEligio(
-  texto: string,
-  previousOutbound: string | null,
-  mensajeCitado: string | null | undefined,
-  vitrina: readonly OpcionDeVitrina[],
-  escalones: Escalones | null,
-  /** Opciones del menú de cotizar que sigue sin contestar (`menuDeCotizarAbierto`); 0 si no hay. */
-  menuAbierto = 0,
-  /** La marca de la última cotización del ciclo, para «esa misma marca» (CM08). */
-  marcaCotizada: string | null = null,
-): { codigo: string; etiqueta: string | null; posicion?: number } | { pregunta: string; menuSinElegir?: true; cantidad?: number } | { respuesta: string } | null {
-  // «LAS DOS / LOS DOS VALORES» HABLA DE LA LÁMINA. Con el menú arriba basta
-  // «las 2»; si nombra valores, precios u opciones vale aunque el menú haya
-  // quedado atrás (12-sep, conv 3, 17:21: tras un reenvío, «Deme los dos
-  // valores de la kenda» recotizó 2 llantas). Y si nombra una marca con dos
-  // opciones en la lámina, son esas dos.
-  if (escalones && (esReferenciaPluralAlMenu(texto, previousOutbound) || pideVariasOpciones(texto))) {
-    const todas = [...new Map(
-      [escalones.economica, escalones.equilibrada, escalones.premium]
-        .filter((o): o is Escalon => Boolean(o?.codigo))
-        .map((o) => [o.codigo, o]),
-    ).values()];
-    const minusculas = texto.toLowerCase();
-    const marcas = [...new Set(vitrina.map((o) => o.marca.toUpperCase()).filter(Boolean))]
-      .filter((marca) => new RegExp(`\\b${marca.toLowerCase()}\\b`).test(minusculas));
-    const deLaMarca = marcas.length === 1
-      ? todas.filter((o) => (o.nombre ?? "").toUpperCase().startsWith(marcas[0]))
-      : todas;
-    const linea = (o: Escalon) => {
-      const precio = Number(o.precio_con_iva);
-      // Con Black Friday guardado en la lámina, la cuenta; sin él, el «c/u».
-      return `• *${o.nombre ?? "Opción"}*${Number.isFinite(precio)
-        ? `: ${precioDeLaOpcionGuardada(politica.promocionDeTemporada, { precio_con_iva: precio, segunda_llanta: o.segunda_llanta }, { negrita: true })}`
-        : ""}`;
-    };
-    const pideValores = pideVariasOpciones(texto);
-    // Nombró una marca: van las de esa marca que hay en la lámina, sean dos o
-    // una sola (simulador, 12-sep: con una sola Kenda en pantalla, «los dos
-    // valores de la kenda» terminó en «¿se refiere a la opción 2?»).
-    if (marcas.length === 1 && deLaMarca.length >= 1 && (pideValores || deLaMarca.length === 2)) {
-      if (deLaMarca.length === 1) {
-        return {
-          respuesta: `De *${marcas[0]}* en las opciones que le envié hay una sola:\n${linea(deLaMarca[0])}\n¿Prefiere esa o alguna de las otras?`,
-        };
-      }
-      return { respuesta: `Claro, estas son las de *${marcas[0]}*:\n${deLaMarca.map(linea).join("\n")}\n¿Cuál quiere que le cotice?` };
-    }
-    if (todas.length === 2 && (pideValores || esPedidoDeAmbasOpcionesDe(texto, previousOutbound))) {
-      return { respuesta: `Claro, estas son las dos:\n${todas.map(linea).join("\n")}\n¿Cuál quiere que le cotice?` };
-    }
-    // Pidió los valores sin nombrar marca: los de toda la lámina.
-    if (pideValores) {
-      return { respuesta: `Claro, estos son los valores de las opciones:\n${todas.map(linea).join("\n")}\n¿Cuál quiere que le cotice?` };
-    }
-    return { pregunta: "¿Se refiere a la opción 2 o quiere que compare dos de las opciones?" };
-  }
-  // Con UNA sola llanta en la lámina no hubo menú: «Precio» pide el precio, no
-  // elige el escalón «Costo» (auditoría 19-oct, chat 27992: así se firmó una
-  // equivalente de otra medida sin que el cliente dijera que sí).
-  const escalon = escalonContestado(texto, previousOutbound, mensajeCitado, { huboMenu: opcionesDistintas(escalones) >= 2 });
-  if (escalon && escalones) {
-    // Si lo último que dijimos fue la LISTA con precios, «2» es la posición 2 de
-    // esa lista (`opcionPorPosicion`, dueño único), no un escalón: con dos
-    // opciones no existe el del medio. Con el menú viejo sigue mandando el escalón.
-    const n = posicionElegida(texto);
-    const enLista = n !== null && esLaListaNumerada(mensajeCitado ?? previousOutbound);
-    const porPosicion = enLista ? opcionPorPosicion({ escalones }, n) : null;
-    // Con el menú viejo de dos opciones («1) Costo 2) Premium») el «2» pelado
-    // también es la premium, no el escalón del medio que no existe.
-    const dosDelMenuViejo = !porPosicion && escalon === "equilibrada" && n === 2 && !escalones.equilibrada?.codigo;
-    const nivel = porPosicion?.escalon ?? (dosDelMenuViejo ? "premium" : escalon);
-    const codigo = porPosicion?.codigo
-      ?? escalones[nivel === "precio" ? "economica" : nivel]?.codigo;
-    if (codigo && vitrina.some((o) => o.codigo === codigo)) {
-      const etiqueta = nivel === "precio" ? "de costo" : nivel === "premium" ? "premium" : "de equilibrio";
-      if (porPosicion && n !== null) return { codigo, etiqueta, posicion: n };
-      return { codigo, etiqueta };
-    }
-  }
-  // «SI ESA MISMA MARCA» (simulador Competimotor, 18-nov, CM08): cotizó la
-  // FALKEN ZE310R en 225/65R17, el cliente corrigió a 235/65R17 y, con la
-  // lámina nueva en pantalla (una sola Falken), dijo «si esa misma marca». La
-  // marca es la de la cotización —un hecho de la base—, no una palabra de la
-  // lámina: sin esto se le preguntaba «¿Cuál le cotizo, la 1, la 2 o la 3?».
-  // Solo con UNA de esa marca en pantalla; con dos o ninguna, sigue lo de siempre.
-  if (marcaCotizada && /\b(?:mism[ao]s?|igual)\s+marca\b|\bmarca\s+(?:mism[ao]|igual)\b/.test(
-    texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""),
-  )) {
-    const deEsaMarca = vitrina.filter((o) => o.marca.trim().toUpperCase() === marcaCotizada.trim().toUpperCase());
-    if (deEsaMarca.length === 1) return { codigo: deEsaMarca[0].codigo, etiqueta: null };
-    return null;
-  }
-  const eleccion = eleccionDeLaVitrina(texto, vitrina);
-  // UN ACUSE O UNA CANTIDAD A UN MENÚ NO ELIGEN (auditoría 19-oct, familia 2):
-  // «Ok gracias» a «¿Le cotizo la 1, la 2 o la 3?» cotizó la más cara (29367);
-  // «4 llantas / Quiero», la Winrun (28606). Se pregunta cuál, y la cantidad
-  // que haya dicho se guarda.
-  if (!eleccion && menuAbierto >= 2 && soloAcuseOCantidad(texto)) {
-    const cantidad = cantidadDelTexto(texto, previousOutbound, mensajeCitado);
-    return cantidad
-      ? { pregunta: preguntaCualLeCotizo(menuAbierto, cantidad), menuSinElegir: true, cantidad }
-      : { pregunta: preguntaCualLeCotizo(menuAbierto), menuSinElegir: true };
-  }
-  if (!eleccion) return null;
-  if (eleccion.tipo === "una") return { codigo: eleccion.opcion.codigo, etiqueta: null };
-  const nombre = `${eleccion.opciones[0].marca} ${eleccion.opciones[0].diseno}`;
-  const medidas = eleccion.opciones.map((o) => `*${o.medida ?? "?"}*`);
-  return {
-    pregunta: `La *${nombre}* la tengo en ${medidas.length} medidas: ${medidas.join(" y ")}. ¿Cuál es la suya? Con eso se la cotizo al toque.`,
-  };
-}
+// LA DECISIÓN DE «QUÉ ELIGIÓ EL CLIENTE» vive en `domain/eleccionDelCliente.ts`
+// (dueño único, puro). Se reexporta para los que ya la importaban de acá.
+import { loQueEligio, type Escalones, type OpcionListada } from "../domain/eleccionDelCliente.js";
+export { loQueEligio };
 
 /**
  * ¿HAY QUE CONFIRMAR LA MEDIDA ANTES DE FIRMAR?
@@ -244,6 +122,20 @@ export function preguntaDeMedidaPorConfirmar(input: { nombre: string; medida: st
     + "\n---\n¿Qué medida dice en el costado de su llanta? Con ese dato le armo la cotización. 🤝";
 }
 
+/**
+ * «4 llantas *$400.20* en efectivo o transferencia · $441.60 con tarjeta»: el
+ * precio de la cotización dicho igual que la línea de la lista de Santo Domingo.
+ * Null si falta uno de los dos o el efectivo no es más bajo (va un solo precio).
+ */
+export function precioConDosPrecios(input: { tarjeta: number; efectivo: number; cantidad: number }): string | null {
+  const { tarjeta, efectivo } = input;
+  const c = Number.isInteger(input.cantidad) && input.cantidad >= 1 ? input.cantidad : 4;
+  if (!(tarjeta > 0) || !(efectivo > 0) || efectivo >= tarjeta) return null;
+  const total = (v: number) => "$" + (Math.round(v * c * 100) / 100).toFixed(2);
+  const cuantas = c > 1 ? `${c} llantas ` : "";
+  return `${cuantas}*${total(efectivo)}* en efectivo o transferencia · ${total(tarjeta)} con tarjeta`;
+}
+
 export async function tryCotizarLoElegido(ctx: CotizarLoElegidoContext, texto: string): Promise<string | null> {
   const [pieza] = await sql<{ metadata: Record<string, unknown> | null }[]>`
     select metadata from messages
@@ -289,11 +181,19 @@ export async function tryCotizarLoElegido(ctx: CotizarLoElegidoContext, texto: s
     where conversation_id=${ctx.conversation.id} and cycle=${ctx.conversation.current_cycle}
     order by created_at desc, id desc limit 1
   `;
+  const listaVista = Array.isArray(pieza?.metadata?.lista) ? (pieza.metadata.lista as OpcionListada[]) : null;
   const elegido = loQueEligio(
-    texto, ctx.previousOutbound, ctx.mensajeCitado, vitrina, escalones, menuAbierto, ultimaCotizada?.marca ?? null,
+    texto, ctx.previousOutbound, ctx.mensajeCitado, vitrina, escalones, menuAbierto, ultimaCotizada?.marca ?? null, listaVista,
   )
     ?? (ofrecido ? { codigo: ofrecido, etiqueta: null } : null);
   if (ofrecido && elegido && "codigo" in elegido && elegido.codigo === ofrecido) {
+    // «Si y foto de la llanta» (Competimotor, chat 2979): el sí vale, pero la
+    // foto también hay que mandarla. Sigue el agente, que ya llega autorizado a
+    // cotizar (el mismo `aceptaLaOferta`) y puede mandar la foto en el turno.
+    if (siConPedidoDeFoto(texto)) {
+      console.log(`📷 Sí a la oferta con pedido de foto en la conv ${ctx.conversation.id}: lo atiende el agente (autorizado a cotizar ${ofrecido}).`);
+      return null;
+    }
     console.log(`✅ Sí a la oferta de una llanta en la conv ${ctx.conversation.id}: se cotiza ${ofrecido}.`);
   }
   if (!elegido) return null;
@@ -353,7 +253,12 @@ export async function tryCotizarLoElegido(ctx: CotizarLoElegidoContext, texto: s
   // ficha; el valor de la ficha misma no se copia, ni un valor del historial viejo (que el lector ya
   // no deja ganarle a la ficha).
   const dichaPorElCliente = delTexto ?? (lecturaDelCliente && (lecturaDelCliente.origen === "turno" || lecturaDelCliente.origen === "historial") ? lecturaDelCliente.cantidad : null);
-  const cantidad = dichaPorElCliente ?? lecturaDelCliente?.cantidad ?? 4;
+  // La cantidad que la OFERTA nombró («¿Le cotizo 8 llantas…?», chat 2605) manda
+  // sobre la ficha cuando el cliente acepta esa oferta sin decir otra.
+  const cantidadOfrecida = ofrecido && elegido.codigo === ofrecido && delTexto === null && leida.oferta?.clase === "una"
+    ? leida.oferta.cantidad ?? null
+    : null;
+  const cantidad = dichaPorElCliente ?? cantidadOfrecida ?? lecturaDelCliente?.cantidad ?? 4;
   // Lo que el cliente dijo y la ficha no tenía (o tenía distinto) se registra: es el dato que el candado de la
   // cotización lee para saber que la cantidad fue declarada (y los demás lectores, después).
   if (dichaPorElCliente !== null && cantidadValidaDeLaFicha(facts.selectedQuantity) !== dichaPorElCliente) {
@@ -399,7 +304,7 @@ export async function tryCotizarLoElegido(ctx: CotizarLoElegidoContext, texto: s
   // lleva Black Friday, el «c/u» firmado si no. Caso 39909 (7-nov): el borrador
   // decía «$188.69 c/u» —el precio de hoy— y la cotización era 2 × $251.59 + 2 × $100.64.
   const firmada = await lineaCotizadaDe(ctx.conversation.id, ctx.conversation.current_cycle, producto.code).catch(() => null);
-  const precioDicho = firmada?.salePriceWithTax
+  let precioDicho = firmada?.salePriceWithTax
     ? decirPrecioDeLaLinea(
         { hoyConIva: Number(firmada.salePriceWithTax), cantidad: Number(firmada.quantity) || cantidad, segunda: firmada.segundaLlanta ?? null },
         { negrita: true },
@@ -407,6 +312,20 @@ export async function tryCotizarLoElegido(ctx: CotizarLoElegidoContext, texto: s
     : producto.minimumPriceWithTax
       ? precioDelProducto(politica.promocionDeTemporada, producto, cantidad, { negrita: true }).texto
       : null;
+  // DOS PRECIOS, COMO LA LISTA (Santo Domingo, `politica.ventaConDosPrecios`):
+  // la ruta directa decía solo «$158.70 c/u» con tarjeta y el cliente había visto
+  // efectivo y tarjeta (Sprint 1, auditoría 9-dic). El efectivo es el que la
+  // lámina le mostró; si no está, el del catálogo. Depot no cambia.
+  const cantidadFirmada = Number(firmada?.quantity) || cantidad;
+  const dosPrecios = politica.ventaConDosPrecios === true && !firmada?.segundaLlanta
+    ? precioConDosPrecios({
+        tarjeta: Number(firmada?.salePriceWithTax) || Number(producto.minimumPriceWithTax) || 0,
+        efectivo: Number(listaVista?.find((o) => o.codigo === producto.code)?.efectivo_con_iva)
+          || efectivoDeLaLlanta(producto) || 0,
+        cantidad: cantidadFirmada,
+      })
+    : null;
+  if (dosPrecios) precioDicho = dosPrecios;
   const precio = precioDicho ? ` — ${precioDicho}` : "";
   // Sin visita (compra a distancia o fuera de Quito), ni mapas ni invitación:
   // la misma decisión que el cierre de generar_cotizacion.
@@ -422,10 +341,21 @@ export async function tryCotizarLoElegido(ctx: CotizarLoElegidoContext, texto: s
       ? `La opción ${elegido.etiqueta} es la *${producto.brand} ${producto.design}*${precio}. Le dejo la cotización 👍`
       : `Listo, le cotizo la *${producto.brand} ${producto.design}*${precio} 👍`,
     // La FIRMADA, no la pedida: el candado de `generar_cotizacion` puede haberla cambiado a 4.
-    Number(firmada?.quantity) || cantidad,
+    cantidadFirmada,
   );
+  // EL INCLUYE VA CON LA COTIZACIÓN, una vez por ciclo (Santo Domingo,
+  // `politica.encabezadoDelIncluye`): salió del turno de opciones en el Sprint 1
+  // y esta ruta, por donde salen casi todas las cotizaciones de allá, no lo
+  // escribía. Depot no lo lleva aquí (la pieza de la cotización ya lo muestra).
+  const incluye = politica.encabezadoDelIncluye
+    ? await buildBenefitsBlockOnce(
+        ctx.conversation.id, ctx.conversation.current_cycle,
+        { brands: [producto.brand], quantity: cantidadFirmada },
+      ).catch(() => "")
+    : "";
   return composeBlocks(
     confirmacion,
+    incluye || null,
     mapas ? invitacionConMapas(mapas) : null,
     ...(sinVisita ? cierreSinVisita(sinVisita) : []),
   );

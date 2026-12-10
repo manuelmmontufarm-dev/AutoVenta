@@ -636,11 +636,13 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
   // un escalón: `opcionPorPosicion` es el dueño único (con dos opciones la 2 es
   // la premium; el escalón del medio no existe).
   const posicionElegidaDeLaLista = posicionElegida(userText);
+  // La lámina como el cliente la vio: la lista guardada manda sobre los escalones (chat 3246).
+  const piezaVista = { escalones: salesFacts.escalones, lista: salesFacts.listaMostrada ?? undefined };
   const citoLaLista = esLaListaNumerada(ctx.mensajeCitado);
   const escalonPorReply =
     esRespuestaDelMenuDePreferencia(userText, null, ctx.mensajeCitado ?? null)
       ? (citoLaLista && posicionElegidaDeLaLista !== null
-          ? opcionPorPosicion({ escalones: salesFacts.escalones }, posicionElegidaDeLaLista)?.escalon
+          ? opcionPorPosicion(piezaVista, posicionElegidaDeLaLista)?.escalon
           : null) ?? respuestaDePreferencia(userText)
       : null;
   // EL ESCALÓN CONTESTADO SIN REPLY, cuando lo último que dijimos fue el menú
@@ -663,7 +665,7 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
       : null;
   const opcionPorLista = escalonSinReply && posicionElegidaDeLaLista !== null
     && esLaListaNumerada(textoUltimoDelBot)
-    ? opcionPorPosicion({ escalones: salesFacts.escalones }, posicionElegidaDeLaLista)
+    ? opcionPorPosicion(piezaVista, posicionElegidaDeLaLista)
     : null;
   if (escalonSinReply) ctx.aceptoCotizacion = true;
   const opcionDelEscalon = opcionPorLista
@@ -1251,6 +1253,11 @@ export interface AgentSalesFacts {
    */
   escalones?: Escalones | null;
   /**
+   * La lista de la última lámina en el orden en que el cliente la vio
+   * (`domain/listaMostrada.ts`, chat 3246): «la N» se lee de aquí, no de los escalones.
+   */
+  listaMostrada?: unknown;
+  /**
    * ¿La medida de trabajo la dio el cliente (escrita, foto o link) o la dedujo
    * el bot por vehículo/aro? `false` bloquea la cotización hasta que la mande
    * (Manuel, 1-sep, conv 13862). Opcional para los mocks viejos: solo un
@@ -1295,6 +1302,7 @@ export async function getAgentSalesFacts(conversationId: number): Promise<AgentS
     last_quote_number: string | null; last_quote_total: string | number | null;
     last_quote_at: Date | null; last_quote_items: unknown;
     escalones: Escalones | null;
+    lista_mostrada: unknown;
     codigos: unknown;
     todas_entrantes: string[];
     hechos_del_ciclo: unknown[];
@@ -1305,7 +1313,7 @@ export async function getAgentSalesFacts(conversationId: number): Promise<AgentS
       c.customer_commitment,
       q.quote_number as last_quote_number, q.total as last_quote_total,
       q.created_at as last_quote_at, q.items as last_quote_items,
-      o.escalones, t.todas_entrantes, t.hechos_de_todas,
+      o.escalones, o.lista_mostrada, t.todas_entrantes, t.hechos_de_todas,
       coalesce(array_agg(m.content order by m.created_at desc) filter (where m.id is not null), '{}') as inbound_messages,
       coalesce(jsonb_agg(m.metadata->'medida_escrita' order by m.created_at desc) filter (where m.id is not null), '[]'::jsonb) as hechos_del_ciclo
     from conversations c
@@ -1315,7 +1323,7 @@ export async function getAgentSalesFacts(conversationId: number): Promise<AgentS
       order by created_at desc limit 1
     ) q on true
     left join lateral (
-      select metadata->'escalones' as escalones, metadata->'codes' as codigos from messages
+      select metadata->'escalones' as escalones, metadata->'lista' as lista_mostrada, metadata->'codes' as codigos from messages
       where conversation_id=c.id and cycle=c.current_cycle
         and metadata->>'piece'='options'
       order by created_at desc limit 1
@@ -1330,7 +1338,7 @@ export async function getAgentSalesFacts(conversationId: number): Promise<AgentS
     left join messages m on m.conversation_id=c.id and m.cycle=c.current_cycle
       and m.direction='inbound' ${soloLoDelTurno("m")}
     where c.id=${conversationId}
-    group by c.id, q.quote_number, q.total, q.created_at, q.items, o.escalones, o.codigos, t.todas_entrantes, t.hechos_de_todas
+    group by c.id, q.quote_number, q.total, q.created_at, q.items, o.escalones, o.lista_mostrada, o.codigos, t.todas_entrantes, t.hechos_de_todas
   `;
   const inferredYear = row?.vehicle_year ?? row?.inbound_messages
     .map(extractVehicleYear).find((value): value is number => value !== null) ?? null;
@@ -1369,6 +1377,7 @@ export async function getAgentSalesFacts(conversationId: number): Promise<AgentS
         }
       : null,
     escalones: row?.escalones ?? null,
+    listaMostrada: row?.lista_mostrada ?? null,
     fichaDelCicloAnterior: await leerFichaDelCicloAnterior(conversationId),
   };
 }

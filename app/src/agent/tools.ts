@@ -105,6 +105,8 @@ import { CAMPO_SIN_STOCK, REGLA_SIN_NO_HAY_VENDEDOR, reglaDeLasMasCercanas, type
 import { extractFlotationSizes, extractTireSizes, formatFlotationSize, formatTireSize, parseTireSize, type TireSize, type FlotationSize, flotacionIncompleta, medidaGuardable } from "../domain/tireSize.js";
 import { marcaPreguntada, pidioCotizacionExplicita, ultimaMarcaPedida } from "../domain/consultaConRespaldo.js";
 import { efectivoDeLaLlanta, extrasDeLaOpcionGuardada, promocionDeLaLlanta } from "../domain/preciosPorPago.js";
+import { metadataDeLaListaMostrada } from "../domain/listaMostrada.js";
+import { marcaPedidaQueSigueVigente } from "../domain/eleccionDelCliente.js";
 import { armarLista, ordenDeLaLista, confirmacionDeLaOpcion, opcionPorPosicion, posicionElegida, preguntaDeLaLista, MAX_NUMERADA } from "../domain/listaDeOpciones.js";
 import { escalonesDelConjunto, marcaNombradaEnLaMedida, marcasRechazadas, recomendacionDeLaMedida, type ModoDeRecomendacion } from "../domain/recomendacionPorMarca.js";
 import { cotizarLaUnicaDeUnaVez, laNombradaConCantidad, ultimoTurnoDelBot } from "../domain/cotizarLaUnica.js";
@@ -116,7 +118,7 @@ import { traeMarcaDelMenu, autorizaCotizacionEnEsteTurno, canGenerateFinalQuote,
 import { equivalenteSinConsentimiento, preguntaDeEquivalente } from "../domain/equivalentePendiente.js";
 import { aroDadoPorElCliente, medidaParaElSello, medidaNoDada, medidasDelAro } from "../domain/medidaConfirmada.js";
 import { eleccionDeLaVitrina } from "../domain/eleccionDeVitrina.js";
-import { esLaListaNumerada, pideVerOpciones } from "../domain/salesIntent.js";
+import { cantidadDelTexto, esLaListaNumerada, pideVerOpciones } from "../domain/salesIntent.js";
 import { getTirePatternProfile } from "../domain/tireKnowledge.js";
 import {
   catalogoDeTipos, escalonDeMarca, infoTipo, normalizarTipo, ordenDeMarca, tipoDeProducto, usoDelModelo,
@@ -2613,7 +2615,7 @@ export function buildTools(ctx: AgentContext) {
         const posicionDeLista = posicionElegida(ctx.currentUserText);
         const ultimoNuestro = posicionDeLista !== null ? await lastOutboundText(ctx.conversation.id) : null;
         const porLista = posicionDeLista !== null && esLaListaNumerada(ctx.mensajeCitado ?? ultimoNuestro)
-          ? opcionPorPosicion({ escalones: escalonesPrevios }, posicionDeLista)
+          ? opcionPorPosicion({ ...(ultimaPieza?.metadata ?? {}), escalones: escalonesPrevios }, posicionDeLista)
           : null;
         const codigoDelEscalon = porLista?.codigo ?? escalonesPrevios?.[nivel]?.codigo ?? null;
         const elegida = (codigoDelEscalon && products.find((p) => p.code === codigoDelEscalon)) ?? null;
@@ -2928,21 +2930,14 @@ export function buildTools(ctx: AgentContext) {
             codes: products.map((p) => p.code),
             sizeLabel,
             escalones,
-            // Con más de 3 opciones (regla por marca) los tres escalones no
-            // alcanzan para nombrarlas: la lista entera queda guardada para los
-            // seguimientos y el Guardián (`listaDeLaPieza`). Depot no la escribe.
-            ...(products.length > MAX_NUMERADA
-              ? {
-                  lista: ordenDeLaLista(products).map((p) => ({
-                    codigo: p.code,
-                    nombre: `${p.brand} ${p.design}`,
-                    precio_con_iva: p.minimumPriceWithTax,
-                    ...(segundaDeOpcion(p) ? { segunda_llanta: segundaDeOpcion(p) } : {}),
-                    ...extrasDeLaOpcionGuardada(p), // Sprint 2
-                    ...(p.sizeLabel ? { medida: p.sizeLabel } : {}),
-                  })),
-                }
-              : {}),
+            // LA LISTA EN EL ORDEN QUE EL CLIENTE VIO, siempre (no solo con más de
+            // 3): con tres opciones las posiciones se rearmaban desde los escalones y,
+            // con dos precios empatados, «la 2» era otra llanta (chat 3246,
+            // `domain/listaMostrada.ts`). Misma entrada que `listaEscrita`.
+            ...metadataDeLaListaMostrada(products, (p) => ({
+              ...(segundaDeOpcion(p) ? { segunda_llanta: segundaDeOpcion(p) } : {}),
+              ...extrasDeLaOpcionGuardada(p), // Sprint 2
+            })),
             ...(porMarca ? { seleccion: porMarca.modo } : {}),
             // Con cuántas llantas se calcularon los totales de la lista escrita:
             // los seguimientos y el guardián la reconstruyen desde aquí.
@@ -3524,7 +3519,42 @@ export function buildTools(ctx: AgentContext) {
       // 31-ago (conv 671): pidió «falken r17 265 70», se cotizó KENDA, y al
       // pedir «las falken» el anti-duplicado le repitió la cotización de la
       // otra marca. Ver domain/consultaConRespaldo.ultimaMarcaPedida.
-      const marcaPedidaVigente = ultimaMarcaPedida(textosDeLaVisita);
+      //
+      // …HASTA QUE EL CLIENTE ELIGE OTRA (Mundillantas, chat 118, 9-dic-2026):
+      // preguntó por Kenda, tocó la Falken y se le cotizó; «No solo dos nomas»
+      // cambiaba la cantidad y el candado llevó la cotización de vuelta a la
+      // Kenda. Lo pedido DESPUÉS de la última cotización manda; si no pidió nada
+      // nuevo, la marca vieja sigue solo si la cotización es de esa misma marca
+      // (`domain/eleccionDelCliente.marcaPedidaQueSigueVigente`).
+      const [ultimaDelCiclo] = await sql<{ marca: string | null; created_at: Date }[]>`
+        select items->0->>'brand' as marca, created_at from quotes
+        where conversation_id=${ctx.conversation.id} and cycle=${ctx.conversation.current_cycle}
+        order by created_at desc, id desc limit 1
+      `;
+      const pedidaDespuesDeCotizar = ultimaDelCiclo
+        ? ultimaMarcaPedida([
+            ...inboundParaContexto.filter((m) => m.created_at > ultimaDelCiclo.created_at).map((m) => m.content),
+            ctx.currentUserText,
+          ])
+        : null;
+      // La cotización cuenta como ELEGIDA por el cliente solo si, entre su último
+      // pedido de marca y esa cotización, él eligió («la 2», el botón, o nombró
+      // la marca cotizada). Si la otra marca la puso el modelo por su cuenta
+      // (conv 671: pidió Falken y se cotizó Kenda), el pedido sigue mandando.
+      const eligioLaCotizada = (() => {
+        if (!ultimaDelCiclo?.marca) return false;
+        const antes = inboundParaContexto.filter((m) => m.created_at <= ultimaDelCiclo.created_at);
+        let pedido = -1;
+        antes.forEach((m, i) => { if (ultimaMarcaPedida([m.content])) pedido = i; });
+        if (pedido < 0) return false;
+        const marca = ultimaDelCiclo.marca.toLowerCase();
+        return antes.slice(pedido + 1).some((m) =>
+          posicionElegida(m.content) !== null || (m.content ?? "").toLowerCase().includes(marca));
+      })();
+      const marcaPedidaVigente = pedidaDespuesDeCotizar ?? marcaPedidaQueSigueVigente({
+        marcaPedida: ultimaMarcaPedida(textosDeLaVisita),
+        marcaElegidaDespues: eligioLaCotizada ? ultimaDelCiclo!.marca : null,
+      });
 
       // LA LLANTA QUE SE OFRECIÓ ES LA QUE SE COTIZA (Competimotor, chat 3733,
       // 9-dic-2026). El bot preguntó «¿Le cotizo 4 llantas Maxxis MAP5?», el
@@ -3548,12 +3578,19 @@ export function buildTools(ctx: AgentContext) {
         const nombraOtra = MARCAS_DE_LLANTA_CONOCIDAS.some((marca) =>
           new RegExp(`\\b${marca.toLowerCase()}\\b`).test(palabrasDelCliente)
           && !(llantaOfrecida?.brand ?? "").toLowerCase().includes(marca.toLowerCase()));
-        if (
-          ofrecido && llantaOfrecida && items[0].code !== ofrecido
-          && aceptaLaOferta(ofertaAceptada, textoDelCliente) && !nombraOtra
-        ) {
+        const aceptoLaOfrecida = Boolean(ofrecido && llantaOfrecida && aceptaLaOferta(ofertaAceptada, textoDelCliente) && !nombraOtra);
+        if (aceptoLaOfrecida && items[0].code !== ofrecido) {
           console.log(`🔁 Conv ${ctx.conversation.id}: se cotiza la llanta ofrecida ${ofrecido}, no ${items[0].code}`);
-          items = [{ ...items[0], code: ofrecido }];
+          items = [{ ...items[0], code: ofrecido! }];
+        }
+        // LA CANTIDAD QUE LA OFERTA NOMBRÓ (Competimotor, chat 2605, 9-dic-2026):
+        // «¿Le cotizo 8 llantas KENDA KR29…?» → «Si» cotiza 8, salvo que el
+        // cliente diga otra cantidad en el mismo mensaje.
+        const cantidadOfrecida = ofertaAceptada.oferta?.clase === "una" ? ofertaAceptada.oferta.cantidad : undefined;
+        if (aceptoLaOfrecida && cantidadOfrecida && items.length === 1 && items[0].cantidad !== cantidadOfrecida
+          && cantidadDelTexto(textoDelCliente, null, ctx.mensajeCitado ?? null) === null) {
+          console.log(`🔁 Conv ${ctx.conversation.id}: se cotizan las ${cantidadOfrecida} que la oferta nombró, no ${items[0].cantidad}`);
+          items = [{ ...items[0], cantidad: cantidadOfrecida }];
         }
       }
 
@@ -3582,7 +3619,7 @@ export function buildTools(ctx: AgentContext) {
         if (mismoPedido && marcaCoincide && esAcuseSimple(ctx.currentUserText ?? "")) {
           return JSON.stringify({
             ya_enviada: true,
-            regla: "Esa cotización YA se le envió en esta conversación y el cliente solo respondió un acuse. NO la reenvíes, NO digas que sigue vigente y NO repitas la pregunta del local ni del día si ya la hiciste: confirma en una línea corta y quédate disponible.",
+            regla: "Esa cotización YA se le envió en esta conversación y el cliente solo respondió un acuse. En ESTE turno NO se generó ni se guardó ninguna cotización: PROHIBIDO decir «quedó guardada», «le envié la cotización», «listo, cotizada» o cualquier cosa que suene a una cotización nueva (Competimotor, chat 3733). NO la reenvíes, NO digas que sigue vigente y NO repitas la pregunta del local ni del día si ya la hiciste: contesta en una línea corta y quédate disponible.",
           });
         }
         if (mismoPedido && marcaCoincide) {
@@ -3613,6 +3650,30 @@ export function buildTools(ctx: AgentContext) {
       const permitidas = await medidasDelPedido(
         ctx.conversation.id, ctx.conversation.current_cycle, ctx.currentUserText,
       );
+      // LA LLANTA YA COTIZADA EN EL CICLO CONSERVA SU MEDIDA (Mundillantas, chat
+      // 118, 9-dic-2026): pidió 235/50R19, después «Y en 235/55» (sin aro), eligió
+      // la Falken 235/55R19 y se le cotizó. «No solo dos nomas» la recotizaba y
+      // este candado, sin la 235/55R19 entre las «pedidas», la cambiaba por la
+      // misma Falken en 235/50R19. La medida de una llanta que ya se le cotizó en
+      // este ciclo ya fue aceptada: cambiar la cantidad no cambia la llanta.
+      let codigoYaCotizadoEnElCiclo: string | null = null;
+      {
+        const [yaCotizada] = await sql<{ medida: string | null }[]>`
+          select items->0->>'sizeLabel' as medida from quotes
+          where conversation_id=${ctx.conversation.id} and cycle=${ctx.conversation.current_cycle}
+            and items->0->>'code' = ${items[0]?.code ?? ""}
+          order by created_at desc limit 1
+        `;
+        if (yaCotizada) codigoYaCotizadoEnElCiclo = items[0].code;
+        if (yaCotizada?.medida && !medidaEstaPedida(yaCotizada.medida, permitidas)) {
+          console.log(`📏 Conv ${ctx.conversation.id}: ${items[0].code} ya se cotizó en ${yaCotizada.medida} en este ciclo; esa medida vale.`);
+          permitidas.push(yaCotizada.medida);
+          // La ficha pasa a esa medida: es la que el cliente eligió y se le cotizó.
+          // Sin esto el Guardián leía la medida vieja de la ficha y le decía al
+          // cliente «no la tome en cuenta» sobre la cotización correcta.
+          await updateConversationFacts(ctx.conversation.id, { tireSize: yaCotizada.medida });
+        }
+      }
       const lines: QuoteLine[] = [];
       /**
        * Lo que se pidió contra lo que hay HOY (P-02, reunión del 25-ago).
@@ -3877,7 +3938,9 @@ export function buildTools(ctx: AgentContext) {
           // ESTA llanta y dijo que sí»; el texto del bot ya no se relee.
           const consienteLaOfrecida = ofertaLeida.fuente === "hecho"
             && consienteEsta(ofertaLeida, { codigo: product.code, medida: product.sizeLabel }, ctx.currentUserText ?? "");
-          if (!consienteLaOfrecida && equivalenteSinConsentimiento({
+          // La que ya se le cotizó en este ciclo ya tuvo su sí (chat 118).
+          const yaLaAcepto = product.code === codigoYaCotizadoEnElCiclo;
+          if (!consienteLaOfrecida && !yaLaAcepto && equivalenteSinConsentimiento({
             medidaProducto: product.sizeLabel,
             nombreProducto: `${product.brand} ${product.design}`,
             medidasDelCliente: medidasEscritas,

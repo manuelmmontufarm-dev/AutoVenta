@@ -1,4 +1,5 @@
 import { MARCAS_DE_LLANTA_CONOCIDAS } from "./marcasDeLlanta.js";
+import { negocio } from "../negocio/index.js";
 import { aroEnTexto } from "./medidaConfirmada.js";
 /**
  * Dos preguntas del cliente que el modelo contesta mal cuando se le deja solo,
@@ -219,15 +220,27 @@ export function ordenDeMostrarPorAro(aro: number): string {
  * La última mención manda (pedir Kenda después de Falken cambia el pedido), y
  * «cualquier marca» / «la que sea» / «no importa la marca» lo libera.
  */
-export function ultimaMarcaPedida(textosCronologicos: readonly string[]): string | null {
+export function ultimaMarcaPedida(
+  textosCronologicos: readonly string[],
+  /**
+   * «Mundillantas Kenda» es un LOCAL, no un pedido de marca (Mundillantas, chat
+   * 118, 9-dic-2026): el cliente eligió ese local después de cotizar la Falken y
+   * el candado leyó «Kenda» y llevó la recotización de «solo dos» a la Kenda.
+   */
+  nombresDeLocales: readonly string[] = negocio.locales.flatMap((l) => [l.nombre, l.nombreCorto]),
+): string | null {
+  const locales = [...new Set(nombresDeLocales.filter(Boolean).map((l) => normalizar(l)))]
+    .sort((a, b) => b.length - a.length);
   let marca: string | null = null;
-  for (const texto of textosCronologicos) {
-    const n = normalizar(texto ?? "");
+  for (const crudo of textosCronologicos) {
+    let texto = normalizar(crudo ?? "");
+    for (const local of locales) texto = texto.split(local).join(" ");
+    const n = texto;
     if (/cualquier\s+marca|la\s+que\s+sea|no\s+importa\s+la\s+marca|la\s+marca\s+no\s+importa|me\s+da\s+igual\s+la\s+marca/.test(n)) {
       marca = null;
       continue;
     }
-    const pedida = marcaPreguntada(texto ?? "") ?? marcaElegidaASecas(texto ?? "");
+    const pedida = marcaPreguntada(texto) ?? marcaElegidaASecas(texto);
     if (pedida) marca = pedida;
   }
   return marca;
@@ -242,11 +255,12 @@ export function ultimaMarcaPedida(textosCronologicos: readonly string[]): string
  *
  * Solo dispara cuando el mensaje ES la marca con relleno alrededor (artículos,
  * «mejor», «dame», puntuación). «mis winrun rozan» no es una elección.
+ * «La Kenda me gustan» sí (Competimotor, chat 2934, 9-dic-2026: no se cotizó).
  */
 export function marcaElegidaASecas(texto: string): string | null {
   const n = normalizar(texto ?? "")
     .replace(/[.,!¡?¿]/g, " ")
-    .replace(/\b(?:las?|los?|el|la|esa?s?|este?|mejor|dame|deme|quiero|prefiero|me\s+quedo\s+con|vamos\s+con|con|si|sí|dale|dele|pue|pues|entonces|de\s+una)\b/g, " ")
+    .replace(/\b(?:las?|los?|el|la|esa?s?|este?|mejor|dame|deme|quiero|prefiero|me\s+quedo\s+con|vamos\s+con|me\s+gustan?|me\s+gusto|con|si|sí|dale|dele|pue|pues|entonces|de\s+una)\b/g, " ")
     .replace(/\s+/g, " ").trim();
   const marca = MARCAS_CONOCIDAS.find((m) => n === m);
   return marca ? marca.toUpperCase() : null;

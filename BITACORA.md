@@ -1,3 +1,20 @@
+## 10-dic-2026 · Competimotor/Mundillantas · Elige y sale otra cosa, o no sale (Sprint 2 de fix/auditoria-2026-12-09)
+
+- **Qué:** Una sola decisión de «qué eligió el cliente», leída de hechos: `domain/eleccionDelCliente.ts` (posición,
+  marca, modelo, **precio que vio**, marca pedida que una elección posterior deja sin efecto) y
+  `domain/listaMostrada.ts` (la lámina guarda SIEMPRE la lista en el orden que el cliente vio). La oferta guarda la
+  llanta que nombra la **pregunta** (no la declarada ni otra del turno), la cantidad que nombra («¿Le cotizo 8
+  llantas…?») y ninguna si ofrece dos («¿…X o prefiere Y?»). Es sí: «Esa son», «Si / Cuánto salen», «Si y foto de la
+  llanta» (lo atiende el agente ya autorizado) y, en Santo Domingo, «Efectivo». «205 x55. X16» es medida. «La Kenda me
+  gustan» elige. «Mundillantas Kenda» es el local, no un pedido de Kenda, y la llanta ya cotizada en el ciclo conserva su medida al
+  cambiar la cantidad (118: «solo dos» recotiza 2 × la Falken 235/55R19). `ya_enviada` prohíbe decir «quedó
+  guardada». La ruta directa de Santo Domingo dice efectivo y tarjeta como la lista y lleva el INCLUYE una vez por
+  ciclo. Reclamo «esa no es la X» en el playbook (solo Santo Domingo). Depot igual.
+- **Por qué:** Auditoría 9-dic, familia «Elige y sale otra cosa, o no sale»: 3246 (botón 2 cotizó la 1 por empate de
+  precio), 2683/3274 (oferta guardada con otra llanta), 2605/118 (cambiar la cantidad cambiaba la llanta), 3225, 3810,
+  2979, 2391, 2934, 281 (el sí no cotizaba).
+- **Horas:** 6
+
 ## 10-dic-2026 · Competimotor/Mundillantas · El mensaje de opciones, corto como el de Depot (Sprint 1 de fix/auditoria-2026-12-09)
 
 - **Qué:** (1) Con dos precios, UNA línea por opción: `1 · DURUN HG918 — 4 llantas *$257.60* en efectivo o
