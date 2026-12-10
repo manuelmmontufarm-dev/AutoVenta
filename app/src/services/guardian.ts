@@ -72,7 +72,7 @@ import { respaldoCompleto } from "../domain/respaldoMarcas.js";
 import { conocimientoParaElTurno } from "../domain/conocimientoProducto.js";
 import { logAiRun } from "./conversations.js";
 import { crearAlertaRepeticion } from "./conversationQuality.js";
-import { createBotAlert } from "./followUps.js";
+import { createBotAlert, hechoDeLaLlantaDelSeguimiento } from "./followUps.js";
 import { getActiveBenefits } from "./benefits.js";
 import { textoDeLaFicha } from "../domain/fichaDelCicloAnterior.js";
 import { leerFichaDelCicloAnterior } from "./fichaDelCicloAnterior.js";
@@ -739,6 +739,12 @@ export async function armarContexto(
   const ultimoDelCliente = mensajes.find((m) => m.direction === "inbound")?.content ?? "";
   // Sprint 4: el cliente pidió tiempo (solo con `politica.seguimientos`, Competimotor).
   const clientePidioTiempo = Boolean(politica.seguimientos?.respetarPlazoDelCliente) && pidioTiempo(ultimoDelCliente);
+  // Sprint 3 (9-dic): la llanta que nombra el seguimiento y por qué (cotizada,
+  // elegida, recomendada), de hechos. Sin esto el revisor «corregía» la elegida
+  // por la recomendada de la lámina, o al revés.
+  const hechoDeLaLlanta = opciones.tipo === "seguimiento" && politica.seguimientos
+    ? await hechoDeLaLlantaDelSeguimiento(conversationId, cycle).catch(() => null)
+    : null;
   // ¿Puede pasar por el local? La misma fuente que `sin_visita_si_no_puede_venir`
   // (auditoría 9-nov, 40082 y 39845): sin este hecho el revisor le agregaba el
   // día, el local y los mapas a quien está en Pedernales o en el Oriente, el
@@ -1154,6 +1160,7 @@ export async function armarContexto(
     opciones.tipo === "seguimiento" && politica.seguimientos && /¿(?:Se la separo|Le agendo una cita|se la cotizo)\?/i.test(borrador)
       ? "SEGUIMIENTO CON PREGUNTA DE SÍ/NO: este recordatorio aporta UN dato nuevo (la llanta con su precio en efectivo, o lo incluido y la dirección) y cierra con «¿Se la separo?», «¿se la cotizo?» o «¿Le agendo una cita?». Esa pregunta es la legítima y se conserva TAL CUAL: NO es pregunta_de_mas. PROHIBIDO agregarle la lista de opciones (el cliente ya la vio) y PROHIBIDO cambiarlo por «quedo pendiente de su mensaje» o «quedo atento»: un seguimiento sin dato ni pregunta no se envía."
       : null,
+    hechoDeLaLlanta,
     // HECHO DURO (auditoría 25-27 sep, convs 23356 ×5 y 23561): la herramienta
     // rechazó cotizar por falta de autorización, el candado
     // `pregunta_legitima_tras_cotizacion_bloqueada` dejó «¿Se la cotizo?» y el

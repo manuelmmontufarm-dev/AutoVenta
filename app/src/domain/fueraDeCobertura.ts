@@ -70,6 +70,10 @@ const OTRAS_CIUDADES: readonly (readonly [string, RegExp])[] = [
   ["Latacunga", /\blatacunga\b/],
   ["Babahoyo", /\bbabahoyo\b/],
   ["Salinas", /\bsalinas\b/],
+  // Competimotor 2210 (28-nov): «Disculpe vivo en Olon» no se leía como otra
+  // ciudad y el seguimiento le preguntó qué día pasaba (Sprint 3, 9-dic).
+  ["Olón", /\bolon\b/],
+  ["Montañita", /\bmontanita\b/],
   ["Milagro", /\bmilagro\b/],
   ["Duran", /\bdur[aá]n\b/],
   ["Otavalo", /\botavalo\b/],
@@ -177,10 +181,11 @@ const COBERTURA = new RegExp([C, ...ZONAS.zonas].map((z) => `\\b${z}\\b`).join("
 
 /**
  * Está diciendo DÓNDE ESTÁ, no nombrando un lugar de paso. «Soy de», «estoy
- * en», «vivo en», «por acá en», o el nombre solo cuando el mensaje es corto.
+ * en», «vivo en», «por acá en», «sector norte de» (Competimotor 3225: «Sector
+ * norte de Quito»), o el nombre solo cuando el mensaje es corto.
  */
 const DICE_DONDE_ESTA =
-  /\b(?:soy|somos)\s+de\b|\best(?:oy|amos)\s+(?:en|por)\b|\bviv(?:o|imos)\s+(?:en|por)\b|\b(?:ac[aá]|aqui)\s+en\b|\bcanton\b|\bdesde\b|\bpara\b|\bprovincia\s+(?:de\s+)?\b|\bciudad\s+de\b|\ben\s+la\s+ciudad\b/;
+  /\b(?:soy|somos)\s+de\b|\best(?:oy|amos)\s+(?:en|por)\b|\bviv(?:o|imos)\s+(?:en|por)\b|\b(?:ac[aá]|aqui)\s+en\b|\bcanton\b|\bdesde\b|\bpara\b|\bprovincia\s+(?:de\s+)?\b|\bciudad\s+de\b|\ben\s+la\s+ciudad\b|\bsector\s+(?:\w+\s+){0,2}de\b/;
 
 /**
  * Anuncia que viene a Quito. Es lo que distingue al cliente de Santo Domingo

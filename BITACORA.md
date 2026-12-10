@@ -1,3 +1,40 @@
+## 10-dic-2026 · Competimotor/Mundillantas · Sprint 3: el seguimiento lee la elección con los dueños del Sprint 2 (claude/s3-foto-y-seguimientos-8df5c8 → fix/auditoria-2026-12-09)
+
+- **Qué:** «Qué eligió el cliente» en los seguimientos sale de `loQueEligio` (`domain/eleccionDelCliente.ts`:
+  posición/botón, marca o modelo, precio contra `metadata.lista`) y de la oferta de UNA llanta guardada al
+  enviar que el cliente aceptó (`ofertaVigente` + `aceptaLaOferta`). Se borraron las copias propias
+  (`posicionDelBoton`, `posicionPorPrecio`).
+- **Por qué:** Mundillantas 281: le ofrecieron la Townhall TH-93 por texto, dijo «Si / Cuánto salen» y los
+  seguimientos le recordaron la Kenda KR20. En el simulador, con el hecho de la oferta como se guarda hoy,
+  los dos seguimientos nombran la TH-93 y el Guardián los aprueba.
+- **Horas:** 1
+
+## 10-dic-2026 · Competimotor/Mundillantas · Sprint 3: fuera de cobertura sin visita inventada (claude/s3-foto-y-seguimientos-8df5c8 → fix/auditoria-2026-12-09)
+
+- **Qué:** «Sector norte de Quito» cuenta como decir dónde está (fuera de cobertura para Santo Domingo); el
+  seguimiento de un cliente fuera de cobertura habla de la llanta, sin dirección ni cita, y sin compromiso
+  ni día no recibe «Sobre su visita».
+- **Por qué:** Competimotor 3225: el simulador redactaba «Sobre su visita, ¿qué día le queda mejor para
+  pasar?» a un cliente de Quito; el Guardián lo tumbaba. Ahora se lo reconoce fuera de cobertura y, sin
+  cotización, la regla de siempre (27292) no le manda seguimiento.
+- **Horas:** 1
+
+## 10-dic-2026 · Competimotor/Mundillantas · Sprint 3: la foto del cliente y los seguimientos que no leen el chat (claude/s3-foto-y-seguimientos-8df5c8 → fix/auditoria-2026-12-09)
+
+- **Qué:** (A) Mandar una foto es un hecho, no un pedido: los marcadores «[El cliente mandó una foto…]» se
+  arman y se leen en un solo lugar (`domain/medioDelCliente.ts`) y `pideFotos` mira solo lo que el cliente
+  escribió o dijo; así dejan de disparar el candado `la_foto_se_contesta`, el atajo de `preparar_opciones` y
+  el hecho «pidió FOTOS» del Guardián. (B) Los dos seguimientos de Competimotor/Mundillantas salen de hechos:
+  llanta cotizada → elegida (botón, número, marca o precio después de la lámina) → recomendada, con la medida
+  de esa llanta; sin medida confirmada piden la medida; tras «está caro» o un rechazo ofrecen la más barata
+  de su medida o no nombran llanta; si el cliente escribió otra medida, la pregunta nombra las dos; «205 x55. X16»
+  cuenta como medida escrita; «¿Le agendo una cita?» solo con cotización; «seguimiento_venta» sin
+  visita no pregunta por la visita; la dirección/mapa va una vez (`conMapasPegados` no duplica locales); el
+  Guardián de seguimientos recibe el hecho de la llanta; Olón y Montañita son otra ciudad.
+- **Por qué:** Auditoría 9-dic: 52 errores de foto en 40 chats (24 «La imagen que le mandé arriba…», 20 justo
+  tras una foto del cliente) y 66 de seguimientos en 57 chats («¿Le agendo una cita?» respondido el 4 %). En
+  el simulador: 3625 con tres fotos ya no recibe la línea; 3810 recibe la Winrun que eligió, no la Kenda.
+- **Horas:** 4
 ## 10-dic-2026 · Competimotor/Mundillantas · Elige y sale otra cosa, o no sale (Sprint 2 de fix/auditoria-2026-12-09)
 
 - **Qué:** Una sola decisión de «qué eligió el cliente», leída de hechos: `domain/eleccionDelCliente.ts` (posición,

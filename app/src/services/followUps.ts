@@ -27,6 +27,10 @@ import { parseTireSize } from "../domain/tireSize.js";
 import { generateFollowUpCopy } from "./followUpCopy.js";
 import { catalogStatus, findByCode, searchBySize } from "./catalog.js";
 import { lineaDeLista, listaDeLaPieza } from "../domain/listaDeOpciones.js";
+import { laElegidaEnElHilo, objecionALaLlanta, type OrigenDeLaLlanta } from "../domain/llantaDelSeguimiento.js";
+import type { Escalones, OpcionListada } from "../domain/eleccionDelCliente.js";
+import { medidaConfirmadaPorCliente } from "../domain/medidaConfirmada.js";
+import { medidasPermitidas } from "../domain/medidaPedida.js";
 import { precioEnEfectivoDeUnaLlanta } from "../domain/preciosPorPago.js";
 import { cantidadValidaDeLaFicha } from "../domain/cantidadGrande.js";
 import { listaVigenteDeLaPieza } from "./listaVigente.js";
@@ -214,7 +218,7 @@ function mapasDelSeguimiento(nearestStore: string | null | undefined): string {
  * decida copiar. Así que se comprueba aquí también, sobre el texto que de
  * verdad se va a enviar, y solo se añade si todavía no hay ningún link.
  */
-function conMapasPegados(
+export function conMapasPegados(
   text: string,
   context: FollowUpMessageContext,
   kind: FollowUpMessageKind,
@@ -225,8 +229,18 @@ function conMapasPegados(
   // LLM sale mutilado con facilidad. Cualquier URL que haya escrito se quita
   // y el bloque canónico se pega SIEMPRE: los links solo salen de
   // `buildStoreLinksBlock`, nunca de la pluma del modelo.
-  const sinUrls = text.replace(/https?:\/\/\S+/g, "").replace(/[ \t]+(?=\n|$)/g, "").trim();
-  return `${sinUrls}\n${context.storeLinks!.trim()}`;
+  //
+  // UNA SOLA VEZ (Sprint 3, Mundillantas 33, 8-dic): el texto determinístico ya
+  // traía el bloque; al quitarle las URLs quedaban sus líneas «📍 Local (dir):»
+  // sin link y abajo el bloque entero otra vez, los dos locales duplicados. El
+  // bloque canónico que ya esté se saca ENTERO antes de pegarlo.
+  const bloque = context.storeLinks!.trim();
+  // Las líneas «📍 …» son del bloque de locales (su único dueño es
+  // `buildStoreLinksBlock`): las que haya escrito otro (el modelo copiándolas
+  // del historial) se van con él.
+  const sinBloque = text.split(bloque).join("\n").split("\n").filter((l) => !l.trim().startsWith("📍")).join("\n");
+  const sinUrls = sinBloque.replace(/https?:\/\/\S+/g, "").replace(/[ \t]+(?=\n|$)/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  return `${sinUrls}\n${bloque}`;
 }
 
 
@@ -390,10 +404,22 @@ function precioEnEfectivoDeHoy(codigo: string | null | undefined): number | null
 }
 
 /**
- * La llanta que nombra el 1.º seguimiento de Competimotor: la de la cotización
- * vigente si es lo último que vio, si no la RECOMENDADA de la lámina
- * (`metadata.recomendado`, hecho guardado con la pieza), si no la elegida en la
- * ficha. Nunca se lee del texto del bot.
+ * LA LLANTA QUE NOMBRAN LOS SEGUIMIENTOS DE COMPETIMOTOR Y MUNDILLANTAS, Y LO
+ * QUE EL CLIENTE DIJO DE ELLA. Todo de HECHOS, nunca del texto del bot:
+ *
+ *  1. La COTIZADA (`quotes.items`), si la cotización es lo último que vio.
+ *  2. La ELEGIDA por el cliente después de la lámina, con los dueños del
+ *     Sprint 2 (`laElegidaEnElHilo` → `loQueEligio` y la oferta aceptada):
+ *     botón o número («la 2»), marca o modelo, su precio («2 necesito de
+ *     110.40», 3225), o el sí a la oferta de una llanta (Mundillantas 281)
+ *     — o la de la ficha (`selected_product_code`).
+ *  3. La RECOMENDADA de la lámina (`metadata.recomendado`).
+ *
+ * Sprint 3 (9-dic): hasta hoy la elegida solo salía de la ficha, que se llena al
+ * cotizar; quien eligió y no llegó a la cotización (3810: «la 2» = Winrun, la
+ * cotización frenada por la medida) recibía la recomendada (Kenda, $25 más).
+ * Además: la medida de ESA llanta y si el cliente la confirmó (3640), y si lo
+ * último que dijo fue «está caro» o un rechazo, con la más barata de su medida.
  */
 async function llantaDelSeguimiento(
   conversationId: number,
@@ -405,26 +431,150 @@ async function llantaDelSeguimiento(
     select items, created_at from quotes where conversation_id = ${conversationId} and cycle = ${cycle}
     order by created_at desc limit 1
   `;
+  const entrantes = await sql<{ content: string | null; created_at: Date; metadata: { boton?: { id?: string } } | null }[]>`
+    select content, created_at, metadata from messages
+    where conversation_id = ${conversationId} and cycle = ${cycle} and direction = 'inbound'
+    order by created_at desc, id desc
+  `;
+  const textosDelCliente = entrantes.map((m) => m.content);
+  const despuesDe = (desde: Date | null) => entrantes.filter((m) => !desde || new Date(m.created_at) > new Date(desde));
+
   const linea = cotizacion?.items?.[0];
   if (linea?.code && (!pieza || new Date(cotizacion.created_at) >= new Date(pieza.created_at))) {
     const nombre = [linea.brand, linea.design].filter(Boolean).join(" ").trim() || etiquetaDelProducto(linea.code);
     if (nombre) {
+      const cantidad = Math.max(1, Math.round(Number(linea.quantity) || cantidadDeLaFicha || 4));
+      const medida = findByCode(linea.code)?.sizeLabel ?? null;
+      const objecion = objecionALaLlanta(despuesDe(cotizacion.created_at).map((m) => m.content));
       return {
         nombre,
         efectivo: linea.segundaLlanta ? null : precioEnEfectivoDeHoy(linea.code),
-        cantidad: Math.max(1, Math.round(Number(linea.quantity) || cantidadDeLaFicha || 4)),
+        cantidad,
+        origen: "cotizada",
+        medida,
+        medidaConfirmada: true,
+        objecion,
+        masBarata: objecion ? masBarataDeSuMedida(medida, linea.code, cantidad) : null,
       };
     }
   }
-  const recomendado = typeof pieza?.metadata?.recomendado === "string" ? pieza.metadata.recomendado : null;
+
   const [ficha] = await sql<{ selected_product_code: string | null }[]>`
     select selected_product_code from conversations where id = ${conversationId}
   `;
-  const codigo = ficha?.selected_product_code ?? recomendado;
+  const respuestas = despuesDe(pieza?.created_at ?? null);
+  const elegida = await laElegidaDespuesDeLaLamina(conversationId, cycle, pieza);
+  const recomendado = typeof pieza?.metadata?.recomendado === "string" ? pieza.metadata.recomendado : null;
+  const [codigo, origen]: [string | null, OrigenDeLaLlanta] = elegida
+    ? [elegida, "elegida"]
+    : ficha?.selected_product_code ? [ficha.selected_product_code, "elegida"] : [recomendado, "recomendada"];
   const nombre = etiquetaDelProducto(codigo);
   if (!codigo || !nombre) return null;
   const cantidad = Number(pieza?.metadata?.cantidad) || cantidadDeLaFicha || politica.juegoCompleto;
-  return { nombre, efectivo: precioEnEfectivoDeHoy(codigo), cantidad };
+  const medida = findByCode(codigo)?.sizeLabel ?? null;
+  const objecion = objecionALaLlanta(respuestas.map((m) => m.content));
+  const medidaConfirmada = medidaConfirmadaPorCliente(medida, textosDelCliente);
+  return {
+    nombre,
+    efectivo: precioEnEfectivoDeHoy(codigo),
+    cantidad,
+    origen,
+    medida,
+    medidaConfirmada,
+    medidaDelCliente: medidaConfirmada ? null : medidasPermitidas(textosDelCliente.filter((t): t is string => Boolean(t)))[0] ?? null,
+    objecion,
+    masBarata: objecion ? masBarataDeSuMedida(medida, codigo, cantidad) : null,
+  };
+}
+
+/**
+ * El HECHO de la llanta para el Guardián de seguimientos (Sprint 3): cuál nombra
+ * el recordatorio y por qué. Mismo dueño que el texto (`llantaDelSeguimiento`).
+ */
+export async function hechoDeLaLlantaDelSeguimiento(conversationId: number, cycle: number): Promise<string | null> {
+  const [pieza] = await sql<{ created_at: Date; metadata: Record<string, unknown> | null }[]>`
+    select created_at, metadata from messages
+    where conversation_id = ${conversationId} and cycle = ${cycle}
+      and direction = 'outbound' and metadata->>'piece' = 'options'
+    order by created_at desc, id desc limit 1
+  `;
+  const llanta = await llantaDelSeguimiento(conversationId, cycle, pieza ?? null, null);
+  if (!llanta) return null;
+  const nombre = `${llanta.nombre}${llanta.medida ? ` ${llanta.medida}` : ""}`;
+  const porque = llanta.origen === "cotizada"
+    ? `es la de su COTIZACIÓN vigente`
+    : llanta.origen === "elegida"
+      ? `la ELIGIÓ el cliente después de ver la lámina (botón, número, marca o precio)`
+      : `es la recomendada de la lámina; el cliente no eligió otra`;
+  const objecion = llanta.objecion === "precio"
+    ? ` Lo último que dijo el cliente es que está CARO: el seguimiento no le repite esa llanta ni su precio${llanta.masBarata ? `; le ofrece la más económica de su medida, ${llanta.masBarata.nombre}` : ""}.`
+    : llanta.objecion === "rechazo"
+      ? ` Lo último que dijo el cliente RECHAZA lo que vio: el seguimiento no se la recuerda${llanta.masBarata ? `; le ofrece la más económica de su medida, ${llanta.masBarata.nombre}` : ""}.`
+      : "";
+  const medida = llanta.medidaConfirmada === false && llanta.origen !== "cotizada"
+    ? llanta.medidaDelCliente && llanta.medidaDelCliente !== llanta.medida
+      ? ` El cliente escribió ${llanta.medidaDelCliente} y esa llanta es ${llanta.medida}: NO son la misma medida. Preguntarle cuál dice el costado, nombrando las dos, es la pregunta legítima del seguimiento (no es re-pregunta); nombrarle una llanta con precio es cotizacion_sin_medida ALTA.`
+      : " La medida de esa llanta NO la confirmó el cliente: el seguimiento pide la medida y no nombra llanta; agregarle una llanta o un precio es cotizacion_sin_medida ALTA."
+    : "";
+  return `LLANTA DEL SEGUIMIENTO (hecho): ${nombre} — ${porque}. Cambiarla por otra de la lámina es **contradiccion** ALTA.${objecion}${medida}`;
+}
+
+/**
+ * El código de la llanta que el cliente señaló DESPUÉS de la lámina (el más
+ * nuevo manda), o null. Botón, número de la lista, marca/modelo o su precio.
+ */
+async function laElegidaDespuesDeLaLamina(
+  conversationId: number,
+  cycle: number,
+  pieza: { created_at: Date; metadata: Record<string, unknown> | null } | null,
+): Promise<string | null> {
+  const filas = await sql<{
+    role: string; content: string | null; metadata: Record<string, unknown> | null;
+    author_kind: string | null; type: string | null; created_at: Date;
+  }[]>`
+    select role, content, metadata, author_kind, type, created_at from messages
+    where conversation_id = ${conversationId} and cycle = ${cycle}
+    order by created_at asc, id asc
+  `;
+  const desde = pieza ? filas.findIndex((f) => new Date(f.created_at) > new Date(pieza.created_at)) : 0;
+  if (desde < 0) return null;
+  const codigos = Array.isArray(pieza?.metadata?.codes) ? (pieza!.metadata!.codes as unknown[]).map(String) : [];
+  const vitrina = codigos.map((c) => findByCode(c)).filter((p): p is NonNullable<typeof p> => Boolean(p))
+    .map((p) => ({ codigo: p.code, marca: p.brand ?? "", diseno: p.design ?? "", medida: p.sizeLabel ?? null }));
+  return laElegidaEnElHilo({
+    hilo: filas,
+    desde,
+    vitrina,
+    escalones: (pieza?.metadata?.escalones ?? null) as Escalones | null,
+    lista: Array.isArray(pieza?.metadata?.lista) ? (pieza!.metadata!.lista as OpcionListada[]) : null,
+  });
+}
+
+/**
+ * La más barata de SU medida con stock para mostrarse, si es OTRA llanta y
+ * cuesta menos que la nombrada: lo que se le ofrece a quien dijo «está caro» o
+ * rechazó la que vio (3038, 2022). Null si no hay una así.
+ */
+function masBarataDeSuMedida(
+  medida: string | null,
+  codigoNombrado: string | null,
+  cantidad: number,
+): NonNullable<FollowUpMessageContext["recomendada"]>["masBarata"] {
+  const size = medida ? parseTireSize(medida) : null;
+  if (!size || catalogStatus().items === 0) return null;
+  const nombrada = codigoNombrado ? findByCode(codigoNombrado) : undefined;
+  const tope = nombrada?.minimumPriceWithTax ?? Infinity;
+  const candidata = searchBySize(size)
+    .filter((i) => i.sizeLabel === medida && i.code !== codigoNombrado && i.stock >= minimoParaMostrar(cantidad)
+      && i.minimumPriceWithTax > 0 && i.minimumPriceWithTax < tope)
+    .sort((a, b) => a.minimumPriceWithTax - b.minimumPriceWithTax)[0];
+  if (!candidata) return null;
+  return {
+    nombre: `${candidata.brand ?? ""} ${candidata.design ?? ""}`.trim(),
+    medida: candidata.sizeLabel ?? medida,
+    efectivo: precioEnEfectivoDeUnaLlanta(candidata),
+    cantidad,
+  };
 }
 
 /**

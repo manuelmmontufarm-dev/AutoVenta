@@ -17,7 +17,9 @@ import { anchoYAro } from "./anchoYAro.js";
 import { medidasEnTexto, medidasPermitidas } from "./medidaPedida.js";
 import { extractFlotationSizes, extractTireSizes, flotacionIncompleta, medidaIncompleta } from "./tireSize.js";
 
-const pelar = (texto: string) => texto.toLowerCase().replace(/[\s\-/x×r]/g, "");
+// Puntos, comas y asteriscos también se pelan: «205 x55. X16» (Competimotor
+// 3810, 9-dic) es 205/55R16 escrita a mano.
+const pelar = (texto: string) => texto.toLowerCase().replace(/[\s\-/x×r.,*]/g, "");
 
 export function medidaConfirmadaPorCliente(
   tireSize: string | null | undefined,

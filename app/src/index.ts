@@ -2,6 +2,7 @@
  * AutoVenta — bot de ventas de llantas por WhatsApp.
  * Punto de entrada: conecta webhook → pipeline → agente → WhatsApp.
  */
+import { MARCADOR_DE_ARCHIVO, marcadorDeAudio, marcadorDeFoto } from "./domain/medioDelCliente.js";
 import { sembrarDescuentoDeSiempre, sembrarPromocionDeLaPolitica, sembrarPromocionDeTemporada } from "./services/promociones.js";
 import { business, config } from "./config.js";
 import { validarCanaryAlArrancar } from "./agent/canary.js";
@@ -1234,9 +1235,9 @@ setWaHandlers({
         }) : null;
         // El caption es lo que el cliente ESCRIBIÓ junto a la foto («Esa llanta
         // mi amigo, a como me da») — perderlo era perder la pregunta.
-        const cuerpo = leido
-          ? `[El cliente mandó una foto. Se lee: ${leido}]`
-          : "[El cliente mandó una foto que no se pudo leer. Pídele con amabilidad que escriba lo que dice el costado de la llanta.]";
+        // El marcador es un HECHO del sistema, no palabras del cliente: lo arma y
+        // lo lee un solo dueño (`domain/medioDelCliente.ts`, Sprint 3 9-dic).
+        const cuerpo = marcadorDeFoto(leido);
         await recibirMensaje(
           from,
           name,
@@ -1256,9 +1257,7 @@ setWaHandlers({
         const media = await downloadMedia(message.audio.id);
         await guardarMedio({ waMessageId: message.id, kind: "audio", waMediaId: message.audio.id, mime: media?.mimeType, bytes: media?.bytes });
         const dicho = media ? await transcribirAudio(media.bytes, media.mimeType) : null;
-        const cuerpo = dicho
-          ? `[El cliente mandó un audio. Dice: ${dicho}]`
-          : "[El cliente mandó un audio que no se pudo escuchar. Pídele con amabilidad que escriba su consulta o mande la medida escrita.]";
+        const cuerpo = marcadorDeAudio(dicho);
         await recibirMensaje(from, name, cuerpo, message.id, receivedAt);
         break;
       }
@@ -1278,9 +1277,7 @@ setWaHandlers({
             conversationId: docConversation.id,
             stage: docConversation.stage,
           }) : null;
-          const cuerpo = leido
-            ? `[El cliente mandó una foto (como documento). Se lee: ${leido}]`
-            : "[El cliente mandó una foto como documento y no se pudo leer. Pídele con amabilidad que escriba lo que dice el costado de la llanta.]";
+          const cuerpo = marcadorDeFoto(leido, { comoDocumento: true });
           await recibirMensaje(
             from,
             name,
@@ -1297,7 +1294,7 @@ setWaHandlers({
           await recibirMensaje(
             from,
             name,
-            "[El cliente mandó un archivo que el bot no puede abrir. Pídele con amabilidad la medida escrita o una foto del costado de la llanta.]",
+            MARCADOR_DE_ARCHIVO,
             message.id,
             receivedAt,
           );
