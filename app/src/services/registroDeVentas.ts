@@ -177,8 +177,12 @@ export interface ResultadoDelRegistro {
  * mal tipeado o sin chat, todo queda. Si el número ya estaba hoy (día de
  * Ecuador) se avisa quién lo registró primero, por el obsequio.
  *
- * Y si el número cruza con un chat, ese ticket pasa a «ganado» (21-nov-2026):
- * ver `marcarTicketPorLaVenta`.
+ * El paso 1 NO toca el ticket (10-dic-2026). Antes lo pasaba a «ganado» acá
+ * mismo y, si el vendedor cerraba la página sin el paso 2, quedaba una venta
+ * ganada sin factura ni monto (Carlos, chat 3500, 8-dic): Métricas no la
+ * contaba y «Las dos marcas» sí. Ahora el ticket se marca recién cuando se
+ * guardan la factura y el monto (`guardarFactura`). Sin chat, el registro
+ * queda `sin_chat` desde ya: no hay ticket que marcar nunca.
  */
 export async function registrarVenta(entrada: EntradaDeVenta, llave: string): Promise<ResultadoDelRegistro> {
   const chat = await buscarChat(llave);
@@ -200,17 +204,18 @@ export async function registrarVenta(entrada: EntradaDeVenta, llave: string): Pr
     `;
     return { venta: aVenta(nueva), yaRegistradaPor: previa?.vendedor ?? null };
   });
-  const antes = chat ? await fotoDelTicket(chat.conversationId) : null;
-  const efecto = await marcarTicketPorLaVenta(venta.id, chat?.conversationId ?? null, venta.vendedor);
-  if (chat) await registrarAccion(chat.conversationId, "registrar_venta", venta.vendedor, { efecto, venta: venta.id, origen: "/venta" }, antes);
-  return { venta: { ...venta, efectoEnTicket: efecto }, yaRegistradaPor };
+  if (!chat) {
+    await sql`update ventas_registradas set efecto_en_ticket = 'sin_chat' where id = ${venta.id}`;
+    return { venta: { ...venta, efectoEnTicket: "sin_chat" }, yaRegistradaPor };
+  }
+  return { venta, yaRegistradaPor };
 }
 
 /** El motivo con el que queda el cierre: lo ve el panel y lo lee la anulación. */
 export const motivoDeVentaRegistrada = (vendedor: string) => `Venta registrada por ${vendedor}`;
 
 /**
- * EL REGISTRO MARCA EL TICKET (21-nov-2026).
+ * EL REGISTRO MARCA EL TICKET (21-nov-2026; desde el 10-dic, al guardar la factura y el monto).
  *
  * Un solo chat: el mismo que `buscarChat` eligió y que el vendedor acaba de ver
  * en pantalla («Sí vino de WhatsApp», con ese nombre) — el más reciente donde el
@@ -672,26 +677,39 @@ export async function listarPendientes(): Promise<Pendientes> {
 }
 
 /**
- * PASO 2: la factura o referencia (y el monto, si lo escribe), sobre el
- * registro recién hecho. Pide el número además del id para que nadie escriba
- * sobre un registro ajeno adivinando ids, y solo dentro del mismo día.
+ * PASO 2: la factura o referencia Y el monto, sobre el registro recién hecho.
+ * Pide el número además del id para que nadie escriba sobre un registro ajeno
+ * adivinando ids, y solo dentro del mismo día.
+ *
+ * Recién acá, con los dos datos, el chat pasa a «ganado» (10-dic-2026): una
+ * venta sin factura y monto no existe. Sin factura o sin monto válido no se
+ * guarda nada y el ticket no se toca.
  */
-export async function guardarFactura(id: number, llave: string, factura: unknown, monto: unknown = null): Promise<VentaRegistrada | null> {
+export async function guardarFactura(id: number, llave: string, factura: unknown, monto: unknown): Promise<VentaRegistrada | null> {
   const texto = limpiar(factura, 40);
-  if (!texto) return null;
   const montoLeido = leerMonto(monto);
+  if (!texto || montoLeido == null) return null;
   const [fila] = await sql<Fila[]>`
-    update ventas_registradas set factura = ${texto}, monto = coalesce(${montoLeido}, monto)
+    update ventas_registradas set factura = ${texto}, monto = ${montoLeido}
     where id = ${id} and tel9 = ${llave} and anulada_at is null and created_at > now() - interval '24 hours'
     returning ${COLUMNAS}
   `;
-  if (fila?.conversation_id != null) {
-    await registrarAccion(Number(fila.conversation_id), "agregar_factura", fila.vendedor, {
-      factura: fila.factura, monto: fila.monto == null ? null : Number(fila.monto), origen: "/venta",
+  if (!fila) return null;
+  let venta = aVenta(fila);
+  const chatId = venta.conversationId;
+  if (chatId != null) {
+    if (venta.efectoEnTicket == null) {
+      const antes = await fotoDelTicket(chatId);
+      const efecto = await marcarTicketPorLaVenta(venta.id, chatId, venta.vendedor);
+      await registrarAccion(chatId, "registrar_venta", venta.vendedor, { efecto, venta: venta.id, origen: "/venta" }, antes);
+      venta = { ...venta, efectoEnTicket: efecto };
+    }
+    await registrarAccion(chatId, "agregar_factura", venta.vendedor, {
+      factura: venta.factura, monto: venta.monto, origen: "/venta",
     });
-    emitLiveEvent("sync", Number(fila.conversation_id));
+    emitLiveEvent("sync", chatId);
   }
-  return fila ? aVenta(fila) : null;
+  return venta;
 }
 
 export async function listarVentasRegistradas(limite = 2000): Promise<VentaRegistrada[]> {

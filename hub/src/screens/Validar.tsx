@@ -162,9 +162,11 @@ export function Validar() {
                   {venta.vinoDeWhatsapp
                     ? "Este número le escribió al negocio por WhatsApp."
                     : "Revisa que el número esté bien escrito. Si está bien, este cliente no nos escribió por WhatsApp."}
-                  {" "}Quedó guardado a nombre de {venta.vendedor}.
-                  {venta.efectoEnTicket === "marcado_ganado" && " El chat quedó como venta ganada en el panel."}
-                  {venta.efectoEnTicket === "ya_ganado" && " El chat ya estaba como venta ganada: esta factura se suma como otra compra."}
+                  {listo
+                    ? <>{" "}Registrada a nombre de {venta.vendedor}.
+                        {venta.efectoEnTicket === "marcado_ganado" && " El chat quedó como venta ganada en el panel."}
+                        {venta.efectoEnTicket === "ya_ganado" && " El chat ya estaba como venta ganada: esta factura se suma como otra compra."}</>
+                    : " Todavía no es una venta: falta la factura y el monto. Sin los dos, el chat no pasa a ganado."}
                 </p>
               </details>
               {venta.conversationId && (
@@ -176,7 +178,8 @@ export function Validar() {
 
             {listo ? (
               <p className="rounded-[12px] border border-line bg-surface p-4 text-[15px] font-semibold" data-testid="validar-listo">
-                Listo: factura {venta.factura} guardada{venta.monto != null ? ` por $${venta.monto.toFixed(2)}` : ""}.
+                Listo: venta registrada con la factura {venta.factura}{venta.monto != null ? ` por $${venta.monto.toFixed(2)}` : ""}.
+                {venta.efectoEnTicket === "marcado_ganado" && " El chat quedó como venta ganada."}
               </p>
             ) : (
               <form onSubmit={guardar} className="rounded-[12px] border border-line bg-surface p-4" data-testid="validar-paso2">
