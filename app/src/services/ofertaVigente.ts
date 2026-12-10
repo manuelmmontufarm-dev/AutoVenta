@@ -16,7 +16,7 @@ import { findByCode, searchBySize } from "./catalog.js";
 import { codigoDeLoOfrecido } from "../domain/ofertaAceptada.js";
 import { extractTireSizes, parseTireSize } from "../domain/tireSize.js";
 import {
-  ofertaEnElTexto, ofertaVigente, type FilaDelHilo, type OfertaDeCotizar, type OfertaLeida, type OpcionDeLamina,
+  ofertaEnElTexto, ofertaVigente, ofreceDosLlantas, textoDeLaOferta, type FilaDelHilo, type OfertaDeCotizar, type OfertaLeida, type OpcionDeLamina,
 } from "../domain/ofertaVigente.js";
 import { soloLoDelTurno } from "../pipeline/corteDelTurno.js";
 
@@ -66,7 +66,11 @@ export async function metadataDeOferta(
   declarada?: OfertaDeCotizar | null,
 ): Promise<{ oferta: OfertaDeCotizar | null }> {
   try {
-    let oferta = ofertaEnElTexto(textoEnviado, await laminaVigente(conversationId, cycle), declarada);
+    const declaradaEnCatalogo = declarada?.codigo ? findByCode(declarada.codigo) : null;
+    let oferta = ofertaEnElTexto(
+      textoEnviado, await laminaVigente(conversationId, cycle), declarada,
+      declaradaEnCatalogo ? { marca: declaradaEnCatalogo.brand ?? "", diseno: declaradaEnCatalogo.design ?? "" } : null,
+    );
     // LA LLANTA OFRECIDA QUE NO ESTÁ EN LA LÁMINA (Competimotor, chat 3733,
     // 9-dic-2026). La lámina traía Durun y Falken; el cliente pidió otra marca y
     // el bot le ofreció «¿Le cotizo 4 llantas Maxxis MAP5 en 215/60R16?». El hecho
@@ -75,8 +79,8 @@ export async function metadataDeOferta(
     // oferta es de UNA llanta y la lámina no la resolvió, se busca en el catálogo
     // de la medida (la que nombra el texto, o la de la ficha).
     if (oferta?.clase === "una" && !oferta.codigo && textoEnviado) {
-      const fueraDeLaLamina = await llantasDeLaMedida(conversationId, textoEnviado);
-      const codigo = codigoDeLoOfrecido(textoEnviado, fueraDeLaLamina);
+      const fueraDeLaLamina = ofreceDosLlantas(textoEnviado) ? [] : await llantasDeLaMedida(conversationId, textoEnviado);
+      const codigo = codigoDeLoOfrecido(textoDeLaOferta(textoEnviado), fueraDeLaLamina);
       if (codigo) {
         const medida = fueraDeLaLamina.find((o) => o.codigo === codigo)?.medida ?? undefined;
         oferta = { ...oferta, codigo, ...(medida && !oferta.medida ? { medida } : {}) };
