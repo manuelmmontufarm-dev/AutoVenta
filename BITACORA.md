@@ -1,3 +1,13 @@
+## 10-dic-2026 · Competimotor/Mundillantas · Auditoría contra Depot y línea base para medir los arreglos (fix/auditoria-2026-12-09)
+
+- **Qué:** Auditoría del 28-nov al 9-dic: 198 chats de Competimotor y 32 de Mundillantas leídos enteros, 70 de Depot
+  con la misma rúbrica. Informe con los 478 errores por familia y la línea base (embudo, turno de opciones, calidad,
+  contadores de los tres arreglos) con sus consultas en `docs/reportes-historicos/2026-12-09-linea-base/`.
+- **Por qué:** Manuel: «compáralo a Depot … quiero saber si le está yendo igual de bien o peor» y «registra las
+  estadísticas para ver si mejoramos». Competimotor cotiza 19 % de sus chats nuevos contra 28 % de Depot; el texto
+  que acompaña la lámina mide 582 letras contra 225.
+- **Horas:** 3
+
 ## 10-dic-2026 · Todos · Llanta ofrecida al cotizar, 4x3 llanta por llanta, una sola opción sin lámina (fix/llanta-ofrecida-4x3-una-opcion)
 
 - **Qué:** (1) La oferta «¿Le cotizo la Maxxis MAP5?» guarda el código aunque la llanta no esté en la
