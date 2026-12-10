@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import pdfmake from "pdfmake";
 import helvetica from "pdfmake/standard-fonts/Helvetica.js";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { business } from "../config.js";
 import type { CatalogItem } from "../domain/catalog.js";
 import { garantiaDelPerfil, warrantyForBrand } from "./quoteMessages.js";
@@ -27,6 +27,26 @@ const IMPUESTOS_INCLUIDOS = sinPendiente(
   "Impuestos incluidos",
 );
 
+/**
+ * Letra chica de validez en la esquina de abajo de los PDF (solo los negocios
+ * que la declaran en su perfil; hoy, Depot). Null = no se dibuja nada.
+ */
+export const VALIDEZ_DE_COTIZACION: string | null = negocio.piezas.validezDeCotizacion
+  ? sinPendiente(negocio.piezas.validezDeCotizacion, "") || null
+  : null;
+
+/** La validez como pie de página de pdfmake, abajo a la derecha. */
+function pieDeValidez(margenLateral: number) {
+  if (!VALIDEZ_DE_COTIZACION) return undefined;
+  return () => ({
+    text: VALIDEZ_DE_COTIZACION,
+    alignment: "right",
+    fontSize: 6.5,
+    color: "#98a2b3",
+    margin: [margenLateral, 4, margenLateral, 0],
+  });
+}
+
 /** El nombre de la marca comercial de la pieza; sin identidad, el del negocio. */
 function nombreDeIdentidad(identidad?: string): string {
   if (!identidad) return negocio.nombre;
@@ -44,8 +64,19 @@ export async function pngToQuotePdf(png: Buffer): Promise<Buffer> {
   const image = await doc.embedPng(png);
   const width = 595.28; // ancho A4 en puntos
   const height = (image.height / image.width) * width;
-  const page = doc.addPage([width, height]);
-  page.drawImage(image, { x: 0, y: 0, width, height });
+  // La letra chica de validez va en una franja propia debajo de la imagen:
+  // dibujarla encima taparía la pieza.
+  const franja = VALIDEZ_DE_COTIZACION ? 16 : 0;
+  const page = doc.addPage([width, height + franja]);
+  page.drawImage(image, { x: 0, y: franja, width, height });
+  if (VALIDEZ_DE_COTIZACION) {
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const size = 6.5;
+    const ancho = font.widthOfTextAtSize(VALIDEZ_DE_COTIZACION, size);
+    page.drawText(VALIDEZ_DE_COTIZACION, {
+      x: width - 14 - ancho, y: 5, size, font, color: rgb(0.6, 0.635, 0.702),
+    });
+  }
   return Buffer.from(await doc.save());
 }
 
@@ -350,6 +381,7 @@ export function comparisonDocument(products: readonly CatalogItem[], images: (st
     pageSize: "A4",
     pageOrientation: "landscape",
     pageMargins: [24, 20, 24, 22],
+    footer: pieDeValidez(24),
     defaultStyle: { font: "Helvetica", color: NAVY },
     content: [
       headerBlock("COMPARATIVA DE LLANTAS", date, identidad),
@@ -388,6 +420,7 @@ function singleQuoteDocument(quote: Quote, line: QuoteLine, image: string | null
   return {
     pageSize: "A4",
     pageMargins: [34, 20, 34, 24],
+    footer: pieDeValidez(34),
     defaultStyle: { font: "Helvetica", color: NAVY },
     content: [
       headerBlock("COTIZACIÓN DE LLANTA", `${dateLabel()} · ${quote.number}`, identidad),
@@ -488,7 +521,8 @@ function singleQuoteDocument(quote: Quote, line: QuoteLine, image: string | null
       {
         text: quote.offerExpiresAt
           ? `Oferta vigente hasta ${quote.offerExpiresAt.toLocaleString("es-EC", { timeZone: "America/Guayaquil" })}. Instalación y retiro se coordinan con el asesor.`
-          : "La vigencia se confirma con el asesor. Instalación y retiro se coordinan con el asesor.",
+          // Con la validez al pie, «la vigencia se confirma con el asesor» la contradecía.
+          : `${VALIDEZ_DE_COTIZACION ? "" : "La vigencia se confirma con el asesor. "}Instalación y retiro se coordinan con el asesor.`,
         alignment: "center",
         color: MUTED,
         fontSize: 8,
@@ -547,6 +581,7 @@ function legacyQuoteDocument(quote: Quote) {
   return {
     pageSize: "A4",
     pageMargins: [40, 40, 40, 60],
+    footer: pieDeValidez(40),
     defaultStyle: { font: "Helvetica", fontSize: 10, color: NAVY },
     content: [
       { text: business.name.toUpperCase(), fontSize: 22, bold: true, color: NAVY },

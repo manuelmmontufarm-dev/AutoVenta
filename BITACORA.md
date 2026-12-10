@@ -11,6 +11,14 @@
   que no sea la misma foto dos veces». Simulador: 4x3 2/2, una opción 2/2, Maxxis 3/4 (la que falló el
   modelo no llegó a ofrecer la Maxxis; tampoco cotizó la equivocada).
 - **Horas:** 3
+## 9-dic-2026 · Depot · Los PDF de cotización dicen que valen 7 días (feat/cotizacion-validez-depot)
+
+- **Qué:** Letra chica abajo a la derecha en los PDF de cotización y comparativa: «Cotización válida
+  por 7 días desde su emisión. Precios y promociones sujetos a cambio.» Campo nuevo del perfil
+  `piezas.validezDeCotizacion`, solo en Depot. En el PDF hecho desde la imagen va en una franja de
+  16 pt debajo de la pieza; en los de respaldo, como pie de página.
+- **Por qué:** Manuel: los clientes llegan con la promoción pasada «y es un relajo». Solo Depot.
+- **Horas:** 0,5
 
 ## 8-dic-2026 · Todos · El panel muestra la lámina que recibió el cliente (fix/cotizacion-sin-repetir-y-depot-mismo-precio)
 
