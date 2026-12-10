@@ -73,6 +73,8 @@ export function ofertaEnElTexto(
   texto: string | null | undefined,
   lamina: readonly OpcionDeLamina[],
   declarada?: OfertaDeCotizar | null,
+  /** Marca y diseño de la llanta declarada, si no está en la lámina (la puerta la busca por código). */
+  llantaDeclarada?: { marca: string; diseno: string } | null,
 ): OfertaDeCotizar | null {
   if (!texto?.trim()) return null;
   let detectada: OfertaDeCotizar | null = null;
@@ -81,7 +83,7 @@ export function ofertaEnElTexto(
     const opciones = /\bla\s+3\b/i.test(texto) ? 3 : distintas >= 3 && !/\bla\s+1\s+o\s+la\s+2\b/i.test(texto) ? 3 : 2;
     detectada = { tipo: "oferta_de_cotizar", clase: "menu", opciones };
   } else if (ofreceCotizarEn(texto)) {
-    const codigo = codigoDeLoOfrecido(texto, lamina);
+    const codigo = codigoDeLaPregunta(texto, lamina);
     const medida = codigo ? lamina.find((o) => o.codigo === codigo)?.medida ?? undefined : undefined;
     detectada = {
       tipo: "oferta_de_cotizar",
@@ -92,8 +94,124 @@ export function ofertaEnElTexto(
     };
   }
   if (!detectada) return null;
-  if (declarada && declarada.clase === detectada.clase) return { ...detectada, ...declarada };
+  // «¿LE COTIZO 8 LLANTAS KENDA KR29…?» (Competimotor, chat 2605, 9-dic-2026): la
+  // cantidad que la oferta nombra es parte del hecho. Sin ella el «sí» cotizaba
+  // la cantidad de antes y, al corregir el cliente, el bot cambiaba de llanta.
+  if (detectada.clase === "una") {
+    const cantidad = cantidadNombradaEnLaOferta(texto);
+    if (cantidad) detectada = { ...detectada, cantidad };
+  }
+  if (declarada && declarada.clase === detectada.clase) {
+    const definida = Object.fromEntries(Object.entries(declarada).filter(([, v]) => v !== undefined)) as OfertaDeCotizar;
+    // LO DECLARADO NO MANDA SOBRE LA LLANTA QUE EL TEXTO NOMBRA (Competimotor,
+    // chats 3274 y 2683, 9-dic-2026). La herramienta declaró la Townhall (o la
+    // Maxxis) y el texto que salió ofreció «la WANDA WR9001 AT» (o «la *XBRI
+    // FORZA HT2*»): se guardaba el código de la declarada y el «sí» cotizaba una
+    // llanta que el cliente nunca vio ofrecida. Si la pregunta de cotizar nombra
+    // otra llanta, se queda lo que el texto resolvió (o nada, y la puerta lo busca
+    // en el catálogo de la medida).
+    if (definida.codigo && (ofreceDosLlantas(texto) || nombraOtraLlanta(texto, definida.codigo, lamina, llantaDeclarada))) {
+      const { codigo: _c, medida: _m, ...resto } = definida;
+      return { ...detectada, ...resto, ...(detectada.cantidad ? { cantidad: detectada.cantidad } : {}) };
+    }
+    return { ...detectada, ...definida, ...(detectada.cantidad && !definida.cantidad ? { cantidad: detectada.cantidad } : {}) };
+  }
   return detectada;
+}
+
+const NUMEROS_EN_LETRAS: Record<string, number> = { una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, ocho: 8 };
+
+/** «¿Le cotizo 8 llantas…?», «¿le cotizo las cuatro llantas…?»: la cantidad que nombra la pregunta. */
+function cantidadNombradaEnLaOferta(texto: string): number | undefined {
+  const m = /cot[ií]z\w*\s+(?:las\s+|unas\s+)?(\d{1,2}|una|uno|dos|tres|cuatro|cinco|seis|ocho)\s+llantas?\b/i.exec(texto);
+  if (!m) return undefined;
+  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMEROS_EN_LETRAS[m[1].toLowerCase()];
+  return n && n >= 1 && n <= 12 ? n : undefined;
+}
+
+/** La última línea del texto que ofrece cotizar («¿Le cotizo la *XBRI FORZA HT2*?»). */
+function lineaDeLaPregunta(texto: string): string {
+  const lineas = texto.split(/\n/).filter((l) => /cot[ií]z/i.test(l));
+  return lineas[lineas.length - 1] ?? "";
+}
+
+/**
+ * «¿Le cotizo la DURUN RT02 o prefiere la KENDA KR608?» (Competimotor, chat
+ * 2391, 9-dic-2026): la pregunta nombra DOS llantas. Un «sí» no dice cuál, así
+ * que el hecho no guarda ningún código (antes se guardaba la segunda y el «Si»
+ * cotizó la Kenda).
+ */
+export function ofreceDosLlantas(texto: string): boolean {
+  const pregunta = lineaDeLaPregunta(texto ?? "");
+  const desde = pregunta.search(/cot[ií]z/i);
+  return desde >= 0 && /\bo\s+(?:prefiere|mejor|quiere|la|el|las|los)\b/i.test(pregunta.slice(desde));
+}
+
+/**
+ * EL TEXTO QUE NOMBRA LA LLANTA OFRECIDA: la pregunta de cotizar, si nombra una
+ * llanta; si no («¿Se la cotizo?»), todo el turno. Competimotor, chat 2683
+ * (9-dic-2026): el turno hablaba de la MAXXIS que el cliente rechazó y cerraba
+ * con «¿Le cotizo la *XBRI FORZA HT2*?»; leyendo todo el turno, el hecho guardó
+ * la Maxxis. La usa también la puerta que busca la llanta en el catálogo.
+ */
+export function textoDeLaOferta(texto: string | null | undefined): string {
+  const t = texto ?? "";
+  return nombreEnLaPregunta(t).length ? lineaDeLaPregunta(t) : t;
+}
+
+function codigoDeLaPregunta(texto: string, lamina: readonly OpcionDeLamina[]): string | null {
+  if (ofreceDosLlantas(texto)) return null;
+  const nombre = nombreEnLaPregunta(texto);
+  if (!nombre.length) return codigoDeLoOfrecido(texto, lamina);
+  const enLaPregunta = codigoDeLoOfrecido(lineaDeLaPregunta(texto), lamina);
+  if (enLaPregunta) return enLaPregunta;
+  // La pregunta nombra solo la marca («¿Le cotizo la Falken?»): vale lo que
+  // resuelve el turno si es de esa marca.
+  const enElTurno = codigoDeLoOfrecido(texto, lamina);
+  const suya = enElTurno ? lamina.find((o) => o.codigo === enElTurno) : undefined;
+  return suya && nombre.includes(suya.marca.toUpperCase()) ? enElTurno : null;
+}
+
+const PALABRAS_QUE_NO_SON_LLANTA = new Set([
+  "le", "la", "las", "lo", "se", "me", "el", "los", "una", "un", "en", "de", "con", "para", "y", "o",
+  "llanta", "llantas", "aro", "medida", "cotizo", "cotice", "que", "vea", "total", "precio", "juego",
+]);
+
+/** Las palabras con forma de nombre de llanta (mayúscula o letras con números) de la pregunta de cotizar. */
+function nombreEnLaPregunta(texto: string): string[] {
+  const lineas = texto.split(/\n/).filter((l) => /cot[ií]z/i.test(l));
+  const linea = lineas[lineas.length - 1];
+  if (!linea) return [];
+  const desde = linea.search(/cot[ií]z/i);
+  const pregunta = linea.slice(desde).split("?")[0].replace(/^cot[ií]z\w*/i, "");
+  return pregunta
+    .replace(/\b\d{3}\s*[/x]\s*\d{2}(?:[.,]\d+)?\s*[a-z]*\s*r?\s*\d{2}\b|\b\d{2}x\d{1,2}[.,]?\d*\s*r?\s*\d{2}\b/gi, " ")
+    .replace(/[*_~¿?¡!.,;:()😊]/g, " ")
+    .split(/\s+/)
+    .filter((p) => p && !PALABRAS_QUE_NO_SON_LLANTA.has(p.toLowerCase()))
+    .filter((p) => /^[A-ZÁÉÍÓÚÑ]/.test(p) || (/\d/.test(p) && /[a-z]/i.test(p)))
+    .map((p) => p.toUpperCase());
+}
+
+/**
+ * ¿La pregunta de cotizar nombra una llanta que NO es la declarada? Sin nombre
+ * («¿Se la cotizo?») no: manda lo declarado. Con nombre, basta que una palabra
+ * sea de la marca o el diseño declarados para que sea ella.
+ */
+function nombraOtraLlanta(
+  texto: string,
+  codigoDeclarado: string,
+  lamina: readonly OpcionDeLamina[],
+  llantaDeclarada?: { marca: string; diseno: string } | null,
+): boolean {
+  const resuelto = codigoDeLaPregunta(texto, lamina);
+  if (resuelto) return resuelto !== codigoDeclarado;
+  const declarada = lamina.find((o) => o.codigo === codigoDeclarado) ?? llantaDeclarada;
+  if (!declarada) return false;
+  const nombre = nombreEnLaPregunta(texto);
+  if (!nombre.length) return false;
+  const suyas = new Set(`${declarada.marca} ${declarada.diseno}`.toUpperCase().split(/[\s/]+/).filter((p) => p.length >= 2));
+  return !nombre.some((p) => suyas.has(p) || [...suyas].some((s) => s.length >= 4 && (p.includes(s) || s.includes(p) && p.length >= 4)));
 }
 
 /**
@@ -238,11 +356,51 @@ export function aceptaLaOferta(leida: OfertaLeida, mensajeDelCliente: string): b
   // esto el cliente recibió cuatro veces «¿Le cotizo…?». Solo Competimotor.
   if (politica.casosSueltosF06 && leida.turnosAtras <= 1 && pideCantidadDeLaOfrecida(mensajeDelCliente)) return true;
   if (leida.turnosAtras === 0) {
-    return respondeQueSi(mensajeDelCliente)
+    return respondeQueSi(mensajeDelCliente) || siConPrecioOFoto(mensajeDelCliente)
+      || (politica.casosSueltosF06 === true && respondeComoPaga(mensajeDelCliente))
       || (Boolean(oferta.unica) && mensajeDelCliente.length <= 60
         && !/\?[^?]*\?|,\s*y\b/.test(mensajeDelCliente) && pidioPrecioOCotizacion(mensajeDelCliente));
   }
   return esSiFuerte(mensajeDelCliente);
+}
+
+const normalizarSi = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[¿?¡!.,;:]/g, " ").replace(/(\p{L})\1{2,}/gu, "$1").replace(/\bsi+\b/g, "si").replace(/\s+/g, " ").trim();
+
+const PIDE_PRECIO = /^(?:y\s+)?(?:(?:en\s+)?cuanto\s+(?:sale|salen|cuesta|cuestan|esta|estan|seria|serian|me\s+sale|me\s+salen|es)|(?:el\s+|y\s+el\s+)?precio|valor)(?:\s+(?:las?|los?|cada\s+una|por\s+favor|porfa|todo|total))*$/;
+const PIDE_FOTO = /^(?:y\s+)?(?:(?:me\s+)?(?:envia|envie|manda|mande|pasa|pase|envias|mandas|regala|regale)\s+)?(?:una\s+|la\s+|unas\s+)?fotos?(?:\s+de\s+(?:la|las|esa|esas)\s+llantas?)?(?:\s+(?:por\s+favor|porfa))?$/;
+
+/**
+ * «Esa son», «Si / Cuánto salen», «Si y foto de la llanta» (Mundillantas 281,
+ * Competimotor 2979 y 2391, 9-dic-2026): a la oferta de UNA llanta, un sí con
+ * una pregunta del precio o un pedido de foto sigue siendo un sí. Antes el
+ * resto del mensaje lo volvía «otra cosa», la cotización se bloqueaba y el
+ * Guardián volvía a preguntar «¿Se la cotizo?». Un «pero», otra medida u otra
+ * pregunta no entran: eso lo contesta el agente.
+ */
+export function siConPrecioOFoto(mensajeDelCliente: string): boolean {
+  const n = normalizarSi(mensajeDelCliente ?? "");
+  if (!n || /\bpero\b|\bno\b/.test(n)) return false;
+  if (/^(?:si\s+)?(?:esa|esas|ese|esos)\s+(?:son|es|mismas?|mismos?)(?:\s+(?:por\s+favor|porfa|gracias))?$/.test(n)) return true;
+  const m = /^(si|sip|ok|dale|claro|listo|bueno|ya)\b\s*(?:por\s+favor\s*|porfa\s*)?(.*)$/.exec(n);
+  if (!m) return false;
+  const resto = m[2].replace(/^y\s+/, "").trim();
+  if (!resto) return false;
+  return PIDE_PRECIO.test(resto) || PIDE_FOTO.test(resto);
+}
+
+/**
+ * «Efectivo» a «¿Se la cotizo?» (Competimotor, chat 2934, 9-dic-2026): decir cómo
+ * va a pagar la llanta ofrecida es comprarla. Antes el bot contestaba los precios
+ * por pago de OTRA llanta (la cotizada antes). Solo el medio de pago, nada más.
+ */
+export function respondeComoPaga(mensajeDelCliente: string): boolean {
+  return /^(?:(?:si|ok|dale)\s+)?(?:(?:en|con|por|de)\s+)?(?:efectivo|transferencia|tarjeta|contado)(?:\s+(?:por\s+favor|porfa|gracias))?$/.test(normalizarSi(mensajeDelCliente ?? ""));
+}
+
+/** El sí trae además un pedido de foto: lo atiende el agente (autorizado a cotizar) para no perder la foto. */
+export function siConPedidoDeFoto(mensajeDelCliente: string): boolean {
+  return siConPrecioOFoto(mensajeDelCliente) && /\bfotos?\b/.test(normalizarSi(mensajeDelCliente ?? ""));
 }
 
 /**

@@ -22,7 +22,21 @@
  * el cliente acaba de recibir, y no trae ningún otro monto, es la lista otra
  * vez y sale. El resto del turno (lo que incluye, la pregunta) se queda. Una
  * frase sobre UNA opción («la 2 está en $205.43») contesta algo y no se toca.
+ *
+ * SANTO DOMINGO (chat 3733, 9-dic 06:44:30, Competimotor). La lista salió con
+ * los dos totales y, 11 s después, el turno siguiente preguntó «¿Cuál le
+ * cotizo, la Durun a $64.40 c/u en efectivo o la Falken a $158.00 c/u?»: los
+ * c/u de la lista, dentro de la pregunta. Dos cosas que aquí no se veían: la
+ * línea de dos precios trae TOTALES («4 llantas *$257.60* … · $285.20 …») y
+ * el c/u es ese total entre las llantas que la misma línea nombra; y una
+ * PREGUNTA que dicta los precios de dos o más opciones es la lista otra vez
+ * con signos de pregunta. Con la venta con dos precios, esa pregunta se cambia
+ * por la del menú («¿Con cuál se queda, la 1 o la 2?»): después de la lista es
+ * la única pregunta. Depot (sin `ventaConDosPrecios`) queda como estaba.
  */
+import { politica } from "../negocio/politica.js";
+import { MAX_NUMERADA, preguntaDeLaLista } from "./listaDeOpciones.js";
+
 
 /** Una línea de la lista escrita: «1 · …», «*2.* …» o con viñeta, con un precio. */
 const LINEA_DE_LISTA = /^\s*(?:\*?\d+\s*[·.)-]|[•▪-])\s*\S/;
@@ -52,13 +66,23 @@ function montosDeLasListas(salientes: readonly string[]): Map<number, Set<number
     for (const linea of mensaje.split("\n")) {
       if (!LINEA_DE_LISTA.test(linea) || !linea.includes("$")) continue;
       n += 1;
-      for (const c of montos(linea)) {
+      for (const c of [...montos(linea), ...unitariosDeLaLinea(linea)]) {
         if (!deQueLinea.has(c)) deQueLinea.set(c, new Set());
         deQueLinea.get(c)!.add(n);
       }
     }
   }
   return deQueLinea;
+}
+
+/**
+ * La línea de dos precios da TOTALES por «N llantas»: el c/u que el modelo
+ * dicte después es ese total entre N (chat 3733: $257.60 / 4 = $64.40).
+ */
+function unitariosDeLaLinea(linea: string): number[] {
+  const llantas = Number(linea.match(/—\s*(\d+)\s+llantas\b/i)?.[1]);
+  if (!Number.isInteger(llantas) || llantas < 2) return [];
+  return montos(linea).map((c) => Math.round(c / llantas));
 }
 
 /** Palabras que acompañan a un precio sin decir nada nuevo. */
@@ -97,6 +121,12 @@ function soloDictaPrecios(unidad: string, nombres: ReadonlySet<string>): boolean
 export function sinPreciosYaListados(
   texto: string,
   salientes: readonly string[],
+  /**
+   * Cuántas opciones NUMERADAS tiene la lista de la última lámina, leído del
+   * hecho guardado (`listaDeLaPieza(metadata)`), nunca contando líneas del texto.
+   * 0 (o una lista con viñetas, de más de 3) = no se cambia ninguna pregunta.
+   */
+  opcionesDelMenu = 0,
 ): { texto: string; quitadas: string[] } {
   const enLista = montosDeLasListas(salientes);
   if (!enLista.size) return { texto, quitadas: [] };
@@ -108,7 +138,9 @@ export function sinPreciosYaListados(
   );
 
   // Bloque → línea → unidades (una línea de lista es UNA unidad; si no, frases).
-  type Unidad = { texto: string; montos: number[]; candidata: boolean; anuncio: boolean };
+  type Unidad = { texto: string; montos: number[]; candidata: boolean; anuncio: boolean; preguntaConPrecios?: boolean };
+  // Con dos precios, la pregunta que dicta la lista se cambia por la del menú (chat 3733).
+  const menuDeLaPieza = politica.ventaConDosPrecios === true && opcionesDelMenu >= 2 && opcionesDelMenu <= MAX_NUMERADA ? opcionesDelMenu : 0;
   const bloques = texto.split(/\n\s*-{3,}\s*\n/).map((bloque) =>
     bloque.split("\n").map((linea) => {
       const partes = LINEA_DE_LISTA.test(linea) ? [linea] : linea.split(/(?<=[.!?])\s+/);
@@ -121,15 +153,34 @@ export function sinPreciosYaListados(
           montos: suyos,
           candidata: limpia && suyos.length > 0 && suyos.every((c) => enLista.has(c)),
           anuncio: limpia && suyos.length === 0 && /[:：]\s*\**\s*$/.test(parte),
+          preguntaConPrecios: menuDeLaPieza > 0 && pregunta && nombraVariasOpciones(suyos, enLista),
         };
       });
     }));
 
   const candidatas = bloques.flat(2).filter((u) => u.candidata);
   const todos = candidatas.flatMap((u) => u.montos);
-  if (!candidatas.length || !nombraVariasOpciones(todos, enLista)) return { texto, quitadas: [] };
+  const preguntas = bloques.flat(2).filter((u) => u.preguntaConPrecios);
+  if (!preguntas.length && (!candidatas.length || !nombraVariasOpciones(todos, enLista))) return { texto, quitadas: [] };
+  if (preguntas.length && (!candidatas.length || !nombraVariasOpciones(todos, enLista))) {
+    // Solo la pregunta dicta la lista: el resto del turno se queda tal cual.
+    for (const u of candidatas) u.candidata = false;
+  }
 
   const quitadas: string[] = [];
+  const menu = preguntaDeLaLista(menuDeLaPieza);
+  let menuPuesto = false;
+  for (const lineas of bloques) {
+    for (const unidades of lineas) {
+      for (const u of unidades) {
+        if (!u.preguntaConPrecios) continue;
+        quitadas.push(u.texto.trim());
+        // Una sola vez: si el modelo la escribió dos veces, la segunda sobra.
+        u.texto = menuPuesto ? "" : menu;
+        menuPuesto = true;
+      }
+    }
+  }
   const salida = bloques.map((lineas) => {
     const vivas: string[] = [];
     lineas.forEach((unidades, i) => {

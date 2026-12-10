@@ -37,25 +37,29 @@ const codigos = (xs: readonly { code: string }[]) => xs.map((x) => x.code);
 
 describe("la regla es de Competimotor, no de Depot", () => {
   it("Mundillantas la trae; Depot no (su escalera Falken/Kenda/Winrun queda igual)", () => {
-    expect(REGLA).toEqual({ marcasPrimero: ["FALKEN", "WINRUN", "KENDA"], extrasPorInventario: 1, topeConMasOpciones: 10, porLamina: 6 });
+    expect(REGLA).toEqual({ marcasPrimero: ["FALKEN", "WINRUN", "KENDA"], extrasPorInventario: 1, topeConMasOpciones: 10, porLamina: 3 });
     expect(POLITICA_DEPOT.recomendacionPorMarca).toBeUndefined();
   });
 });
 
 describe("primera lámina de una medida", () => {
-  it("265/70R16 — están las tres marcas y más: Falken, Winrun, Kenda + la de mayor inventario (Townhall, 23)", () => {
+  // Auditoría 9-dic-2026 (Manuel): máximo 3 por lámina. De Falken, Winrun, Kenda + la de
+  // inventario quedan la más barata, la premium y la primera de la casa entre las del medio.
+  it("265/70R16 — de las 4 de la regla quedan Townhall (la más barata), Kenda (premium) y Falken (la recomendada)", () => {
     const sel = primeraRecomendacion(vendibles("265/70R16"), REGLA);
-    expect(marcas(sel)).toEqual(["FALKEN", "WINRUN", "KENDA", "TOWNHALL"]);
+    // Falken 282.90 · Winrun 178.25 · Kenda 295.55 · Townhall 147.20: Winrun queda para «qué más tiene».
+    expect(marcas(sel)).toEqual(["FALKEN", "KENDA", "TOWNHALL"]);
     // Kenda tiene dos modelos: KR608 (8) y KR628 (2, no alcanza el juego) → la KR608.
-    expect(codigos(sel)).toEqual(["A0082", "A0562", "A0300", "A0497"]);
+    expect(codigos(sel)).toEqual(["A0082", "A0300", "A0497"]);
   });
 
   it("265/70R17 — Falken con tres modelos: va el de MÁS stock (Wildpeak M/T, 8); Kenda con tres empatados en 4: la más barata", () => {
     const sel = primeraRecomendacion(vendibles("265/70R17"), REGLA);
-    expect(marcas(sel)).toEqual(["FALKEN", "WINRUN", "KENDA", "TOURADOR"]);
-    expect(sel.map((p) => p.design)).toEqual(["WILDPEAK M/T", "MAXCLAW A/T", "KR608", "FORCE AT II LB"]);
+    // Con el tope de 3, Kenda (del medio) cede su lugar a Winrun, la primera de la casa.
+    expect(marcas(sel)).toEqual(["FALKEN", "WINRUN", "TOURADOR"]);
+    expect(sel.map((p) => p.design)).toEqual(["WILDPEAK M/T", "MAXCLAW A/T", "FORCE AT II LB"]);
     // Tourador tiene dos filas (21 y 9): una sola opción por marca, la de 21.
-    expect(sel[3].stock).toBe(21);
+    expect(sel[2].stock).toBe(21);
   });
 
   it("235/75R15 — falta Winrun: no se nombra ni se rellena; empate de inventario (Goodyear 11 = Townhall 11) → la más barata", () => {
@@ -75,7 +79,7 @@ describe("primera lámina de una medida", () => {
 
   it("215/65R16 con 2 llantas pedidas: las dos SÍ alcanzan y entran", () => {
     const sel = primeraRecomendacion(vendibles("215/65R16", 2), REGLA);
-    expect(marcas(sel)).toEqual(["FALKEN", "WINRUN", "KENDA", "TOWNHALL"]);
+    expect(marcas(sel)).toEqual(["FALKEN", "WINRUN", "TOWNHALL"]);
   });
 
   it("205/60R16 — solo Falken de las tres: Falken + la de mayor inventario", () => {
@@ -89,24 +93,38 @@ describe("primera lámina de una medida", () => {
 });
 
 describe("«qué más tiene»", () => {
-  it("265/70R17 — 13 vendibles: tras las 4 de la primera salen 6 más (10 en total) y ninguna repetida", () => {
+  it("265/70R17 — 13 vendibles: tras las 3 de la primera salen de a 3 (tope de la lámina), hasta 10, ninguna repetida", () => {
     const al = vendibles("265/70R17");
     expect(al).toHaveLength(13);
+    const vistos = new Set(codigos(primeraRecomendacion(al, REGLA)));
+    const mas = masOpciones(al, REGLA, vistos);
+    expect(mas).toHaveLength(3);
+    expect(mas.some((p) => vistos.has(p.code))).toBe(false);
+    // Primero la de la casa que el tope dejó fuera (Kenda), después por inventario: Townhall 17.
+    expect(mas[0]).toMatchObject({ brand: "KENDA" });
+    expect(mas[1]).toMatchObject({ brand: "TOWNHALL", stock: 17 });
+    for (const p of mas) vistos.add(p.code);
+    for (const p of masOpciones(al, REGLA, vistos)) vistos.add(p.code);
+    for (const p of masOpciones(al, REGLA, vistos)) vistos.add(p.code);
+    // Con las 10 ya vistas, el tope se cumple: no hay otra lámina.
+    expect(vistos.size).toBe(10);
+    expect(masOpciones(al, REGLA, vistos)).toEqual([]);
+  });
+
+  it("265/70R16 — la Winrun que el tope dejó fuera de la primera es lo primero de «qué más tiene»", () => {
+    const al = vendibles("265/70R16");
     const primera = new Set(codigos(primeraRecomendacion(al, REGLA)));
-    const mas = masOpciones(al, REGLA, primera);
-    expect(mas).toHaveLength(6);
-    expect(mas.some((p) => primera.has(p.code))).toBe(false);
-    // De mayor a menor inventario: Townhall 17 primero.
-    expect(mas[0]).toMatchObject({ brand: "TOWNHALL", stock: 17 });
-    // Y con las 10 ya vistas, el tope se cumple: no hay tercera lámina.
-    expect(masOpciones(al, REGLA, new Set([...primera, ...codigos(mas)]))).toEqual([]);
+    expect(masOpciones(al, REGLA, primera)[0]).toMatchObject({ brand: "WINRUN", code: "A0562" });
   });
 
   it("205/55R16 — 9 vendibles (menos de 10): tras las 3 de la primera salen las 6 que quedan, todas", () => {
     const al = vendibles("205/55R16");
     const primera = new Set(codigos(primeraRecomendacion(al, REGLA)));
     const mas = masOpciones(al, REGLA, primera);
-    expect(primera.size + mas.length).toBe(al.length);
+    const otra = masOpciones(al, REGLA, new Set([...primera, ...codigos(mas)]));
+    expect(mas).toHaveLength(3); // de a 3 por lámina
+    expect(primera.size + mas.length + otra.length).toBe(al.length);
+    mas.push(...otra);
     expect(marcas(mas)).toEqual(expect.arrayContaining(["MAXXIS", "GOODYEAR", "XBRI", "HAIDA"]));
   });
 
@@ -144,7 +162,7 @@ describe("el cliente pide una marca concreta", () => {
   it("sin marca y sin pedir más: primera lámina", () => {
     const r = recomendacionDeLaMedida(vendibles("265/70R16"), REGLA, { texto: "215/65r16 precio?" });
     expect(r.modo).toBe("primera");
-    expect(r.opciones).toHaveLength(4);
+    expect(r.opciones).toHaveLength(3);
   });
 });
 
@@ -165,9 +183,11 @@ describe("la lista escrita con más de 3 opciones", () => {
     );
   });
 
-  it("con la regla por marca: 4 con viñetas, de la más barata a la más cara, y «¿Cuál le cotizo?»", async () => {
+  // Desde el 9-dic la lámina de Santo Domingo lleva 3; las piezas guardadas antes con 4
+  // (metadata.lista) se siguen leyendo así: con viñetas y sin posiciones.
+  it("una pieza vieja con 4: con viñetas, de la más barata a la más cara, y «¿Cuál le cotizo?»", async () => {
     const { armarLista, textoDeLaLista } = await import("../src/domain/listaDeOpciones.js");
-    const lista = armarLista(cuatro, 4, REGLA.porLamina)!;
+    const lista = armarLista(cuatro, 4, 6)!;
     expect(textoDeLaLista(lista, 4)).toBe(
       "• TOWNHALL TH-AT802 — $147.20 c/u · 4 = $588.80\n• WINRUN MAXCLAW A/T — $178.25 c/u · 4 = $713.00\n• FALKEN WILDPEAK A/T 4W — $282.90 c/u · 4 = $1131.60\n• KENDA KR608 — $295.55 c/u · 4 = $1182.20\n\n¿Cuál le cotizo?",
     );
@@ -187,7 +207,7 @@ describe("la lista escrita con más de 3 opciones", () => {
 
 describe("escalones dentro del conjunto", () => {
   it("con 4 opciones: una sola premium (la más cara), una sola económica (la más barata), el resto equilibrio", () => {
-    const sel = primeraRecomendacion(vendibles("265/70R16"), REGLA);
+    const sel = vendibles("265/70R16").filter((p) => ["A0082", "A0562", "A0300", "A0497"].includes(p.code));
     const esc = escalonesDelConjunto(sel);
     // Falken 282.90 · Winrun 178.25 · Kenda 295.55 · Townhall 147.20
     expect(esc.get("A0300")).toBe("premium");

@@ -53,8 +53,12 @@ const RIM_MAX = 24;
 // por rin). Ninguna se leía: la ficha la llenaba la herramienta con lo que
 // entendió el modelo, y el bot creía que la medida la había deducido él y se
 // la volvía a pedir al cliente (chats 27418, 25063, 28149, 27920, 28076, 27352).
+//
+// La equis también antes del aro: «205 x55. X16» y «205x55x16» (Competimotor,
+// chat 3810, 9-dic-2026). La medida no se leía, y después de que el cliente
+// eligió «la 2» el bot le volvió a pedir que confirmara la medida.
 const TIRE_RE =
-  /(?<!\d)(LT|P)?\s*(\d{3})(?:\s*[/.,\-\s)x×_:;*]+\s*(\d{2}))?\s*(?:Z?R\s*[/\-.]?\s*|(?:RIN|ARO|RON|RIM|RN)[\s_.,:]*|[-.,/\s)_:;*]+\s*(?:Z?R|RIN|ARO|RON|RIM|RN)?[\s_.,:]*[/\-]?\s*)(\d{2})(?!\d)/gi;
+  /(?<!\d)(LT|P)?\s*(\d{3})(?:\s*[/.,\-\s)x×_:;*]+\s*(\d{2}))?\s*(?:Z?R\s*[/\-.]?\s*|(?:RIN|ARO|RON|RIM|RN)[\s_.,:]*|[-.,/\s)_:;*x×]+\s*(?:Z?R|RIN|ARO|RON|RIM|RN)?[\s_.,:]*[/\-]?\s*)(\d{2})(?!\d)/gi;
 
 /**
  * EL PERFIL PEGADO AL ARO: «245/7516» es 245/75R16 (chat 29418, 17-oct).

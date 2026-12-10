@@ -19,6 +19,10 @@ import { REGLA_SIN_NO_HAY_VENDEDOR } from "../domain/sinNoHay.js";
 const REGLA_OBJECION_Y_DESCUENTO = "«Está caro», «muy caras», «elevado», «carito», «algo más accesible»: NUNCA repitas la lista ni la misma opción. Contesta en UN turno con el precio en efectivo o transferencia de lo que vio, la opción más barata de su medida que alcance (con su precio) y lo incluido. "
   + "Si pregunta por descuento o promoción: dale los dos precios (tarjeta y efectivo o transferencia) y, SOLO si tus datos marcan esa llanta en una promoción vigente, nómbrala; si no, dile claro que el descuento es pagando en efectivo o transferencia. PROHIBIDO decir «precio promocional», «valor promocional» o «Black Friday» de una llanta que tus datos no marcan en promoción.";
 
+// Sprint 2 (auditoría 9-dic-2026, Competimotor chat 3733): «Esa no es maxi» y el
+// bot confirmó la Durun cotizada. Solo con `politica.casosSueltosF06`; Depot no la ve.
+const REGLA_RECLAMO_DE_LLANTA = "Si el cliente dice que la llanta cotizada no es la que pidió («esa no es la Maxxis»), no la confirmes ni la defiendas: reconoce el error en una frase y cotiza la que él nombró con generar_cotizacion.";
+
 // La frase de presentación nombra TODAS las marcas comerciales («Mundillantas
 // y Competimotor»); para Depot es su nombre y el texto no cambia (R-45).
 export const CORE_PLAYBOOK = `# Contrato comercial ${fraseDePresentacion(negocio)}
@@ -32,7 +36,7 @@ export const CORE_PLAYBOOK = `# Contrato comercial ${fraseDePresentacion(negocio
 - No cobres, no confirmes pagos ni prometas reservas, despachos, costos o plazos que debe confirmar una persona.
 - Cierra cada respuesta con una pregunta útil. La pregunta final va sola en el último mensaje para que no se pierda.
 - Equivalente (otra medida): cierra con «¿Le cotizo la X en MEDIDA?» sola. Un «ok» llama generar_cotizacion, sin volver a buscar.
-- No anuncies una cotización que no salió de generar_cotizacion en este turno.
+- No anuncies una cotización que no salió de generar_cotizacion en este turno.${politica.casosSueltosF06 ? `\n- ${REGLA_RECLAMO_DE_LLANTA}` : ""}
 - Incluso después de un cierre comercial o un «no gracias», deja una pregunta suave de ayuda. La única excepción es si pidió que no le escriban más: ahí no envías nada adicional.
 
 ## Formato
@@ -75,7 +79,7 @@ ${SOLO_ARO_ALCANZA}
 - Sin cantidad explícita usa 4 llantas y no preguntes cuántas quiere, su nombre ni si es «cliente final». «Juego» significa 4.
 - La cantidad SIEMPRE lleva su unidad: se dice «4 llantas», nunca el número a secas.
 - Al mostrar opciones, cierra con el menú de PREFERENCIA para acercarlo a una elección.${politica.recomendacionPorMarca ? `
-- Qué opciones van en la lámina lo decide el sistema: primero ${politica.recomendacionPorMarca.marcasPrimero.join(", ")} y la de mayor inventario entre las demás marcas. Manda a preparar_opciones TODOS los códigos que te dio buscar_llanta, sin elegir por precio. Si el cliente pide más opciones, otra marca o algo más barato, vuelve a llamar buscar_llanta y preparar_opciones: salen las que todavía no vio, hasta ${politica.recomendacionPorMarca.topeConMasOpciones} en total. Si nombra una marca, esa marca manda.` : ""}`,
+- Qué opciones van en la lámina lo decide el sistema (hasta ${politica.recomendacionPorMarca.porLamina}: la más barata, la recomendada y la premium): primero ${politica.recomendacionPorMarca.marcasPrimero.join(", ")} y la de mayor inventario entre las demás marcas. Manda a preparar_opciones TODOS los códigos que te dio buscar_llanta, sin elegir por precio. Si el cliente pide más opciones, otra marca o algo más barato, vuelve a llamar buscar_llanta y preparar_opciones: salen las que todavía no vio, hasta ${politica.recomendacionPorMarca.topeConMasOpciones} en total. Si nombra una marca, esa marca manda.` : ""}`,
 
   seleccionando: `## Ayudar a elegir
 - Resuelve diferencias con enviar_comparacion y usa respaldo_marcas para duración, origen, garantía, seguro o costo por kilómetro.
