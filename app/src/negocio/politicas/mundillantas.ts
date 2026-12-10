@@ -114,7 +114,9 @@ export const POLITICA_MUNDILLANTAS: PoliticaComercial = {
     marcasPrimero: ["FALKEN", "WINRUN", "KENDA"],
     extrasPorInventario: 1,
     topeConMasOpciones: 10,
-    porLamina: 6,
+    // Auditoría 9-dic-2026 (Manuel): máximo 3 por lámina — la más barata, la
+    // recomendada y la premium. Con 4 cotizaba el 8 %. «Qué más tiene» trae el resto, de a 3.
+    porLamina: 3,
   },
   // Lo que venden pero el bot NO cotiza: avisa al asesor del local (§3.3 punto 4).
   productosQueDerivaAlAsesor: ["lubricantes", "baterías", "aceites", "taller"],

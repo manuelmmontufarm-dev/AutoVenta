@@ -25,6 +25,7 @@
  * única puerta que parte el turno en mensajes (`splitBlocks`).
  */
 import { esSoloPregunta } from "./preguntaSola.js";
+import { esLineaDeLaLista } from "./listaDeOpciones.js";
 
 /**
  * El mismo separador que `splitBlocks`, y también al inicio o al final del
@@ -71,6 +72,10 @@ const frasesDe = (linea: string): string[] =>
 function sinFrasesRepetidas(parrafo: string, dichas: string[]): { texto: string; quitadas: string[] } {
   const quitadas: string[] = [];
   const lineas = parrafo.split("\n").map((linea) => {
+    // Una línea de la lista escrita es un dato con número, no una idea: dos
+    // opciones se parecen siempre (chat 3640, 8-dic: dos WINRUN R330 en aro 15
+    // y la línea «2 ·» desapareció). Nunca se poda ni cuenta como «ya dicha».
+    if (esLineaDeLaLista(linea)) return linea.trim();
     const frases = frasesDe(linea).filter((frase) => {
       if (dichas.some((dicha) => esMismaIdea(dicha, frase))) {
         quitadas.push(frase);

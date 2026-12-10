@@ -1181,7 +1181,7 @@ export function buildTools(ctx: AgentContext) {
       return `El cliente ya vio TODAS las opciones de ${medida} que alcanzan para su compra (${sel.vistos.size}). NO llames preparar_opciones: díselo en una línea y ofrécele cotizar alguna de las que ya vio o que el asesor le consiga otra marca. PROHIBIDO inventar otras.`;
     }
     return `LA LÁMINA YA ESTÁ ELEGIDA por el sistema: llama preparar_opciones con TODOS estos códigos (${sel.opciones.map((p) => p.code).join(", ")}), sin quitar ni agregar. `
-      + `Primero van ${regla.marcasPrimero.join(", ")} y la de mayor inventario entre las demás marcas; si el cliente pide más opciones, otra marca o algo más barato, vuelve a llamar buscar_llanta y preparar_opciones y salen las que todavía no vio (hasta ${regla.topeConMasOpciones} en total). `
+      + `Primero van ${regla.marcasPrimero.join(", ")} y la de mayor inventario entre las demás marcas, hasta ${regla.porLamina} por lámina; si el cliente pide más opciones, otra marca o algo más barato, vuelve a llamar buscar_llanta y preparar_opciones y salen las que todavía no vio (hasta ${regla.topeConMasOpciones} en total). `
       + "Si pide una marca concreta, búscala: esa marca manda. PROHIBIDO escribir estas opciones como lista en el chat: la herramienta manda la imagen y la lista con precios.";
   };
   const buscarLlanta = defineTool({
@@ -2738,6 +2738,9 @@ export function buildTools(ctx: AgentContext) {
           precio_con_iva: p.minimumPriceWithTax,
           ...(segundaDeOpcion(p) ? { segunda_llanta: segundaDeOpcion(p) } : {}),
           ...extrasDeLaOpcionGuardada(p), // Sprint 2: efectivo y promo que vio (solo Competimotor)
+          // La medida de la tarjeta: con dos opciones del mismo nombre la lista
+          // la escribe, y la re-armada desde la pieza tiene que decir lo mismo (chat 3640).
+          ...(p.sizeLabel ? { medida: p.sizeLabel } : {}),
           // Las lonas viajan con la opción para poder contestarlas en un turno
           // POSTERIOR sin volver a buscar. Tres clientes las preguntaron en la
           // semana del 8 al 11-sep (convs 16974, 18294, 18880) y las tres veces
@@ -2936,6 +2939,7 @@ export function buildTools(ctx: AgentContext) {
                     precio_con_iva: p.minimumPriceWithTax,
                     ...(segundaDeOpcion(p) ? { segunda_llanta: segundaDeOpcion(p) } : {}),
                     ...extrasDeLaOpcionGuardada(p), // Sprint 2
+                    ...(p.sizeLabel ? { medida: p.sizeLabel } : {}),
                   })),
                 }
               : {}),
@@ -3010,8 +3014,11 @@ export function buildTools(ctx: AgentContext) {
           ? `De *${marcaPedida}* no tengo disponibilidad en esta medida por ahora; estas son las alternativas que sí le puedo entregar:`
           : null;
       const clientePidioIncluye = requestsBenefitsAgain(ctx.currentUserText);
-      // Sprint 2 (Competimotor): lo incluido va escrito, pegado a la primera lista, una vez.
-      const beneficios = debeLlevarIncluyeEnTexto(visual.ok, clientePidioIncluye) || Boolean(politica.encabezadoDelIncluye)
+      // El INCLUYE escrito ya NO va con las opciones (auditoría 9-dic-2026, Santo
+      // Domingo: el bloque de 5 viñetas llevaba el texto de la lámina a 582 letras
+      // y con más de 700 cotizaba el 13 %). Va una vez con la cotización
+      // (`generar_cotizacion`), o aquí solo si la imagen falló o el cliente lo pidió.
+      const beneficios = debeLlevarIncluyeEnTexto(visual.ok, clientePidioIncluye)
         ? await buildBenefitsBlockOnce(
             ctx.conversation.id,
             ctx.conversation.current_cycle,
@@ -3057,6 +3064,7 @@ export function buildTools(ctx: AgentContext) {
           codigo: p.code,
           segundaLlanta: segundaDeOpcion(p),
           efectivo: efectivoDeLaLlanta(p), promocion: promocionDeLaLlanta(p), // Sprint 2
+          medida: p.sizeLabel ?? null, // separa dos opciones con el mismo nombre (chat 3640)
         })),
         cantidadResuelta.cantidad,
         // Con la regla por marca la lista lleva TODAS las de la lámina (hasta 6).
@@ -3069,7 +3077,7 @@ export function buildTools(ctx: AgentContext) {
           }. ¿Se la cotizo? 😊`
         : buildCierreOpciones({
         lista: listaEscrita ? { lista: listaEscrita, cantidad: cantidadResuelta.cantidad } : null,
-        incluye: politica.encabezadoDelIncluye ? beneficios : null, // Sprint 2: el INCLUYE va dentro de la lista
+        incluye: null, // el INCLUYE va con la cotización, no dentro de la lista (auditoría 9-dic)
         entregarRecomendacion,
         ofrecerCotizar: entregarRecomendacion && !autorizaCotizar,
         pedirMedida: Boolean(ctx.medidaSinConfirmar),
@@ -3209,9 +3217,8 @@ export function buildTools(ctx: AgentContext) {
           // El aviso de tipo va HORNEADO: el modelo lo omitía y el guardián
           // tenía que agregarlo (una pasada más de IA por turno).
           porUso.avisoAlCliente,
-          // Sprint 2: con lista escrita el INCLUYE ya va dentro de ella (entre las opciones y la pregunta);
-          // con una sola opción no se fuerza: sale con la lista o la cotización que siga.
-          politica.encabezadoDelIncluye && (cierreDeOpciones.includes("INCLUYE") || !debeLlevarIncluyeEnTexto(visual.ok, clientePidioIncluye)) ? null : beneficios,
+          // Solo si la imagen falló o el cliente preguntó qué incluye (ver `beneficios`).
+          beneficios,
           cierreDeOpciones,
         ),
         regla: [
@@ -4301,7 +4308,9 @@ export function buildTools(ctx: AgentContext) {
           // quitar el texto de las opciones solo MUDABA la duplicación un
           // turno: el candado por contenido de buildBenefitsBlockOnce nunca
           // se ponía y el bloque reaparecía en texto junto a esta imagen.
-          debeLlevarIncluyeEnTexto(visual.ok, requestsBenefitsAgain(ctx.currentUserText))
+          // Con el encabezado del negocio (Santo Domingo) el INCLUYE escrito va
+          // AQUÍ, una vez por ciclo: salió del turno de las opciones (auditoría 9-dic).
+          debeLlevarIncluyeEnTexto(visual.ok, requestsBenefitsAgain(ctx.currentUserText)) || Boolean(politica.encabezadoDelIncluye)
             ? await buildBenefitsBlockOnce(
                 ctx.conversation.id,
                 ctx.conversation.current_cycle,
