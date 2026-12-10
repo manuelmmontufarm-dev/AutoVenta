@@ -25,6 +25,7 @@
  * única puerta que parte el turno en mensajes (`splitBlocks`).
  */
 import { esSoloPregunta } from "./preguntaSola.js";
+import { esLineaDeLaLista } from "./listaDeOpciones.js";
 
 /**
  * El mismo separador que `splitBlocks`, y también al inicio o al final del
@@ -68,9 +69,23 @@ const frasesDe = (linea: string): string[] =>
  * Quita de un párrafo las frases que repiten una idea ya dicha (`dichas`) y
  * anota las nuevas. Devuelve el párrafo que queda, o "" si no quedó nada.
  */
-function sinFrasesRepetidas(parrafo: string, dichas: string[]): { texto: string; quitadas: string[] } {
+function sinFrasesRepetidas(parrafo: string, dichas: string[], lineasDeLista: Set<string>): { texto: string; quitadas: string[] } {
   const quitadas: string[] = [];
   const lineas = parrafo.split("\n").map((linea) => {
+    // Una línea de la lista escrita es un dato con número, no una idea: dos
+    // opciones se parecen siempre (chat 3640, 8-dic: dos WINRUN R330 en aro 15
+    // y la línea «2 ·» desapareció). No se poda por PARECIDA; solo la IDÉNTICA
+    // (mismo texto, sin contar espacios) se quita: la lista calcada dos veces
+    // en el turno (el modelo la escribe y la herramienta la pega) sale una vez.
+    if (esLineaDeLaLista(linea)) {
+      const llave = linea.replace(/\s+/g, " ").trim();
+      if (lineasDeLista.has(llave)) {
+        quitadas.push(linea.trim());
+        return "";
+      }
+      lineasDeLista.add(llave);
+      return linea.trim();
+    }
     const frases = frasesDe(linea).filter((frase) => {
       if (dichas.some((dicha) => esMismaIdea(dicha, frase))) {
         quitadas.push(frase);
@@ -111,6 +126,7 @@ export function estructurarTurno(texto: string): TurnoEstructurado {
   const links: string[] = [];
   const parrafos: string[] = [];
   const dichas: string[] = [];
+  const lineasDeLista = new Set<string>();
   let pregunta: string | null = null;
   const repetidosQuitados: string[] = [];
 
@@ -139,7 +155,7 @@ export function estructurarTurno(texto: string): TurnoEstructurado {
     }
     const parrafo = prosa.join("\n").trim();
     if (!parrafo) return;
-    const limpio = sinFrasesRepetidas(parrafo, dichas);
+    const limpio = sinFrasesRepetidas(parrafo, dichas, lineasDeLista);
     repetidosQuitados.push(...limpio.quitadas);
     if (limpio.texto) parrafos.push(limpio.texto);
   });

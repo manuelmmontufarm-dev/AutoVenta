@@ -42,13 +42,12 @@ describe("1 · la lista muestra tarjeta Y efectivo desde la primera vez (1303, 6
     { nombre: "MAXXIS AT771", precio: 185.99, codigo: "R17/245/65 MAXXIS 771", efectivo: 168.99 },
   ], 4)!;
 
-  it("dos líneas por opción: el total con tarjeta y el total en efectivo, con el c/u entre paréntesis", () => {
+  // Auditoría 9-dic-2026 (Manuel): UNA línea por opción, el total en efectivo primero, sin c/u.
+  it("una línea por opción: el total en efectivo y el total con tarjeta", () => {
     const texto = textoDeLaLista(lista1303, 4);
     expect(texto).toBe([
-      "1 · MAXXIS AT771 — 4 llantas: *$743.96* con tarjeta ($185.99 c/u)",
-      "     💵 *$675.96* en efectivo o transferencia ($168.99 c/u)",
-      "2 · FALKEN WILDPEAK A/T TRAIL — 4 llantas: *$900.00* con tarjeta ($225.00 c/u)",
-      "     💵 *$832.00* en efectivo o transferencia ($208.00 c/u)",
+      "1 · MAXXIS AT771 — 4 llantas *$675.96* en efectivo o transferencia · $743.96 con tarjeta",
+      "2 · FALKEN WILDPEAK A/T TRAIL — 4 llantas *$832.00* en efectivo o transferencia · $900.00 con tarjeta",
       "",
       "¿Con cuál se queda, la 1 o la 2?",
     ].join("\n"));
@@ -61,9 +60,8 @@ describe("1 · la lista muestra tarjeta Y efectivo desde la primera vez (1303, 6
       { nombre: "KENDA KR33A", precio: 143.75, codigo: "A0253", efectivo: 129.95 },
     ], 2)!;
     const texto = textoDeLaLista(lista, 2);
-    expect(texto).toContain("1 · HAIDA HD737 — 2 llantas: *$202.40* con tarjeta ($101.20 c/u)");
-    expect(texto).toContain("💵 *$184.00* en efectivo o transferencia ($92.00 c/u)");
-    expect(texto).toContain("2 · KENDA KR33A — 2 llantas: *$287.50* con tarjeta ($143.75 c/u)");
+    expect(texto).toContain("1 · HAIDA HD737 — 2 llantas *$184.00* en efectivo o transferencia · $202.40 con tarjeta");
+    expect(texto).toContain("2 · KENDA KR33A — 2 llantas *$259.90* en efectivo o transferencia · $287.50 con tarjeta");
     expect(texto).not.toMatch(/· 4 = /);
   });
 
@@ -73,7 +71,7 @@ describe("1 · la lista muestra tarjeta Y efectivo desde la primera vez (1303, 6
       { nombre: "FALKEN ZE310R", precio: 226.55, codigo: "A0031", efectivo: 206 },
     ], 4)!;
     const texto = textoDeLaLista(lista, 4);
-    expect(texto).toContain("1 · WINRUN WAXCLAW H T2 🖤 — 4 llantas: *$476.00* con tarjeta, efectivo o transferencia ($119.00 c/u)");
+    expect(texto).toContain("1 · WINRUN WAXCLAW H T2 🖤 — 4 llantas *$476.00*\n");
     expect(texto).toContain("🖤 Black Friday hasta el sábado 5-dic");
   });
 

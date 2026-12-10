@@ -1,3 +1,29 @@
+## 10-dic-2026 · Competimotor/Mundillantas · El mensaje de opciones, corto como el de Depot (Sprint 1 de fix/auditoria-2026-12-09)
+
+- **Qué:** (1) Con dos precios, UNA línea por opción: `1 · DURUN HG918 — 4 llantas *$257.60* en efectivo o
+  transferencia · $285.20 con tarjeta` (sin c/u; con 1 llanta sin «1 llanta»; efectivo = tarjeta → un precio).
+  (2) Máximo 3 por lámina en Santo Domingo (`porLamina: 3`): la más barata, la premium y la primera de la casa
+  del medio; la que el tope deja fuera sale primero en «qué más tiene». Dos opciones con el mismo nombre llevan
+  su medida (guardada en la pieza). (3) El *INCLUYE* sale del turno de opciones: va con la cotización.
+  (4) `estructurarTurno` no poda líneas de la lista. (5) `preciosYaListados` lee los c/u de la línea de dos
+  precios y cambia por la pregunta del menú la pregunta que dicta la lista otra vez. Depot igual.
+- **Por qué:** Auditoría 9-dic: el texto de la lámina medía 582 letras en Competimotor contra 225 en Depot;
+  con 4 opciones cotizaba 8 %, con más de 700 letras 13 %. Chat 3640 perdió la línea «2 ·» (dos WINRUN R330)
+  y el 3733 volvió a dictar los precios en prosa 11 s después. Simulador: 3733 de 524 a 189 letras, 2774 de
+  760 (4 opciones) a 283 + la pregunta (3 opciones), 3640 con las tres líneas. Con 3 nombres largos el formato
+  aprobado mide ~320 letras: la coordinación decidió no acortarlo (el ≤300 era orientativo). Letras con la
+  pregunta, antes → después: 3733 568→223 · Mundillantas 206 541→211 · 3625 (promo) 685→268 · 3640 680→323 ·
+  2774 801 (4 opciones)→323 (3).
+- **Ronda 2 (revisión de la coordinación):** una línea de lista IDÉNTICA repetida en el turno se quita
+  (también en Depot, donde antes quedaba duplicada); las distintas se quedan. La cuenta de opciones del
+  menú sale de la pieza (`listaDeLaPieza`) y llega a `sinPreciosYaListados` desde `prepararSalida` (solo esa
+  llamada); ya no se lee el texto del bot. Simulador: 3625 promo 283+38, 3038 de 713+19 a 281+38,
+  Mundillantas 205/55R16 212+38, «la 2» y el botón 2 cotizan la línea 2, «muy caro» igual, Depot igual.
+  Pendiente para el Sprint 2: casi todas las cotizaciones de Santo Domingo van por `cotizarLoElegido`, que
+  no escribe el INCLUYE; hoy el INCLUYE escrito solo sale si el cliente pregunta o en la objeción (en la
+  imagen de la cotización sí va).
+- **Horas:** 3
+
 ## 10-dic-2026 · Competimotor/Mundillantas · Auditoría contra Depot y línea base para medir los arreglos (fix/auditoria-2026-12-09)
 
 - **Qué:** Auditoría del 28-nov al 9-dic: 198 chats de Competimotor y 32 de Mundillantas leídos enteros, 70 de Depot
@@ -7371,6 +7397,7 @@ Ya viene activado en este equipo.
 
 | Fecha | Commit | Tema | Horas |
 |---|---|---|---|
+| 2026-12-10 | _(este mismo)_ | Sprint 1 auditoría 9-dic: opciones de Santo Domingo en una línea, máximo 3, INCLUYE con la cotización, sin precios repetidos | 3 |
 | 2026-11-27 | _(este mismo)_ | Sprint 5 F-06 Competimotor: otra ciudad con envío, asesor a secas, carga C/LT, preguntas directas, doble botón; venta 1456 (equivalentes 275/55R20, foto, ubicación, alertas falsas) | 6 |
 | 2026-11-27 | _(este mismo)_ | F-06 revisión final: «sí» a la cita pregunta el día, «sí, mañana» la registra, el día cierra el turno tras el precio (1790) | 1 |
 | 2026-11-26 | _(este mismo)_ | Competimotor «Sí tenemos»: stock 1–2 se muestra y se cotiza, sin nombrar el stock; pantanera = M/T y R/T (F-01) | 2 |

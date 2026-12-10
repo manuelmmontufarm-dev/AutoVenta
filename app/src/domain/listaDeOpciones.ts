@@ -43,6 +43,11 @@ export interface OpcionConPrecio {
   efectivo?: number | null;
   /** «Black Friday hasta el sábado 5-dic» si la llanta está en una promoción vigente de la tabla `promociones`. */
   promocion?: string | null;
+  /**
+   * La medida de la tarjeta («185/55R15»). Solo se escribe en la línea cuando
+   * dos opciones comparten nombre (chat 3640: dos WINRUN R330 de aro 15).
+   */
+  medida?: string | null;
 }
 
 export interface LineaDeLista {
@@ -56,6 +61,7 @@ export interface LineaDeLista {
   efectivo?: number | null;
   totalEfectivo?: number | null;
   promocion?: string | null;
+  medida?: string | null;
 }
 
 const dinero = (v: number) => `$${v.toFixed(2)}`;
@@ -98,12 +104,25 @@ export function armarLista(
   if (unicas.length < 2 || unicas.length > maximo) return null;
   if (unicas.some((o) => !Number.isFinite(o.precio) || o.precio <= 0)) return null;
   const c = Number.isInteger(cantidad) && cantidad >= 1 ? cantidad : 4;
+  // NUNCA DOS CON EL MISMO NOMBRE VISIBLE SIN SU MEDIDA (chat 3640, 8-dic, «185/15»):
+  // dos WINRUN R330 de 185/55R15 y 185/60R15 salían como dos líneas iguales, y
+  // `estructurarTurno` borraba la segunda por «misma idea». La medida las separa.
+  const repetidos = new Set(
+    unicas.map((o) => o.nombre.trim().toUpperCase()).filter((n, i, todos) => todos.indexOf(n) !== i),
+  );
+  const nombreVisible = (o: OpcionConPrecio) => {
+    const nombre = o.nombre.trim();
+    const medida = o.medida?.trim();
+    return repetidos.has(nombre.toUpperCase()) && medida && !nombre.toUpperCase().includes(medida.toUpperCase())
+      ? `${nombre} ${medida}`
+      : nombre;
+  };
   return [...unicas]
     .sort((a, b) => a.precio - b.precio)
     .map((o, i) => ({
       n: i + 1,
       codigo: o.codigo ?? null,
-      nombre: o.nombre.trim(),
+      nombre: nombreVisible(o),
       precio: centavos(o.precio),
       total: o.segundaLlanta ? o.segundaLlanta.totalConIva : centavos(o.precio * c),
       ...(o.segundaLlanta ? { segundaLlanta: o.segundaLlanta } : {}),
@@ -113,6 +132,7 @@ export function armarLista(
         ? { efectivo: centavos(Math.min(o.efectivo!, o.precio)), totalEfectivo: centavos(Math.min(o.efectivo!, o.precio) * c) }
         : {}),
       ...(o.promocion ? { promocion: o.promocion } : {}),
+      ...(o.medida ? { medida: o.medida } : {}),
     }));
 }
 
@@ -140,27 +160,36 @@ export function lineaDeLista(l: LineaDeLista, cantidad: number, numerada = true)
 }
 
 /**
- * LOS DOS PRECIOS EN DOS LÍNEAS (Sprint 2, Competimotor, auditoría 26-nov):
- * `1 · MAXXIS AT771 — 4 llantas: *$743.96* con tarjeta ($185.99 c/u)`
- * `     💵 *$680.00* en efectivo o transferencia ($170.00 c/u)`
- * Primero el total por la cantidad del cliente (lo que paga) y el c/u entre
- * paréntesis: «¿dice 436 o cómo es?» (chat 639) era «$109.00 c/u · 4 = $436.00».
- * La segunda línea es corta A PROPÓSITO (menos de 6 palabras con sustancia):
- * con más, `estructurarTurno` toma la del efectivo de la 2.ª opción por la misma
- * idea que la de la 1.ª y la borra (ya pasó con el bloque de precios, 19-nov).
+ * LOS DOS PRECIOS EN UNA LÍNEA (auditoría 9-dic-2026, Santo Domingo; aprobado
+ * por Manuel: «una línea cada una con el precio en efectivo»):
+ * `1 · DURUN HG918 — 4 llantas *$257.60* en efectivo o transferencia · $285.20 con tarjeta`
+ *
+ * Antes eran dos líneas por opción con el c/u entre paréntesis (Sprint 2,
+ * 26-nov), y el texto de la lámina promediaba 582 letras contra 225 de Depot;
+ * con más de 700 cotizaba el 13 %. El total en efectivo va primero y en negrita
+ * porque es con el que cierran los asesores; el de tarjeta, al lado y sin
+ * negrita. Sin c/u: el total por la cantidad del cliente es lo que paga (chat
+ * 639, «¿dice 436 o cómo es?»), y el c/u lo dice la cotización.
+ *
+ * Una sola línea además deja de partir la opción en dos frases: la línea 💵 de
+ * la 2.ª opción ya no queda huérfana cuando `estructurarTurno` decide que se
+ * parece a la de la 1.ª (chat 3640). Con 1 llanta no se dice «1 llanta». Con
+ * efectivo = tarjeta (promo más barata que el efectivo), un solo precio.
  */
 function lineaConDosPrecios(l: LineaDeLista, cantidad: number, cabeza: string): string {
-  const cuantas = `${cantidad} ${cantidad === 1 ? "llanta" : "llantas"}`;
-  const cu = (unitario: number) => (cantidad > 1 ? ` (${dinero(unitario)} c/u)` : "");
+  const cuantas = cantidad > 1 ? `${cantidad} llantas ` : "";
   const promo = l.promocion ? " 🖤" : "";
-  if (l.efectivo === l.precio) {
-    // Black Friday más barato que el efectivo: un solo precio, dicho una vez.
-    return `${cabeza} ${l.nombre}${promo} — ${cuantas}: *${dinero(l.total)}* con tarjeta, efectivo o transferencia${cu(l.precio)}`;
-  }
-  return [
-    `${cabeza} ${l.nombre}${promo} — ${cuantas}: *${dinero(l.total)}* con tarjeta${cu(l.precio)}`,
-    `     💵 *${dinero(l.totalEfectivo!)}* en efectivo o transferencia${cu(l.efectivo!)}`,
-  ].join("\n");
+  if (l.efectivo === l.precio) return `${cabeza} ${l.nombre}${promo} — ${cuantas}*${dinero(l.total)}*`;
+  return `${cabeza} ${l.nombre}${promo} — ${cuantas}*${dinero(l.totalEfectivo!)}* en efectivo o transferencia · ${dinero(l.total)} con tarjeta`;
+}
+
+/**
+ * ¿Esta línea es una línea de la lista escrita («1 · …», «• …»)? La usa
+ * `estructurarTurno`: una línea de lista es un dato con número, no una idea que
+ * se pueda repetir, y no se poda nunca por parecerse a otra.
+ */
+export function esLineaDeLaLista(linea: string): boolean {
+  return /^\s*(?:\d+\s*·|•)\s*\S.*\$\d/.test(linea);
 }
 
 /**
@@ -187,8 +216,9 @@ function pieDePromocion(lista: readonly LineaDeLista[]): string[] {
 
 /**
  * El bloque completo: una línea por opción y UNA pregunta al final. `incluye`
- * (Sprint 2): el bloque *INCLUYE* de la tabla `benefits`, pegado entre la
- * lista y la pregunta (una vez por conversación: lo decide quien lo arma).
+ * (Sprint 2): el bloque *INCLUYE* de la tabla `benefits`, entre la lista y la
+ * pregunta. El turno de las opciones YA NO lo pasa (auditoría 9-dic: el INCLUYE
+ * va con la cotización); queda para la lista re-armada a pedido.
  */
 export function textoDeLaLista(lista: readonly LineaDeLista[], cantidad: number, incluye?: string | null): string {
   return [
@@ -208,6 +238,8 @@ export function listaDeLaPieza(
     codigo?: string; nombre?: string; precio_con_iva?: number; segunda_llanta?: SegundaLlanta | null;
     /** Sprint 2: el efectivo y la promo que el cliente VIO con la lámina (ausentes en Depot). */
     efectivo_con_iva?: number | null; promocion?: string | null;
+    /** La medida de la tarjeta: separa dos opciones con el mismo nombre (chat 3640). */
+    medida?: string | null;
   };
   const esc = metadata?.escalones as Record<string, Guardada | null> | null | undefined;
   // Con más de 3 opciones (Competimotor) la lámina guarda TODA su lista en
@@ -223,6 +255,7 @@ export function listaDeLaPieza(
       ...(o.segunda_llanta ? { segundaLlanta: o.segunda_llanta } : {}),
       ...(Number(o.efectivo_con_iva) > 0 ? { efectivo: Number(o.efectivo_con_iva) } : {}),
       ...(o.promocion ? { promocion: o.promocion } : {}),
+      ...(o.medida ? { medida: o.medida } : {}),
     }));
   const cantidad = Number.isInteger(metadata?.cantidad) && Number(metadata?.cantidad) >= 1
     ? Number(metadata?.cantidad)
@@ -244,7 +277,7 @@ export function hechoDeLaLista(lista: readonly LineaDeLista[], cantidad: number,
     lista.map((l) => lineaDeLista(l, cantidad, lista.length <= MAX_NUMERADA)).join(" | ")
   }. Cada total es unitario × ${cantidad} (o, con Black Friday, la cuenta de la 2.ª llanta escrita en la línea), ya calculado: son datos duros, el bot PUEDE decirlos y NO se corrigen. `
     + (lista.some((l) => l.efectivo != null)
-      ? "Cada opción trae DOS precios del catálogo: con tarjeta (Precio B) y en efectivo o transferencia (Precio C, más bajo). Los dos son datos duros: NO se borran, NO se juntan en uno y NO son un descuento inventado. "
+      ? "Cada opción trae DOS precios del catálogo: con tarjeta (Precio B) y en efectivo o transferencia (Precio C, más bajo). Los dos son datos duros: NO se borran, NO se juntan en uno y NO son un descuento inventado. La línea va así a propósito (una por opción, el total en efectivo primero y sin c/u): NO se parte en dos líneas ni se le agrega el c/u. "
       : "")
     + `Cerrar con «${preguntaDeLaLista(lista.length)}» es la pregunta correcta de ese turno (elegir entre las opciones, NO pedir permiso por la cantidad): `
     + "se conserva y NO es pregunta_de_mas. Lo que sí está prohibido es volver a preguntar qué prioriza el cliente.";

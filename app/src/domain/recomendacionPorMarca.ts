@@ -68,6 +68,11 @@ function mejorDeLaMarca<T extends LlantaElegible>(productos: readonly T[], marca
  * rellena: la lámina sale con menos opciones. «Qué más tiene» trae el resto.
  */
 export function primeraRecomendacion<T extends LlantaElegible>(vendibles: readonly T[], regla: ReglaDeRecomendacion): T[] {
+  return tresParaLaLamina(elegidasPorLaRegla(vendibles, regla), regla.porLamina);
+}
+
+/** Las de la casa (una por marca) + las extras de inventario, SIN el tope de la lámina. */
+function elegidasPorLaRegla<T extends LlantaElegible>(vendibles: readonly T[], regla: ReglaDeRecomendacion): T[] {
   const casa = new Set(regla.marcasPrimero.map((m) => m.toUpperCase()));
   const deLaCasa = regla.marcasPrimero
     .map((m) => mejorDeLaMarca(vendibles, m.toUpperCase()))
@@ -81,6 +86,26 @@ export function primeraRecomendacion<T extends LlantaElegible>(vendibles: readon
     extras.push(p);
   }
   return [...deLaCasa, ...extras];
+}
+
+/**
+ * MÁXIMO `porLamina` EN LA PRIMERA LÁMINA (auditoría 9-dic-2026; Manuel: «máximo
+ * 3 opciones»). Falken + Winrun + Kenda + la de mayor inventario daban 4, y con
+ * 4 Competimotor cotizaba el 8 % (con 3, el 19 %; Depot el 27 %). De lo elegido
+ * quedan la más barata, la premium (la más cara) y, entre las del medio, la
+ * primera en el orden de la regla (la de la casa que se recomienda). Lo que se
+ * deja fuera no se pierde: «qué más tiene» lo trae, porque nunca se vio.
+ */
+export function tresParaLaLamina<T extends LlantaElegible>(elegidas: readonly T[], maximo: number): T[] {
+  if (elegidas.length <= maximo) return [...elegidas];
+  if (maximo < 2) return elegidas.slice(0, Math.max(1, maximo));
+  const porPrecio = (a: T, b: T) => a.minimumPriceWithTax - b.minimumPriceWithTax || porInventario(a, b);
+  const ordenadas = [...elegidas].sort(porPrecio);
+  const barata = ordenadas[0];
+  const premium = ordenadas[ordenadas.length - 1];
+  const delMedio = elegidas.filter((p) => p !== barata && p !== premium).slice(0, maximo - 2);
+  // En el orden de la regla, como venían: la lámina y la lista las ordenan por precio después.
+  return elegidas.filter((p) => p === barata || p === premium || delMedio.includes(p));
 }
 
 /**
@@ -100,10 +125,14 @@ export function masOpciones<T extends LlantaElegible>(
   // Lo ya mostrado cuenta para el tope aunque hoy ya no alcance: el cliente lo vio.
   const cupo = Math.max(0, Math.min(regla.porLamina, regla.topeConMasOpciones - vistos.size));
   const porPrecio = (a: T, b: T) => a.minimumPriceWithTax - b.minimumPriceWithTax || porInventario(a, b);
-  return vendibles
-    .filter((p) => !vistos.has(p.code.toLowerCase()))
-    .sort(orden === "precio" ? porPrecio : porInventario)
-    .slice(0, cupo);
+  const noVistas = vendibles.filter((p) => !vistos.has(p.code.toLowerCase()));
+  if (orden === "precio") return noVistas.sort(porPrecio).slice(0, cupo);
+  // Lo que la regla eligió para la primera y el tope de la lámina dejó fuera
+  // (auditoría 9-dic: máximo 3) va primero: si no, una Winrun de poco stock
+  // quedaba detrás de todo el inventario y el cliente nunca la veía.
+  const relegadas = elegidasPorLaRegla(vendibles, regla).filter((p) => !vistos.has(p.code.toLowerCase()));
+  const resto = noVistas.filter((p) => !relegadas.includes(p)).sort(porInventario);
+  return [...relegadas, ...resto].slice(0, cupo);
 }
 
 /**

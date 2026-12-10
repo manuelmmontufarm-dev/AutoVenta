@@ -137,9 +137,10 @@ describe("el perfil de la prueba es Competimotor", () => {
 });
 
 describe("buscar_llanta entrega la selección por marca", () => {
-  it("265/70R16: Falken, Winrun, Kenda + Townhall (mayor inventario)", async () => {
+  // Auditoría 9-dic-2026: máximo 3 por lámina (la más barata, la recomendada, la premium).
+  it("265/70R16: de Falken, Winrun, Kenda + Townhall quedan 3 (Winrun, del medio, cede)", async () => {
     const salida = await buscarLlanta("265/70R16", [265, 70, 16]);
-    expect(marcasDeResultados(salida)).toEqual(["FALKEN", "WINRUN", "KENDA", "TOWNHALL"]);
+    expect(marcasDeResultados(salida)).toEqual(["FALKEN", "KENDA", "TOWNHALL"]);
     expect(salida.siguiente_paso).toContain("preparar_opciones");
   });
 
@@ -150,34 +151,35 @@ describe("buscar_llanta entrega la selección por marca", () => {
 });
 
 describe("preparar_opciones arma la lámina con la regla, mande lo que mande el modelo", () => {
-  it("265/70R16 con tres códigos elegidos por el modelo (los más baratos): salen las 4 de la regla", async () => {
+  it("265/70R16 con tres códigos elegidos por el modelo (los más baratos): salen las 3 de la regla", async () => {
     // Lo que el modelo elegía por precio: Townhall, Wideway, Ilink.
     const salida = await prepararOpciones("265/70R16 precio", ["A0497", "A0522", "A0190"]);
     const enPantalla = codigosDeLaPieza(salida, "265/70R16");
-    expect(new Set(marcasDe(enPantalla))).toEqual(new Set(["FALKEN", "WINRUN", "KENDA", "TOWNHALL"]));
-    expect(enPantalla).toHaveLength(4);
-    // La lista escrita trae las cuatro con su precio y una sola pregunta.
-    // Sprint 2 (Competimotor): la pregunta de la lista invita, con las mismas viñetas.
-    expect(salida.mensaje_para_enviar).toContain("¿Con cuál se queda?");
-    expect(salida.mensaje_para_enviar).not.toContain("¿Le cotizo la 1, la 2 o la 3?");
+    expect(new Set(marcasDe(enPantalla))).toEqual(new Set(["FALKEN", "KENDA", "TOWNHALL"]));
+    expect(enPantalla).toHaveLength(3);
+    // La lista escrita va NUMERADA, una línea por opción, y cierra con el menú (auditoría 9-dic).
+    expect(salida.mensaje_para_enviar).toContain("¿Con cuál se queda, la 1, la 2 o la 3?");
+    expect(salida.mensaje_para_enviar).toMatch(/^1 · TOWNHALL TH-AT802 — /m); // este catálogo de prueba no trae Precio C
+    // El INCLUYE ya no va con las opciones: sale con la cotización.
+    expect(salida.mensaje_para_enviar).not.toContain("INCLUYE");
   });
 
   // Hasta el 26-nov Falken y Winrun (2 c/u) quedaban fuera por no alcanzar
   // para el juego. Auditoría 26-nov (F-01, «Sí tenemos»): en Competimotor el
   // stock es uno solo entre locales y con 1 o más se muestran
   // (`politica.stockCortoSeVende`). La regla por marca vuelve a mandar entera.
-  it("215/65R16 pidiendo 4: Falken y Winrun (2 c/u) SÍ entran (stock único) → Falken, Winrun, Kenda + la de mayor inventario", async () => {
+  it("215/65R16 pidiendo 4: Falken y Winrun (2 c/u) SÍ entran (stock único) → con el tope de 3: Falken, Winrun y la más barata", async () => {
     const salida = await prepararOpciones("215/65R16", ["A0044", "A0541", "A0239"]);
     const marcas = marcasDe(codigosDeLaPieza(salida));
-    expect(marcas.slice(0, 3)).toEqual(["FALKEN", "WINRUN", "KENDA"]);
-    expect(marcas).toHaveLength(4);
+    // Tope de 3 (9-dic): Townhall la más barata, Falken la premium, Winrun la primera de la casa en el medio.
+    expect(marcas).toEqual(["FALKEN", "WINRUN", "TOWNHALL"]);
   });
 
-  it("«qué más tiene» en 265/70R17 tras la primera: 6 nuevas, ninguna repetida (10 en total)", async () => {
+  it("«qué más tiene» en 265/70R17 tras la primera: 3 nuevas (tope de la lámina), ninguna repetida", async () => {
     piezasPrevias = [{ codes: ["A0084", "A0563", "A0301", "A0470"], sizeLabel: "265/70R17" }];
     const salida = await prepararOpciones("qué más tiene", ["A0084"]);
     const enPantalla = codigosDeLaPieza(salida, "265/70R17");
-    expect(enPantalla).toHaveLength(6);
+    expect(enPantalla).toHaveLength(3);
     expect(enPantalla.some((c) => piezasPrevias[0].codes.includes(c))).toBe(false);
   });
 
