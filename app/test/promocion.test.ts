@@ -140,11 +140,12 @@ describe("plantilla día y noche", () => {
   it("modo 3x4: la insignia dice 4x3 · 4 llantas por el precio de 3, en la cotización y en las opciones", () => {
     const enCotizacion = cotizacion({ ...AL_25, promocion: "3x4" });
     expect(enCotizacion).toContain("4x3");
-    expect(enCotizacion).toContain("AL PRECIO DE 3");
+    // 9-dic-2026: llanta por llanta — el precio grande es el normal y la 4.ª va gratis.
+    expect(enCotizacion).toContain("PAGA 3 LLANTAS");
+    expect(enCotizacion).toContain("la 4.ª va gratis");
+    expect(enCotizacion).toContain("$230.07");
     expect(enCotizacion).not.toContain("−25%");
-    // La plata no cambia con el modo.
-    expect(enCotizacion).toContain("$690.20");
-    expect(enCotizacion).toContain(cotizacion(AL_25).match(/Ahorra \$[\d.]+/)![0]);
+    expect(enCotizacion).toContain("3 llantas pagadas · 1 gratis");
 
     const enOpciones = opciones([{ ...AL_25, promocion: "3x4" }]);
     expect(enOpciones).toContain("4x3");
@@ -176,7 +177,9 @@ describe("plantilla clásica", () => {
     expect(t).toContain("4x3");
     expect(t).toContain("4 LLANTAS POR EL PRECIO DE 3");
     expect(t).not.toContain("−25%");
-    expect(t).toContain("ahorras $57.52 c/u");
+    // 9-dic-2026: el precio grande es el normal y la insignia dice que la 4.ª va gratis.
+    expect(t).toContain("la 4.ª llanta va gratis");
+    expect(t).toContain("$230.07");
     expect(opciones([{ ...AL_25, promocion: "3x4" }])).toContain("4x3 · 4 llantas por el precio de 3");
   });
 
@@ -212,7 +215,7 @@ describe("frase del ahorro, vendedor y Guardián", () => {
   });
 
   it("en 3x4 nombra la promoción y la misma plata", () => {
-    expect(fraseDeAhorro({ ...ahorro, modo: "3x4" })).toBe("*4 llantas por el precio de 3*, *$230.08* menos");
+    expect(fraseDeAhorro({ ...ahorro, modo: "3x4" })).toBe("*4 llantas por el precio de 3*: paga 3 a *$230.07* y la 4.ª va gratis");
   });
 
   it("en 3x4 con −18 % la frase sigue en porcentaje", () => {
@@ -220,11 +223,13 @@ describe("frase del ahorro, vendedor y Guardián", () => {
     expect(fraseDeAhorro({ ...otro, modo: "3x4" })).toContain("*18 %*");
   });
 
-  it("la respuesta sobre el descuento en 3x4 dice que es la misma rebaja que el 25 %", () => {
+  it("la respuesta sobre el descuento en 3x4 la explica llanta por llanta (9-dic-2026)", () => {
     const r = respuestaDelDescuento({ ...ahorro, modo: "3x4" }, "¿tienen el 3x4?");
     expect(r).toContain("4 llantas por el precio de 3");
-    expect(r).toContain("25 %");
-    expect(r).toContain("$230.08");
+    expect(r).toContain("🎁 Llanta 4: *GRATIS*");
+    expect(r).toContain("*Total por las 4: $690.21*");
+    // Quien nombra el 25 % oye que es lo mismo.
+    expect(respuestaDelDescuento({ ...ahorro, modo: "3x4" }, "¿es el 25%?")).toContain("lo mismo que el *25 %*");
     expect(respuestaDelDescuento(ahorro, "cuanto es el descuento")).not.toContain("4x3");
   });
 
@@ -284,7 +289,7 @@ describe("revisión de la 3x4 (26-oct): cantidad, 24/26 %, «3x4» no es cifra",
     expect(clasica).toContain("−25%");
     expect(clasica).not.toContain("4 LLANTAS POR");
     const ocho = textoDe(quotePosterDiaNoche({ number: "COT-1", dateLabel: "26/10/2026", line: { ...dos, quantity: 8 }, total: 1380.4 }, "noche"));
-    expect(ocho).toContain("AL PRECIO DE 3");
+    expect(ocho).toContain("PAGA 3 LLANTAS");
   });
 
   it("el texto de respaldo con 2 llantas dice −25%, no «paga 3 lleva 4»", () => {
@@ -298,9 +303,9 @@ describe("revisión de la 3x4 (26-oct): cantidad, 24/26 %, «3x4» no es cifra",
     expect(t).not.toContain("paga 3 lleva 4");
   });
 
-  it("con −24 % en 3x4 se dice «equivale al 25 %», nunca «el mismo 24 %»", () => {
-    const r = respuestaDelDescuento({ ...al24, modo: "3x4" }, "¿tienen el 3x4?");
-    expect(r).toContain("equivale al *25 %*");
+  it("con −24 % en 3x4 se dice la cuenta (y «lo mismo que el 25 %»), nunca «el mismo 24 %»", () => {
+    const r = respuestaDelDescuento({ ...al24, modo: "3x4" }, "¿tienen el 3x4 del 25%?");
+    expect(r).toContain("lo mismo que el *25 %*");
     expect(r).not.toContain("24 %");
     const h = hechoDelAhorro(al24, "3x4");
     expect(h).toContain("equivale al 25 %");

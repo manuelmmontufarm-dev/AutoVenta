@@ -80,7 +80,7 @@ import {
 import { sinFrasesDelTema } from "../domain/respuestaDelTema.js";
 import { sinFraseColgando } from "../domain/fraseColgando.js";
 import { soloQuitaOReordena } from "../domain/soloQuita.js";
-import { esFraseDelDescuento, hablaDelDescuento, respuestaDelDescuento } from "../domain/ahorro.js";
+import { esFraseDelDescuento, hablaDelDescuento, preguntaElPrecioPorLlanta, respuestaDelDescuento, seExplicaComo4x3 } from "../domain/ahorro.js";
 import { ahorroVigente } from "./ahorroVigente.js";
 import { pideQueSeLaRepitan, sinPreciosYaListados } from "../domain/preciosYaListados.js";
 import { DESCUENTO_LO_CONFIRMA_EL_ASESOR, hayDescuentoEnEfectivo, hayPrecioIgualConCualquierPago, sinDescuentoAfirmado, hayPoliticaDePagos, preguntaPorDescuentoEnEfectivo, sinFrasesDeDescuentoSinDato, mencionaDescuentoEnEfectivo, politicaDePagos, preguntaPorElPago, niegaDescuentoEnEfectivo, respondeElPagoCompleto, sinDescuentoNegado, sinPagoSinRespuesta } from "../domain/datosDelNegocio.js";
@@ -1323,16 +1323,23 @@ export const PASOS: readonly PasoDeSalida[] = [
     corre: ["respuesta", "retomada"],
     async aplicar(texto, ctx) {
       // Si pregunta por el pago («¿cuánto de descuento en efectivo?»), lo contesta la política.
-      if (!hablaDelDescuento(ctx.textoDelCliente) || preguntaPorElPago(ctx.textoDelCliente)) return texto;
+      const delDescuento = hablaDelDescuento(ctx.textoDelCliente);
+      // En 4x3, «¿cuánto sale cada llanta?» se contesta con la misma cuenta (9-dic-2026).
+      if ((!delDescuento && !preguntaElPrecioPorLlanta(ctx.textoDelCliente)) || preguntaPorElPago(ctx.textoDelCliente)) return texto;
       // Sprint 2 (chat 639): el bloque de precios ya contestó (con su línea de la
       // promo); quitar «sus frases del descuento» le borraba las líneas de precio.
       if (ctx.preciosPorPagoRespondidos) return texto;
       const ahorro = await ahorroVigente(ctx.conversation.id, ctx.conversation.current_cycle);
       if (!ahorro) return texto;
+      const en4x3 = seExplicaComo4x3(ahorro);
+      if (!delDescuento && !en4x3) return texto;
       // La respuesta REEMPLAZA lo que el modelo dijo del descuento (21:42: «Sí,
       // esa es la idea: el precio ya le quedó en $58.25» confirmaba la cifra
       // equivocada del cliente). Ver `domain/respuestaDelTema.ts`.
-      const { texto: limpio, quitadas } = sinFrasesDelTema(texto, esFraseDelDescuento);
+      const { texto: limpio, quitadas } = sinFrasesDelTema(texto, (frase) =>
+        esFraseDelDescuento(frase)
+        // En 4x3 el promedio por llanta no es un precio de la cuenta: sale.
+        || (en4x3 && frase.includes(ahorro.precioConDescuento.toFixed(2))));
       const respuesta = respuestaDelDescuento(ahorro, ctx.textoDelCliente);
       console.log(`🏷️ Conv ${ctx.conversation.id}: el cliente habló del descuento; va el de su cotización${quitadas.length ? ` y salen ${quitadas.length} frases del modelo` : ""}.`);
       return limpio.trim() ? `${respuesta}\n---\n${limpio}` : respuesta;

@@ -778,7 +778,10 @@ export function optionsPosterDiaNoche(data: OptionsDiaNocheData, modo: ModoPieza
     const reco = Boolean(line.recomendada);
     // Black Friday: el juego ya con las pares al −60 % (la cuenta viene hecha).
     const bf = line.vitrinaSegundaLlanta?.cuenta ?? null;
-    const juego = bf ? bf.totalConIva : line.unitConIva * n;
+    // 4x3: el juego es 3 llantas a precio normal, la misma cifra que firma la cotización (9-dic-2026).
+    const juego = bf ? bf.totalConIva
+      : es3x4(line, n) && line.pvpConIva && n % 4 === 0 ? Math.round((n / 4) * 3 * line.pvpConIva * 100) / 100
+      : line.unitConIva * n;
     const pct = porcentaje(line);
     const { kg, kmh } = especificaciones(line);
     const specs = [line.loadSpeedLabel, kg ? `${kg} kg` : null, kmh ? `${kmh} km/h` : null].filter(Boolean).join(" · ");
@@ -1139,9 +1142,26 @@ export function quotePosterDiaNoche(data: QuoteDiaNocheData, modo: ModoPieza): S
         ...panelSegundaLlanta(line, t),
       ) : panel({ width: 272, flexShrink: 0, minHeight: 150, flexDirection: "column", padding: "17px 17px 14px" },
         text({ ...CHAKRA(700), fontSize: 10.5, letterSpacing: 1.7, color: t.txt }, "PRECIO POR LLANTA"),
-        text({ ...ANCHO(800), fontSize: cuerpoQueCabe(dinero(line.unitConIva), 42, 236), lineHeight: 1, marginTop: 8, letterSpacing: -0.5, color: t.txt }, dinero(line.unitConIva)),
+        // 4x3 LLANTA POR LLANTA (Manuel, 9-dic-2026): el precio grande es el
+        // NORMAL de cada llanta y la insignia dice que la 4.ª va gratis. Con el
+        // promedio rebajado ($66.19) el cliente no entendía de dónde salía.
+        text({ ...ANCHO(800), fontSize: cuerpoQueCabe(dinero(tres && line.pvpConIva ? line.pvpConIva : line.unitConIva), 42, 236), lineHeight: 1, marginTop: 8, letterSpacing: -0.5, color: t.txt }, dinero(tres && line.pvpConIva ? line.pvpConIva : line.unitConIva)),
         text({ ...BARLOW(400), fontSize: 9, color: t.tenue, marginTop: 6 }, IMPUESTOS_INCLUIDOS),
-        pct !== null && line.pvpConIva
+        tres && line.pvpConIva
+          ? el({ alignItems: "center", marginTop: 12 },
+              el({
+                position: "relative", overflow: "hidden", alignItems: "center", gap: 8, borderRadius: 10,
+                padding: "6px 12px 6px 10px", backgroundImage: ORO_GRAD, transform: "rotate(-2deg)",
+                boxShadow: "0 8px 20px rgba(185,138,30,0.38), 0 2px 6px rgba(0,0,0,0.2)",
+              },
+                text({ ...ANCHO(900), fontSize: 21, lineHeight: 1, color: TINTA_ORO }, "4x3"),
+                el({ flexDirection: "column" },
+                  text({ ...ANCHO(900), fontSize: 8, lineHeight: 1.15, color: TINTA_ORO, whiteSpace: "nowrap" }, "PAGA 3 LLANTAS"),
+                  text({ ...BARLOW(700), fontSize: 9.5, lineHeight: 1.15, color: "#5c430e", whiteSpace: "nowrap" }, "la 4.ª va gratis"),
+                ),
+              ),
+            )
+        : pct !== null && line.pvpConIva
           ? el({ alignItems: "center", justifyContent: "space-between", marginTop: 12 },
               el({ flexDirection: "column" },
                 text({ ...CHAKRA(700), fontSize: 8, letterSpacing: 1.6, color: t.tenue }, "ANTES"),
@@ -1197,6 +1217,9 @@ export function quotePosterDiaNoche(data: QuoteDiaNocheData, modo: ModoPieza): S
         bf
           ? text({ ...BARLOW(700), fontSize: 10, marginTop: 8, color: "#ffffff" },
               `Ahorra ${dinero(ahorro)} en ${n === 1 ? "su llanta" : "el juego completo"}`)
+          : tres && line.pvpConIva
+            ? text({ ...BARLOW(700), fontSize: 10, marginTop: 8, color: "#ffffff" },
+                `${n / 4 * 3} llantas pagadas · ${n / 4 === 1 ? "1 gratis" : `${n / 4} gratis`}`)
           : pct !== null && line.pvpConIva
             ? text({ ...BARLOW(700), fontSize: 10, marginTop: 8, color: "#ffffff" },
                 `Ahorra ${dinero((line.pvpConIva - line.unitConIva) * n)} en ${n === 1 ? "su llanta" : "el juego completo"}`)

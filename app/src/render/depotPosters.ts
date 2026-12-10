@@ -356,10 +356,13 @@ export function quotePoster(data: QuotePosterData, theme: Theme): SatoriNode {
       speedLines(4, 0.1, 180),
       el({ flexDirection: "column", gap: 2 },
         text({ fontSize: 17, fontWeight: 700, letterSpacing: 4, color: p.gold }, "PRECIO HOY · POR LLANTA"),
-        text({ ...price, fontSize: 168, lineHeight: 1.12, letterSpacing: -4, color: p.paper }, money(line.unitConIva)),
+        // 4x3 llanta por llanta (9-dic-2026): el precio grande es el normal y la 4.ª va gratis.
+        text({ ...price, fontSize: 168, lineHeight: 1.12, letterSpacing: -4, color: p.paper }, money(va3x4(line, line.quantity) && line.pvpConIva ? line.pvpConIva : line.unitConIva)),
         text({ fontSize: 19, color: p.darkSub }, IMPUESTOS_INCLUIDOS),
       ),
-      pct && line.pvpConIva
+      va3x4(line, line.quantity) && line.pvpConIva
+        ? badge3x4("la 4.ª llanta va gratis", price)
+      : pct && line.pvpConIva
         ? el({ flexDirection: "column", alignItems: "flex-end", gap: 14 },
             el({ flexDirection: "column", alignItems: "flex-end", gap: 2 },
               text({ fontSize: 14, fontWeight: 700, letterSpacing: 3, color: p.darkSub }, "ANTES"),

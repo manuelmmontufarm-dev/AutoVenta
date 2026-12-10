@@ -428,6 +428,11 @@ export function piecesConfigEnMemoria(): PiecesConfig {
   return piecesCache?.value ?? DEFAULT_PIECES_CONFIG;
 }
 
+/** Solo pruebas: fija la configuración de piezas en memoria sin tocar la base. */
+export function fijarPiecesConfigParaPruebas(parcial: unknown): void {
+  piecesCache = { value: PiecesConfigSchema.parse(parcial), at: Date.now() };
+}
+
 /**
  * Quién ve la promoción de temporada (Black Friday de Depot, nov-2026). Las
  * fechas y cifras son de la política del cliente; esto solo abre o cierra:
