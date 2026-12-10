@@ -55,12 +55,14 @@ export interface CotizarLoElegidoContext {
   previousOutbound: string | null;
   mensajeCitado?: string | null;
   /** Dónde anotar la oferta que este camino hace (se guarda como hecho al enviar). */
-  registro?: { ofertaDelTurno?: OfertaDeCotizar | null };
+  registro?: Pick<AgentContext, "ofertaDelTurno" | "toolTrace" | "fotoDelProducto">;
 }
 
 // LA DECISIÓN DE «QUÉ ELIGIÓ EL CLIENTE» vive en `domain/eleccionDelCliente.ts`
 // (dueño único, puro). Se reexporta para los que ya la importaban de acá.
 import { loQueEligio, type Escalones, type OpcionListada } from "../domain/eleccionDelCliente.js";
+import { huellaDeLaFoto, lineaDeLaFoto, nombreParaLaFoto, type FotoDelProducto } from "../domain/fotoDelProducto.js";
+import { cargarFotoPropia } from "./fotoDelProducto.js";
 export { loQueEligio };
 
 /**
@@ -186,15 +188,18 @@ export async function tryCotizarLoElegido(ctx: CotizarLoElegidoContext, texto: s
     texto, ctx.previousOutbound, ctx.mensajeCitado, vitrina, escalones, menuAbierto, ultimaCotizada?.marca ?? null, listaVista,
   )
     ?? (ofrecido ? { codigo: ofrecido, etiqueta: null } : null);
+  // «Si y foto de la llanta» (Competimotor, chat 2979; Manuel, 10-dic-2026): el sí
+  // cotiza la llanta del HECHO de la oferta y además sale la foto real de ESA
+  // llanta, después del texto (index.ts). Ver domain/fotoDelProducto.ts.
+  let fotoPedida = false;
   if (ofrecido && elegido && "codigo" in elegido && elegido.codigo === ofrecido) {
-    // «Si y foto de la llanta» (Competimotor, chat 2979): el sí vale, pero la
-    // foto también hay que mandarla. Sigue el agente, que ya llega autorizado a
-    // cotizar (el mismo `aceptaLaOferta`) y puede mandar la foto en el turno.
-    if (siConPedidoDeFoto(texto)) {
+    fotoPedida = leida.oferta?.clase === "una" && siConPedidoDeFoto(texto);
+    // Depot sigue como hoy: el sí con pedido de foto lo atiende el agente.
+    if (fotoPedida && !politica.casosSueltosF06) {
       console.log(`📷 Sí a la oferta con pedido de foto en la conv ${ctx.conversation.id}: lo atiende el agente (autorizado a cotizar ${ofrecido}).`);
       return null;
     }
-    console.log(`✅ Sí a la oferta de una llanta en la conv ${ctx.conversation.id}: se cotiza ${ofrecido}.`);
+    console.log(`✅ Sí a la oferta de una llanta en la conv ${ctx.conversation.id}: se cotiza ${ofrecido}${fotoPedida ? " y se manda su foto" : ""}.`);
   }
   if (!elegido) return null;
   if ("respuesta" in elegido) return elegido.respuesta;
@@ -353,8 +358,23 @@ export async function tryCotizarLoElegido(ctx: CotizarLoElegidoContext, texto: s
         { brands: [producto.brand], quantity: cantidadFirmada },
       ).catch(() => "")
     : "";
+  let lineaFoto: string | null = null;
+  if (fotoPedida) {
+    const foto: FotoDelProducto = {
+      codigo: producto.code,
+      nombre: nombreParaLaFoto(producto),
+      estado: (await cargarFotoPropia(producto)) ? "se_envia" : "sin_foto_propia",
+    };
+    lineaFoto = lineaDeLaFoto(foto);
+    if (ctx.registro) {
+      ctx.registro.toolTrace = [...(ctx.registro.toolTrace ?? []), huellaDeLaFoto(foto)];
+      if (foto.estado === "se_envia") ctx.registro.fotoDelProducto = producto.code;
+    }
+    console.log(`📷 Conv ${ctx.conversation.id}: foto de ${producto.code} → ${foto.estado}.`);
+  }
   return composeBlocks(
     confirmacion,
+    lineaFoto,
     incluye || null,
     mapas ? invitacionConMapas(mapas) : null,
     ...(sinVisita ? cierreSinVisita(sinVisita) : []),

@@ -1,3 +1,16 @@
+## 10-dic-2026 · Competimotor/Mundillantas · «Si y foto de la llanta» cotiza y manda la foto de esa llanta
+
+- **Qué:** El sí a la oferta de UNA llanta con pedido de foto (`siConPedidoDeFoto`) ya no se lo pasa al agente: la
+  ruta directa cotiza la llanta del hecho de la oferta y, después del texto, sale la foto PROPIA de esa llanta como
+  imagen suelta (`services/fotoDelProducto.ts`, mismo `sendImage`), con pie «*MARCA DISEÑO MEDIDA*» y guardada con
+  `piece: "product_photo"` y el código. Sin foto propia (solo la de reserva «Foto referencial») no se manda nada y el
+  texto lo dice en una frase. El hecho viaja en la huella del turno (`domain/fotoDelProducto.ts`) y el Guardián lo
+  lee en `preguntaDirecta.ts` en vez de «la imagen de opciones ES la foto»; los demás pedidos de foto siguen igual.
+  Depot igual (el sí con foto lo sigue atendiendo el agente; sin hechos nuevos).
+- **Por qué:** Chat 2979 (auditoría 9-dic): «Si y foto de la llanta» → cotizaba y decía «la imagen de opciones es la
+  foto». Manuel decidió el 10-dic que debe mandar la foto.
+- **Horas:** 2
+
 ## 10-dic-2026 · Cierre de la auditoría del 9-dic (Competimotor/Mundillantas vs Depot): 3 sprints integrados y publicados (fix/auditoria-2026-12-09 → main)
 
 - **Qué:** integración de los tres sprints (S1 opciones cortas, S2 «eligió y sale otra cosa o nada», S3 foto del

@@ -12,6 +12,7 @@
  * le pasa al Guardián para que la categoría `ignora-pregunta` tenga con qué
  * juzgar. Nada se lee del texto del bot.
  */
+import type { FotoDelProducto } from "./fotoDelProducto.js";
 import { politica } from "../negocio/politica.js";
 import { MARCAS_DE_LLANTA_CONOCIDAS } from "./marcasDeLlanta.js";
 import { loQueEscribioElCliente } from "./medioDelCliente.js";
@@ -58,11 +59,22 @@ export function formaDePagoSinDefinir(texto: string | null | undefined): string 
  */
 export function hechosDePreguntaDirecta(
   textoDelCliente: string | null | undefined,
-  datos: { marcaPedidaSinStock?: string | null; opcionesEnLaLamina?: readonly string[] } = {},
+  datos: {
+    marcaPedidaSinStock?: string | null;
+    opcionesEnLaLamina?: readonly string[];
+    /** La foto de la llanta aceptada que trató este turno (chat 2979). */
+    fotoDelProducto?: FotoDelProducto | null;
+  } = {},
 ): string[] {
   if (!politica.casosSueltosF06) return [];
   const hechos: string[] = [];
-  if (pideFotos(textoDelCliente)) {
+  if (pideFotos(textoDelCliente) && datos.fotoDelProducto) {
+    // Sí a la oferta de UNA llanta + pedido de foto (chat 2979, 10-dic-2026): lo que
+    // pasó con la foto es el hecho; la lámina NO se presenta como la foto.
+    hechos.push(datos.fotoDelProducto.estado === "se_envia"
+      ? `FOTO DE LA LLANTA: el cliente pidió la foto de la ${datos.fotoDelProducto.nombre}; la foto real de esa llanta sale como imagen aparte, DESPUÉS de este texto. El borrador la anuncia en una línea. Quitar ese anuncio, decir que la imagen de opciones es la foto u ofrecer fotos del asesor es error ALTO.`
+      : `FOTO DE LA LLANTA: el cliente pidió la foto de la ${datos.fotoDelProducto.nombre} y de ese modelo NO hay foto real cargada; no se manda ninguna. El borrador lo dice en una frase. Decir que la imagen de opciones o la cotización es la foto es error ALTO.`);
+  } else if (pideFotos(textoDelCliente)) {
     hechos.push("PREGUNTA DIRECTA: el cliente pidió FOTOS de las llantas. La imagen de opciones que ya recibió ES la foto: el borrador lo dice en una línea y ofrece algo nuevo (fotos reales por el asesor, otra opción). Reenviar la misma lámina o repetir los precios sin contestar es ignora-pregunta ALTA.");
   }
   const forma = formaDePagoSinDefinir(textoDelCliente);
