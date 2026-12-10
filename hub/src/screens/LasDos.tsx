@@ -7,7 +7,9 @@ import type { PromocionGuardada } from "../data/promociones";
 import { authHeaders } from "../data/realSource";
 import { ETAPAS, ETAPA_META, TODOS, type ClienteParaCerrar, type HubMetrics, type ParaCerrar, type Temperatura, type Ticket } from "../data/types";
 import { horaLista, money } from "../lib/format";
+import { Punto, Sello, colorDeMarca, type Lado } from "../components/marcaColor";
 import { navigate } from "../router";
+import { MetricasJuntas } from "./LasDosMetricas";
 import { usePermisos } from "../store";
 
 /*
@@ -25,10 +27,9 @@ import { usePermisos } from "../store";
  * Cada marca se pide por separado: si una no contesta, la otra se ve igual.
  */
 
-type Lado = "propia" | "hermana";
 type Filtro = "todas" | Lado;
 
-interface DeUnaMarca {
+export interface DeUnaMarca {
   resumen: HubMetrics["summary"] | null;
   embudo: HubMetrics["funnel"] | null;
   /** Las métricas enteras del período elegido (sección Métricas). */
@@ -39,7 +40,7 @@ interface DeUnaMarca {
   promociones: PromocionGuardada[] | null;
 }
 
-type Estado = { estado: "cargando" } | { estado: "listo"; datos: DeUnaMarca } | { estado: "fallo"; mensaje: string };
+export type Estado = { estado: "cargando" } | { estado: "listo"; datos: DeUnaMarca } | { estado: "fallo"; mensaje: string };
 
 async function json<T>(lado: Lado, url: string): Promise<T> {
   const r = await pedirA(lado, url, { headers: authHeaders() });
@@ -72,33 +73,6 @@ const abiertosDe = (d: DeUnaMarca) => d.tickets.filter((t) => t.estado === "abie
 const esperanDe = (d: DeUnaMarca) => abiertosDe(d).filter((t) => t.sinLeer > 0).length;
 
 // ── De qué marca es cada cosa ───────────────────────────────────────────────
-
-/** El logo según el nombre de la marca. Una marca sin logo conocido sale con su nombre. */
-function logoDe(nombre: string): string | null {
-  if (/competi/i.test(nombre)) return "./marcas/competimotor.png";
-  if (/mundi/i.test(nombre)) return "./marcas/mundillantas.png";
-  return null;
-}
-
-/** La etiqueta de la marca: su logo sobre blanco y, para quien no lo distinga, el nombre al pasar el cursor. */
-function Sello({ nombre, grande = false }: { nombre: string; grande?: boolean }) {
-  const logo = logoDe(nombre);
-  const [roto, setRoto] = useState(false);
-  const caja = grande ? "h-9 w-[132px] px-2" : "h-7 w-[92px] px-1.5";
-  return (
-    <span
-      title={nombre} aria-label={nombre} data-testid="sello-marca" data-marca={nombre}
-      className={`flex shrink-0 items-center justify-center rounded-[6px] border border-line bg-white ${caja}`}
-    >
-      {logo && !roto
-        ? <img src={logo} alt={nombre} onError={() => setRoto(true)} className="max-h-full max-w-full object-contain py-1" />
-        : <span className="truncate text-[11px] font-bold tracking-[-0.01em]">{nombre}</span>}
-    </span>
-  );
-}
-
-/** El borde de color que acompaña al logo: una marca en rojo, la otra en gris oscuro. */
-const BORDE: Record<Lado, string> = { propia: "border-l-signal", hermana: "border-l-text" };
 
 function Filtros({ filtro, setFiltro, nombres, cuenta }: {
   filtro: Filtro; setFiltro: (f: Filtro) => void; nombres: Record<Lado, string>; cuenta: Record<Filtro, number>;
@@ -143,8 +117,9 @@ function Numeros({ abiertos, esperan, resumen, verPlata }: { abiertos: number; e
           <Dato etiqueta="Conversaciones del mes" valor={String(resumen.conversaciones)} />
           <Dato etiqueta="Cotizaciones del mes" valor={String(resumen.cotizaciones)} />
           {verPlata && <Dato etiqueta="Cotizado" valor={money(resumen.cotizado)} />}
-          <Dato etiqueta="Ventas del mes" valor={String(resumen.ganados)} />
-          {verPlata && <Dato etiqueta="Vendido" valor={money(resumen.vendido)} />}
+          <Dato etiqueta="Ventas con factura" valor={String(resumen.ganadosRegistrados ?? resumen.ganados)} />
+          {verPlata && <Dato etiqueta="Facturado" valor={money(resumen.facturado ?? resumen.vendido)} />}
+          {(resumen.ganadosSinRegistrar ?? 0) > 0 && <Dato etiqueta="Registradas sin factura" valor={String(resumen.ganadosSinRegistrar)} />}
         </>
       )}
     </div>
@@ -188,7 +163,7 @@ function TarjetaDeMarca({ nombre, estado, verPlata, onEntrar, onReintentar }: {
 }
 
 /** El embudo del mes: cada etapa con lo de una marca, lo de la otra y la suma. */
-function Embudo({ nombres, datos }: { nombres: Record<Lado, string>; datos: Record<Lado, DeUnaMarca | null> }) {
+export function Embudo({ nombres, datos }: { nombres: Record<Lado, string>; datos: Record<Lado, DeUnaMarca | null> }) {
   const de = (lado: Lado, etapa: string) => datos[lado]?.embudo?.find((f) => f.stage === etapa)?.value ?? null;
   const filas = [...ETAPAS, "ganado" as const].map((etapa) => {
     const a = de("propia", etapa), b = de("hermana", etapa);
@@ -201,8 +176,8 @@ function Embudo({ nombres, datos }: { nombres: Record<Lado, string>; datos: Reco
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-[13px] font-semibold">Embudo del mes, las dos juntas</span>
         <span className="flex items-center gap-3 text-[12px] text-text2">
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-signal" />{nombres.propia}</span>
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-text" />{nombres.hermana}</span>
+          <span className="flex items-center gap-1.5"><Punto color={colorDeMarca(nombres.propia, "propia")} />{nombres.propia}</span>
+          <span className="flex items-center gap-1.5"><Punto color={colorDeMarca(nombres.hermana, "hermana")} />{nombres.hermana}</span>
         </span>
       </div>
       <div className="mt-3 flex flex-col gap-2" data-testid="embudo-las-dos">
@@ -210,8 +185,8 @@ function Embudo({ nombres, datos }: { nombres: Record<Lado, string>; datos: Reco
           <div key={f.etapa} className="grid grid-cols-[minmax(92px,150px)_1fr_auto] items-center gap-3 text-[13px]">
             <span className="truncate text-text2">{ETAPA_META[f.etapa].nombre}</span>
             <span className="flex h-5 overflow-hidden rounded-[4px] bg-bg" title={`${nombres.propia}: ${f.a ?? "—"} · ${nombres.hermana}: ${f.b ?? "—"}`}>
-              <span className="h-full bg-signal" style={{ width: `${((f.a ?? 0) / mayor) * 100}%` }} />
-              <span className="h-full bg-text" style={{ width: `${((f.b ?? 0) / mayor) * 100}%` }} />
+              <span className="h-full" style={{ width: `${((f.a ?? 0) / mayor) * 100}%`, background: colorDeMarca(nombres.propia, "propia") }} />
+              <span className="h-full" style={{ width: `${((f.b ?? 0) / mayor) * 100}%`, background: colorDeMarca(nombres.hermana, "hermana") }} />
             </span>
             <span className="tnum w-[112px] text-right font-mono">
               <b>{f.total}</b> <span className="text-[12px] text-text2">({f.a ?? "—"} + {f.b ?? "—"})</span>
@@ -220,194 +195,6 @@ function Embudo({ nombres, datos }: { nombres: Record<Lado, string>; datos: Reco
         ))}
       </div>
     </Panel>
-  );
-}
-
-// ── Métricas ────────────────────────────────────────────────────────────────
-
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-
-/** Este mes y los cinco anteriores, más «todo»: lo que se puede elegir arriba. */
-function periodos(): { clave: string; label: string }[] {
-  const hoy = new Date();
-  const lista = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
-    const clave = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    return { clave: i === 0 ? "" : clave, label: i === 0 ? `Este mes (${MESES[d.getMonth()]})` : `${MESES[d.getMonth()]} ${d.getFullYear()}` };
-  });
-  return [...lista, { clave: TODOS, label: "Todo el histórico" }];
-}
-
-type Formato = "numero" | "plata" | "porciento" | "segundos";
-
-interface Renglon {
-  etiqueta: string;
-  nota?: string;
-  formato: Formato;
-  plata?: boolean;
-  de: (m: HubMetrics) => number | null | undefined;
-  /** Cómo se juntan las dos: se suman, o se recalcula con los totales (un porcentaje no se suma). */
-  junto?: (a: HubMetrics, b: HubMetrics) => number | null;
-}
-
-const pct = (parte: number, todo: number) => (todo > 0 ? (parte / todo) * 100 : null);
-
-const RENGLONES: { titulo: string; filas: Renglon[] }[] = [
-  {
-    titulo: "Ventas",
-    filas: [
-      { etiqueta: "Conversaciones", formato: "numero", de: (m) => m.summary.conversaciones },
-      { etiqueta: "Cotizaciones enviadas", formato: "numero", de: (m) => m.summary.cotizaciones },
-      { etiqueta: "Cotizado", formato: "plata", plata: true, de: (m) => m.summary.cotizado },
-      { etiqueta: "Ventas", formato: "numero", de: (m) => m.summary.ganados },
-      { etiqueta: "Vendido", formato: "plata", plata: true, de: (m) => m.summary.vendido },
-      { etiqueta: "Facturado", nota: "suma de las facturas registradas", formato: "plata", plata: true, de: (m) => m.summary.facturado },
-      {
-        etiqueta: "De cotización a venta", nota: "ventas ÷ cotizaciones", formato: "porciento",
-        de: (m) => pct(m.summary.ganados, m.summary.cotizaciones),
-        junto: (a, b) => pct(a.summary.ganados + b.summary.ganados, a.summary.cotizaciones + b.summary.cotizaciones),
-      },
-      {
-        etiqueta: "Venta promedio", formato: "plata", plata: true,
-        de: (m) => (m.summary.ganados > 0 ? m.summary.vendido / m.summary.ganados : null),
-        junto: (a, b) => (a.summary.ganados + b.summary.ganados > 0 ? (a.summary.vendido + b.summary.vendido) / (a.summary.ganados + b.summary.ganados) : null),
-      },
-    ],
-  },
-  {
-    titulo: "Hoy",
-    filas: [
-      { etiqueta: "Chats abiertos", formato: "numero", de: (m) => m.summary.abiertos },
-      { etiqueta: "En juego", nota: "cotizaciones que siguen abiertas", formato: "plata", plata: true, de: (m) => m.summary.enJuego },
-      { etiqueta: "Dijeron «ya compré», por confirmar", formato: "numero", de: (m) => m.summary.porConfirmar },
-      { etiqueta: "Coordinaron la visita", nota: "llegaron a la última etapa", formato: "numero", de: (m) => m.reachedFinal?.total },
-    ],
-  },
-  {
-    titulo: "Atención y seguimientos",
-    filas: [
-      {
-        etiqueta: "Primera respuesta", nota: "promedio; el de las dos es el promedio simple", formato: "segundos",
-        de: (m) => m.summary.primeraRespuestaSegundos,
-        junto: (a, b) => {
-          const v = [a.summary.primeraRespuestaSegundos, b.summary.primeraRespuestaSegundos].filter((x): x is number => typeof x === "number");
-          return v.length ? v.reduce((n, x) => n + x, 0) / v.length : null;
-        },
-      },
-      { etiqueta: "Seguimientos enviados", formato: "numero", de: (m) => m.followUps?.sent },
-      { etiqueta: "Seguimientos respondidos", formato: "numero", de: (m) => m.followUps?.responded },
-      { etiqueta: "Ventas tras un seguimiento", formato: "numero", de: (m) => m.followUps?.converted },
-      { etiqueta: "Descuentos ofrecidos", formato: "numero", de: (m) => m.discounts?.offered },
-      { etiqueta: "Descuento entregado", formato: "plata", plata: true, de: (m) => m.discounts?.totalDiscount },
-    ],
-  },
-];
-
-function escribir(v: number | null | undefined, formato: Formato): string {
-  if (typeof v !== "number" || !Number.isFinite(v)) return "—";
-  if (formato === "plata") return money(v);
-  if (formato === "porciento") return `${v.toFixed(1).replace(".", ",")} %`;
-  if (formato === "segundos") return v >= 90 ? `${Math.round(v / 60)} min` : `${Math.round(v)} s`;
-  return String(Math.round(v));
-}
-
-function PorDia({ nombres, a, b }: { nombres: Record<Lado, string>; a: HubMetrics | null; b: HubMetrics | null }) {
-  const dias = [...new Set([...(a?.daily ?? []), ...(b?.daily ?? [])].map((d) => d.day))].sort();
-  if (dias.length === 0) return null;
-  const de = (m: HubMetrics | null, dia: string) => m?.daily.find((d) => d.day === dia)?.value ?? 0;
-  const mayor = Math.max(1, ...dias.map((d) => de(a, d) + de(b, d)));
-  return (
-    <Panel className="mt-4 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[13px] font-semibold">Conversaciones por día, las dos juntas</span>
-        <span className="flex items-center gap-3 text-[12px] text-text2">
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-signal" />{nombres.propia}</span>
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-text" />{nombres.hermana}</span>
-        </span>
-      </div>
-      <div className="mt-4 flex h-[150px] items-end gap-[3px]" data-testid="por-dia-las-dos">
-        {dias.map((dia) => {
-          const x = de(a, dia), y = de(b, dia);
-          return (
-            <div key={dia} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${dia}: ${x + y} (${nombres.propia} ${x} + ${nombres.hermana} ${y})`}>
-              <span className="w-full rounded-t-[2px] bg-text" style={{ height: `${(y / mayor) * 100}%` }} />
-              <span className={`w-full bg-signal ${y ? "" : "rounded-t-[2px]"}`} style={{ height: `${(x / mayor) * 100}%` }} />
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-1.5 flex justify-between font-mono text-[11px] text-text2">
-        <span>{dias[0].slice(5)}</span>
-        <span>el día más alto: {mayor}</span>
-        <span>{dias[dias.length - 1].slice(5)}</span>
-      </div>
-    </Panel>
-  );
-}
-
-function MetricasJuntas({ nombres, estados, mes, setMes, verPlata }: {
-  nombres: Record<Lado, string>; estados: Record<Lado, Estado>; mes: string; setMes: (m: string) => void; verPlata: boolean;
-}) {
-  const de = (l: Lado) => { const e = estados[l]; return e.estado === "listo" ? e.datos.metricas : null; };
-  const a = de("propia"), b = de("hermana");
-  const esperando = estados.propia.estado === "cargando" || estados.hermana.estado === "cargando";
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="text-[13px] text-text2" htmlFor="mes-las-dos">Período</label>
-        <select
-          id="mes-las-dos" value={mes} onChange={(e) => setMes(e.target.value)} data-testid="mes-las-dos"
-          className="h-9 rounded-[6px] border border-line bg-surface px-2 text-[13px]"
-        >
-          {periodos().map((p) => <option key={p.clave} value={p.clave}>{p.label}</option>)}
-        </select>
-      </div>
-      {(["propia", "hermana"] as const).filter((l) => estados[l].estado === "listo" && !de(l)).map((l) => (
-        <p key={l} className="mt-3 text-[13px] text-warn">{nombres[l]} no devolvió sus métricas: la columna «Las dos» queda sin sumar.</p>
-      ))}
-      <Panel className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[560px] text-[13px]" data-testid="metricas-las-dos">
-          <thead>
-            <tr className="text-right">
-              <th className="px-4 py-3 text-left font-semibold">{esperando && !a && !b ? "Cargando…" : ""}</th>
-              <th className="px-4 py-2"><span className="flex justify-end"><Sello nombre={nombres.propia} /></span></th>
-              <th className="px-4 py-2"><span className="flex justify-end"><Sello nombre={nombres.hermana} /></span></th>
-              <th className="bg-bg px-4 py-3 font-semibold">Las dos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {RENGLONES.map((grupo) => {
-              const filas = grupo.filas.filter((f) => verPlata || !f.plata);
-              if (filas.length === 0) return null;
-              return [
-                <tr key={grupo.titulo} className="border-t border-line">
-                  <td colSpan={4} className="px-4 pt-4 pb-1 text-[11px] font-semibold tracking-[.06em] text-text2 uppercase">{grupo.titulo}</td>
-                </tr>,
-                ...filas.map((f) => {
-                  const x = a ? f.de(a) : null, y = b ? f.de(b) : null;
-                  const junto = a && b
-                    ? (f.junto ? f.junto(a, b) : typeof x === "number" || typeof y === "number" ? (x ?? 0) + (y ?? 0) : null)
-                    : null;
-                  return (
-                    <tr key={f.etiqueta} className="border-t border-line">
-                      <td className="px-4 py-2.5">
-                        {f.etiqueta}
-                        {f.nota && <span className="block text-[11.5px] text-text2">{f.nota}</span>}
-                      </td>
-                      <td className="tnum px-4 py-2.5 text-right font-mono">{escribir(x, f.formato)}</td>
-                      <td className="tnum px-4 py-2.5 text-right font-mono">{escribir(y, f.formato)}</td>
-                      <td className="tnum bg-bg px-4 py-2.5 text-right font-mono font-bold">{escribir(junto, f.formato)}</td>
-                    </tr>
-                  );
-                }),
-              ];
-            })}
-          </tbody>
-        </table>
-      </Panel>
-      <PorDia nombres={nombres} a={a} b={b} />
-      <Embudo nombres={nombres} datos={{ propia: estados.propia.estado === "listo" ? estados.propia.datos : null, hermana: estados.hermana.estado === "listo" ? estados.hermana.datos : null }} />
-    </>
   );
 }
 
@@ -429,7 +216,7 @@ function FilaDeChat({ lado, ticket, nombres, ahora }: { lado: Lado; ticket: Tick
       type="button"
       onClick={() => elegirMarca(lado, `#/ticket/${ticket.id}`)}
       data-testid="chat-las-dos" data-lado={lado}
-      className={`flex w-full items-center gap-3 border-t border-l-[3px] border-line px-4 py-3 text-left transition-colors hover:bg-black/[.03] ${BORDE[lado]} ${espera ? "bg-signal-tint" : ""}`}
+      style={{ borderLeftColor: colorDeMarca(nombres[lado], lado) }} className={`flex w-full items-center gap-3 border-t border-l-[3px] border-line px-4 py-3 text-left transition-colors hover:bg-black/[.03] ${espera ? "bg-signal-tint" : ""}`}
     >
       <Sello nombre={nombres[lado]} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -499,7 +286,7 @@ function Pipeline({ chats, nombres, ahora, verPlata }: { chats: DeMarca<Ticket>[
                   <button
                     key={`${lado}-${cosa.id}`} type="button" data-testid="tarjeta-las-dos" data-lado={lado}
                     onClick={() => elegirMarca(lado, `#/ticket/${cosa.id}`)}
-                    className={`flex flex-col gap-1.5 rounded-[8px] border border-l-[3px] border-line bg-surface p-2.5 text-left transition-colors hover:border-line-strong ${BORDE[lado]}`}
+                    style={{ borderLeftColor: colorDeMarca(nombres[lado], lado) }} className={`flex flex-col gap-1.5 rounded-[8px] border border-l-[3px] border-line bg-surface p-2.5 text-left transition-colors hover:border-line-strong`}
                   >
                     <span className="flex items-center justify-between gap-2">
                       <Sello nombre={nombres[lado]} />
@@ -565,7 +352,7 @@ function ParaCerrarJuntas({ estados, nombres, filtro, verPlata }: {
           <button
             key={`${lado}-${cosa.ticketId}`} type="button" data-testid="cerrar-las-dos" data-lado={lado}
             onClick={() => elegirMarca(lado, `#/ticket/${cosa.ticketId}`)}
-            className={`flex w-full items-center gap-3 border-t border-l-[3px] border-line px-4 py-3 text-left transition-colors hover:bg-black/[.03] ${BORDE[lado]}`}
+            style={{ borderLeftColor: colorDeMarca(nombres[lado], lado) }} className={`flex w-full items-center gap-3 border-t border-l-[3px] border-line px-4 py-3 text-left transition-colors hover:bg-black/[.03]`}
           >
             <Sello nombre={nombres[lado]} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -621,7 +408,7 @@ function PromocionesJuntas({ estados, nombres, filtro }: { estados: Record<Lado,
           <button
             key={`${lado}-${cosa.id}`} type="button" data-testid="promo-las-dos" data-lado={lado}
             onClick={() => elegirMarca(lado, "#/promociones")}
-            className={`flex w-full items-center gap-3 border-t border-l-[3px] border-line px-4 py-3 text-left transition-colors hover:bg-black/[.03] ${BORDE[lado]} ${cosa.estado === "activa" ? "" : "opacity-70"}`}
+            style={{ borderLeftColor: colorDeMarca(nombres[lado], lado) }} className={`flex w-full items-center gap-3 border-t border-l-[3px] border-line px-4 py-3 text-left transition-colors hover:bg-black/[.03] ${cosa.estado === "activa" ? "" : "opacity-70"}`}
           >
             <Sello nombre={nombres[lado]} />
             <span className="grid h-9 min-w-[64px] shrink-0 place-items-center rounded-[6px] bg-bg px-2 font-mono text-[13px] font-bold">{cosa.insignia}</span>
@@ -652,7 +439,7 @@ const SECCIONES = [
 
 const AYUDA: Record<string, string> = {
   "": "Los números del mes de cada marca y la suma.",
-  metricas: "Cada número de una marca, de la otra y de las dos juntas.",
+  metricas: "Las dos marcas sumadas, con el color de cada una.",
   inbox: "Todos los chats abiertos, el más reciente arriba.",
   pipeline: "En qué etapa está cada cliente de las dos marcas.",
   "para-cerrar": "A quién escribirle primero para cerrar la venta.",
@@ -715,6 +502,9 @@ export function LasDos({ sub }: { sub?: string }) {
       cotizaciones: a.cotizaciones + b.cotizaciones,
       cotizado: a.cotizado + b.cotizado,
       ganados: a.ganados + b.ganados,
+      ganadosRegistrados: (a.ganadosRegistrados ?? a.ganados) + (b.ganadosRegistrados ?? b.ganados),
+      ganadosSinRegistrar: (a.ganadosSinRegistrar ?? 0) + (b.ganadosSinRegistrar ?? 0),
+      facturado: (a.facturado ?? a.vendido) + (b.facturado ?? b.vendido),
       vendido: a.vendido + b.vendido,
     })) : null,
   } : null;
@@ -752,7 +542,7 @@ export function LasDos({ sub }: { sub?: string }) {
     );
   } else if (seccion === "metricas") {
     cuerpo = permisos.verMetricas
-      ? <MetricasJuntas nombres={nombres} estados={estados} mes={mes} setMes={setMes} verPlata={permisos.verFinanzas} />
+      ? <MetricasJuntas nombres={nombres} estados={estados} mes={mes} setMes={setMes} verPlata={permisos.verFinanzas} verChats={permisos.verInbox} />
       : <EmptyState titulo="Sin acceso a las métricas" detalle="Tu usuario no ve Métricas." />;
   } else if (!permisos.verInbox && seccion !== "promociones") {
     cuerpo = <EmptyState titulo="Sin acceso a los chats" detalle="Tu usuario no ve el Inbox." />;
