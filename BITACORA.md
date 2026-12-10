@@ -1,3 +1,16 @@
+## 10-dic-2026 · Todos · Llanta ofrecida al cotizar, 4x3 llanta por llanta, una sola opción sin lámina (fix/llanta-ofrecida-4x3-una-opcion)
+
+- **Qué:** (1) La oferta «¿Le cotizo la Maxxis MAP5?» guarda el código aunque la llanta no esté en la
+  lámina (se busca en el catálogo de la medida) y `generar_cotizacion` cotiza esa cuando el cliente dice
+  «ok» sin nombrar otra marca. (2) 4x3: «Llanta 1, 2 y 3 a $88.25, la 4.ª GRATIS, total $264.75»; el
+  total firmado es exactamente 3 × el precio normal; las piezas muestran el precio normal y «paga 3
+  llantas»; «¿cuánto sale cada llanta?» se contesta con esa cuenta. (3) Con una sola llanta, la medida y
+  el pedido de cotizar, va solo la cotización (sin la lámina de una opción).
+- **Por qué:** Competimotor chat 3733: se ofreció la Maxxis y el «Ok» cotizó la Durun (dos veces).
+  Depot, chat de Daniel: «$22.06 por llanta» se leyó como precio y el total salía $264.76. Tania: «para
+  que no sea la misma foto dos veces». Simulador: 4x3 2/2, una opción 2/2, Maxxis 3/4 (la que falló el
+  modelo no llegó a ofrecer la Maxxis; tampoco cotizó la equivocada).
+- **Horas:** 3
 ## 9-dic-2026 · Depot · Los PDF de cotización dicen que valen 7 días (feat/cotizacion-validez-depot)
 
 - **Qué:** Letra chica abajo a la derecha en los PDF de cotización y comparativa: «Cotización válida

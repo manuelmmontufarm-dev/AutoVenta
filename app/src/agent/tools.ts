@@ -42,6 +42,7 @@ import { faltanteDeLaCotizacionVigente } from "../services/stockCorto.js";
 import { confirmarPrecioDeMedida, precioDeVenta } from "../services/precioDeVenta.js";
 import {
   buildQuote,
+  lineaEn4x3,
   pngToQuotePdf,
   renderComparisonPdf,
   renderQuotePdf,
@@ -107,7 +108,7 @@ import { efectivoDeLaLlanta, extrasDeLaOpcionGuardada, promocionDeLaLlanta } fro
 import { armarLista, ordenDeLaLista, confirmacionDeLaOpcion, opcionPorPosicion, posicionElegida, preguntaDeLaLista, MAX_NUMERADA } from "../domain/listaDeOpciones.js";
 import { escalonesDelConjunto, marcaNombradaEnLaMedida, marcasRechazadas, recomendacionDeLaMedida, type ModoDeRecomendacion } from "../domain/recomendacionPorMarca.js";
 import { cotizarLaUnicaDeUnaVez, laNombradaConCantidad, ultimoTurnoDelBot } from "../domain/cotizarLaUnica.js";
-import { consienteEsta, type OfertaDeCotizar } from "../domain/ofertaVigente.js";
+import { aceptaLaOferta, consienteEsta, type OfertaDeCotizar } from "../domain/ofertaVigente.js";
 import { pideFotos } from "../domain/preguntaDirecta.js";
 import { esLlantaDeCarga, pideLlantaDeCarga } from "../domain/llantaDeCarga.js";
 import { leerOfertaVigente } from "../services/ofertaVigente.js";
@@ -2832,7 +2833,19 @@ export function buildTools(ctx: AgentContext) {
         brands: products.map((product) => product.brand),
         quantity: cantidadResuelta.cantidad,
       });
-      const visual = await sendVisual(
+      // UNA SOLA LLANTA Y LA COTIZACIÓN SALE EN ESTE TURNO = SIN LÁMINA (Competimotor,
+      // chat de Tania, 7-dic-2026: «185/65R14» tras «Me gustaría cotizar» y le
+      // llegaron la lámina de UNA opción y, 6 s después, la cotización: la misma
+      // foto dos veces). Sin nada que elegir, la lámina no aporta: va solo la
+      // cotización. Con una equivalente (otra medida) la lámina sigue, porque
+      // ahí el cliente tiene que decir que sí antes de cotizar.
+      const sinLaminaPorUnica = Boolean(
+        unicaConPrecioPedido && autorizaCotizar && laUnica && entregada.code === laUnica.code
+          && !fueraDeMedida.some((p) => p.code === laUnica.code),
+      );
+      const visual: { ok: boolean; providerId?: string; png?: Buffer; error?: string } = sinLaminaPorUnica
+        ? { ok: true }
+        : await sendVisual(
         ctx.conversation.id,
         ctx.customerPhone,
         async () =>
@@ -2878,12 +2891,16 @@ export function buildTools(ctx: AgentContext) {
       await appendMessage(
         ctx.conversation.id,
         "assistant",
-        visual.ok
+        sinLaminaPorUnica
+          ? `Sin lámina de opciones: hay una sola llanta (${resumenProductos}) y va directo la cotización`
+          : visual.ok
           ? `Opciones enviadas: ${resumenProductos}`
           : `Imagen de opciones NO enviada (${resumenProductos})`,
         visual.providerId,
         {
-          type: "image",
+          // Nota interna: el cliente no recibió nada aquí; los hechos de la
+          // pieza (códigos, escalones) se guardan igual para los candados.
+          type: sinLaminaPorUnica ? "note" : "image",
           authorKind: "bot",
           status: visual.ok ? "sent" : "failed",
           // sizeLabel queda en metadata para que el candado anti-reenvío pueda
@@ -3502,6 +3519,37 @@ export function buildTools(ctx: AgentContext) {
       // otra marca. Ver domain/consultaConRespaldo.ultimaMarcaPedida.
       const marcaPedidaVigente = ultimaMarcaPedida(textosDeLaVisita);
 
+      // LA LLANTA QUE SE OFRECIÓ ES LA QUE SE COTIZA (Competimotor, chat 3733,
+      // 9-dic-2026). El bot preguntó «¿Le cotizo 4 llantas Maxxis MAP5?», el
+      // cliente dijo «Ok» y el modelo barato del turno corto mandó el código de
+      // la Durun de la lámina anterior: cotización equivocada. Al «Esa no es
+      // maxi» le volvió a ofrecer la Maxxis, otro «Ok», otra vez la Durun… y como
+      // era idéntica a la de antes, el anti-duplicado no mandó nada. El hecho de
+      // la oferta guarda el código: si el cliente aceptó ESA oferta y no nombró
+      // otra llanta, se cotiza la ofrecida, traiga el modelo el código que traiga.
+      {
+        const ofertaAceptada = await leerOfertaVigente(
+          ctx.conversation.id, ctx.conversation.current_cycle, { hastaElUltimoDelCliente: true },
+        );
+        const ofrecido = ofertaAceptada.fuente === "hecho" && ofertaAceptada.oferta?.clase === "una"
+          ? ofertaAceptada.oferta.codigo
+          : undefined;
+        const textoDelCliente = ctx.currentUserText ?? "";
+        const llantaOfrecida = ofrecido ? findByCode(ofrecido) : undefined;
+        // Si en el «sí» nombra OTRA marca («ok pero la kenda»), manda lo que nombró.
+        const palabrasDelCliente = textoDelCliente.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const nombraOtra = MARCAS_DE_LLANTA_CONOCIDAS.some((marca) =>
+          new RegExp(`\\b${marca.toLowerCase()}\\b`).test(palabrasDelCliente)
+          && !(llantaOfrecida?.brand ?? "").toLowerCase().includes(marca.toLowerCase()));
+        if (
+          ofrecido && llantaOfrecida && items[0].code !== ofrecido
+          && aceptaLaOferta(ofertaAceptada, textoDelCliente) && !nombraOtra
+        ) {
+          console.log(`🔁 Conv ${ctx.conversation.id}: se cotiza la llanta ofrecida ${ofrecido}, no ${items[0].code}`);
+          items = [{ ...items[0], code: ofrecido }];
+        }
+      }
+
       // Candado anti-duplicado (caso KLEVER, 5-ago: dos números de cotización
       // para la misma compra en 10 minutos). Determinístico: si YA existe una
       // cotización reciente por el MISMO producto y cantidad, no se genera
@@ -4117,6 +4165,8 @@ export function buildTools(ctx: AgentContext) {
             // Lo que la cotización le muestra: unitarios con IVA y total (familia 3).
             preciosMostrados: [
               ...quote.lines.map((l) => Number(l.salePriceWithTax)),
+              // 4x3 (9-dic-2026): la pieza muestra el precio NORMAL por llanta.
+              ...quote.lines.filter(lineaEn4x3).map((l) => Number(l.listPriceWithTax)),
               // Black Friday: la par rebajada y lo que se ahorra también se leen en la pieza.
               ...quote.lines.flatMap((l) => l.segundaLlanta
                 ? [l.segundaLlanta.precioConIva, l.segundaLlanta.ahorroConIva]

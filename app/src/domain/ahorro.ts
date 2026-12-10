@@ -15,7 +15,7 @@
  * anunciar un ahorro que la pieza no muestra.
  */
 
-import { fraseDeSegundaLlanta, fraseDeSegundaLlantaConCatalogo, paresEnPalabras, seMuestraComo3x4, type ModoPromocion } from "./promocion.js";
+import { cuentaDe4x3, fraseDe4x3, fraseDeSegundaLlanta, fraseDeSegundaLlantaConCatalogo, paresEnPalabras, renglonesDe4x3, seMuestraComo3x4, type ModoPromocion } from "./promocion.js";
 import type { SegundaLlanta } from "./promocionDeTemporada.js";
 
 export interface LineaCotizada {
@@ -133,7 +133,11 @@ export function fraseDeAhorro(
   // En 3x4 la misma plata con el nombre que trae la pieza (26-oct, feriado).
   // Con 2 llantas no: «paga 3 lleva 4» prometería una cuarta que no está.
   if (seMuestraComo3x4(ahorro.modo ?? "porcentaje", ahorro.porcentaje, ahorro.cantidad)) {
-    return `*4 llantas por el precio de 3*, *$${ahorro.monto.toFixed(2)}* menos`;
+    // Llanta por llanta (9-dic-2026): con el precio normal, no con el ahorro.
+    const precioNormal = (ahorro as { precioAntes?: number }).precioAntes;
+    return typeof precioNormal === "number" && precioNormal > 0 && ahorro.cantidad
+      ? `*4 llantas por el precio de 3*: ${fraseDe4x3(precioNormal, ahorro.cantidad)}`
+      : `*4 llantas por el precio de 3*, *$${ahorro.monto.toFixed(2)}* menos`;
   }
   return `*${ahorro.porcentaje} %* de descuento ya aplicado, *$${ahorro.monto.toFixed(2)}* menos`;
 }
@@ -158,6 +162,22 @@ export function hablaDelDescuento(texto: string | null | undefined): boolean {
   if (/\b(?:segunda|2\s*(?:da|\.?\s*[aª]))\b[^\d]{0,25}\d/.test(n)) return true;
   if (!/\bdescuentos?\b|\bpromo(?:cion)?\b|\brebaja\b|\bahorr\w*\b/.test(n)) return false;
   return /\d|%|\bcuanto\b|\bmenos\b|\baplica\w*\b|\bincluid\w*\b|\bdescontad\w*\b/.test(n);
+}
+
+/**
+ * «¿cuánto sale cada llanta?», «entonces el valor real es $88.24» (chat de
+ * Daniel, 9-dic-2026): en 4x3 es la misma pregunta que la del descuento, y el
+ * modelo contestaba con el promedio ($66.19), que no es ningún precio de la
+ * cuenta «paga 3, la 4.ª gratis».
+ */
+export function preguntaElPrecioPorLlanta(texto: string | null | undefined): boolean {
+  const n = (texto ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /\bcada\s+(?:llanta|una)\b|\bpor\s+llanta\b|\bc\/u\b|\b(?:valor|precio)\s+(?:real|unitario|de\s+cada)\b|\bla\s+unidad\b/.test(n);
+}
+
+/** ¿La cotización vigente se explica como 4x3? */
+export function seExplicaComo4x3(ahorro: AhorroDeLaCotizacion): boolean {
+  return !ahorro.segundaLlanta && seMuestraComo3x4(ahorro.modo ?? "porcentaje", ahorro.porcentaje, ahorro.cantidad);
 }
 
 /** ¿El texto ya dice el porcentaje y que está descontado? */
@@ -218,6 +238,24 @@ export function respuestaDelDescuento(ahorro: AhorroDeLaCotizacion, textoDelClie
   // en 25 y no el redondeo de la llanta: con −24 % «paga 3 lleva 4, que es el
   // mismo 24 %» se contradice solo (el candado ya garantiza 24–26).
   const tres = seMuestraComo3x4(ahorro.modo ?? "porcentaje", ahorro.porcentaje, ahorro.cantidad);
+  // 4x3 LLANTA POR LLANTA (Manuel, 9-dic-2026; chat de Daniel): «$22.06 por
+  // llanta, $88.24 en las 4» se leyó como precio. Se dice la cuenta con el
+  // precio NORMAL de cada llanta y la 4.ª gratis, y se aclara con las mismas cifras.
+  if (tres) {
+    const c = cuentaDe4x3(ahorro.precioAntes, ahorro.cantidad);
+    const { montos, porcentajes } = cifrasDelCliente(textoDelCliente);
+    const cierta = (n: number) => cerca(n, ahorro.precioAntes) || cerca(n, c.total) || cerca(n, c.ahorro);
+    const otroPorcentaje = porcentajes.some((p) => Math.abs(p - 25) >= 1);
+    const nombra3x4 = /\b\d\s*x\s*\d\b/i.test(textoDelCliente ?? "");
+    const cuerpo = `en el *4x3* (4 llantas por el precio de 3) cada llanta cuesta *$${ahorro.precioAntes.toFixed(2)}*: usted paga ${c.pagadas} y `
+      + `${c.gratis === 1 ? "la 4.ª va gratis" : `${c.gratis} van gratis`} 👇\n${renglonesDe4x3(ahorro.precioAntes, ahorro.cantidad)}\n`
+      + "Ya está aplicado en el total que le envié; no se resta otra vez."
+      // Quien vio «25 %» en otro lado no tiene que pensar que son dos rebajas.
+      + (porcentajes.length ? " Es lo mismo que el *25 %* de descuento." : "");
+    if (montos.length && (montos.some((n) => !cierta(n)) || otroPorcentaje)) return `Le aclaro: ${cuerpo}`;
+    if (montos.length || nombra3x4 || porcentajes.length) return `Así es: ${cuerpo}`;
+    return cuerpo.charAt(0).toUpperCase() + cuerpo.slice(1);
+  }
   const nombre = tres
     ? "la promoción de *4 llantas por el precio de 3* (que equivale al *25 %* de descuento)"
     : `el *${ahorro.porcentaje} %* de descuento`;

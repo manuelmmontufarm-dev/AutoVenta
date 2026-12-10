@@ -12,7 +12,9 @@
  * Guardián, todos con `leerOfertaVigente`.
  */
 import { sql } from "../db/client.js";
-import { findByCode } from "./catalog.js";
+import { findByCode, searchBySize } from "./catalog.js";
+import { codigoDeLoOfrecido } from "../domain/ofertaAceptada.js";
+import { extractTireSizes, parseTireSize } from "../domain/tireSize.js";
 import {
   ofertaEnElTexto, ofertaVigente, type FilaDelHilo, type OfertaDeCotizar, type OfertaLeida, type OpcionDeLamina,
 } from "../domain/ofertaVigente.js";
@@ -33,6 +35,26 @@ async function laminaVigente(conversationId: number, cycle: number): Promise<Opc
 }
 
 /**
+ * Las llantas del catálogo en la medida de la oferta: las medidas que nombra el
+ * texto enviado o, si no nombra ninguna, la de la ficha. Sin medida, nada: sin
+ * ella «MAP5» son todas las medidas de ese modelo y no se decide ninguna.
+ */
+async function llantasDeLaMedida(conversationId: number, texto: string): Promise<OpcionDeLamina[]> {
+  let medidas = extractTireSizes(texto);
+  if (!medidas.length) {
+    const [ficha] = await sql<{ tire_size: string | null }[]>`
+      select tire_size from conversations where id=${conversationId}
+    `;
+    const deLaFicha = ficha?.tire_size ? parseTireSize(ficha.tire_size) : null;
+    medidas = deLaFicha ? [deLaFicha] : [];
+  }
+  return medidas
+    .flatMap((medida) => searchBySize(medida))
+    .filter((p) => p.availability !== "out")
+    .map((p) => ({ codigo: p.code, marca: p.brand ?? "", diseno: p.design ?? "", medida: p.sizeLabel ?? null }));
+}
+
+/**
  * El metadato que lleva el mensaje que se está enviando: `{ oferta }`, con
  * `null` cuando el texto no ofrece cotizar. Que la clave exista siempre es lo
  * que distingue un hilo con hechos de uno anterior a este cambio.
@@ -44,7 +66,22 @@ export async function metadataDeOferta(
   declarada?: OfertaDeCotizar | null,
 ): Promise<{ oferta: OfertaDeCotizar | null }> {
   try {
-    const oferta = ofertaEnElTexto(textoEnviado, await laminaVigente(conversationId, cycle), declarada);
+    let oferta = ofertaEnElTexto(textoEnviado, await laminaVigente(conversationId, cycle), declarada);
+    // LA LLANTA OFRECIDA QUE NO ESTÁ EN LA LÁMINA (Competimotor, chat 3733,
+    // 9-dic-2026). La lámina traía Durun y Falken; el cliente pidió otra marca y
+    // el bot le ofreció «¿Le cotizo 4 llantas Maxxis MAP5 en 215/60R16?». El hecho
+    // se guardó SIN código (solo se buscaba en la lámina), el «Ok» no sabía qué
+    // llanta aceptaba y la cotización salió de la Durun dos veces. Ahora, si la
+    // oferta es de UNA llanta y la lámina no la resolvió, se busca en el catálogo
+    // de la medida (la que nombra el texto, o la de la ficha).
+    if (oferta?.clase === "una" && !oferta.codigo && textoEnviado) {
+      const fueraDeLaLamina = await llantasDeLaMedida(conversationId, textoEnviado);
+      const codigo = codigoDeLoOfrecido(textoEnviado, fueraDeLaLamina);
+      if (codigo) {
+        const medida = fueraDeLaLamina.find((o) => o.codigo === codigo)?.medida ?? undefined;
+        oferta = { ...oferta, codigo, ...(medida && !oferta.medida ? { medida } : {}) };
+      }
+    }
     if (oferta) console.log(`📝 Oferta de cotizar guardada en la conv ${conversationId}: ${JSON.stringify(oferta)}`);
     return { oferta };
   } catch (error) {

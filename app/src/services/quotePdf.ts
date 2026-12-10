@@ -13,7 +13,7 @@ import { business } from "../config.js";
 import type { CatalogItem } from "../domain/catalog.js";
 import { garantiaDelPerfil, warrantyForBrand } from "./quoteMessages.js";
 import { piecesConfigEnMemoria } from "./settings.js";
-import { etiquetaDePromocion } from "../domain/promocion.js";
+import { etiquetaDePromocion, seMuestraComo3x4 } from "../domain/promocion.js";
 import type { SegundaLlanta } from "../domain/promocionDeTemporada.js";
 import { depotLogo } from "../render/assets.js";
 import { negocio, plazoDeFabricaEnTexto, sinPendiente, textosDelSeguro } from "../negocio/index.js";
@@ -163,7 +163,18 @@ export function buildQuote(
   let originalSubtotal: number;
   let originalTax: number;
   let originalTotal: number;
-  if (conIvaDeLaLista && !conPromo) {
+  // 4x3 LLANTA POR LLANTA (Manuel, 9-dic-2026): con la promo «4 llantas por el
+  // precio de 3» el total es EXACTAMENTE 3 llantas a precio normal. Antes salía
+  // de 4 × el promedio rebajado ($66.19 × 4 = $264.76) y no cuadraba con
+  // 3 × $88.25 = $264.75, la cuenta que el bot le explica al cliente.
+  const con4x3 = !conPromo && lines.some((line) => lineaEn4x3(line));
+  if (con4x3) {
+    originalTotal = round2(lines.reduce((sum, line) => sum + (lineaEn4x3(line)
+      ? round2((line.quantity / 4) * 3 * line.listPriceWithTax!)
+      : conIvaDeLaLista ? round2(line.quantity * line.salePriceWithTax!) : totalDeLineaConIva(line)), 0));
+    originalSubtotal = round2(originalTotal / (1 + business.taxRate));
+    originalTax = round2(originalTotal - originalSubtotal);
+  } else if (conIvaDeLaLista && !conPromo) {
     originalTotal = round2(lines.reduce((sum, line) => sum + round2(line.quantity * line.salePriceWithTax!), 0));
     originalSubtotal = round2(originalTotal / (1 + business.taxRate));
     originalTax = round2(originalTotal - originalSubtotal);
@@ -201,6 +212,18 @@ export function buildQuote(
       offerExpiresAt: discount.expiresAt ?? null,
     } : {}),
   };
+}
+
+/**
+ * ¿Esta línea va como 4x3? La misma regla que la pieza (`seMuestraComo3x4`):
+ * modo 3x4 elegido, descuento de lista entre 24 y 26 % y juego de 4 (u 8…).
+ */
+export function lineaEn4x3(line: QuoteLine): boolean {
+  const lista = line.listPriceWithTax;
+  const venta = line.salePriceWithTax;
+  if (line.segundaLlanta || !(typeof lista === "number" && lista > 0) || !(typeof venta === "number" && venta > 0)) return false;
+  const pct = Math.round((1 - venta / lista) * 100);
+  return seMuestraComo3x4(piecesConfigEnMemoria().promocion.modo, pct, line.quantity);
 }
 
 /** El total con IVA de una línea: con la promo, el de `segundaLlanta`; si no, cantidad × unitario. */
