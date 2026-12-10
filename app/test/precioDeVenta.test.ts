@@ -173,7 +173,7 @@ describe("el «Descuento de siempre» es una promoción con interruptor", () => 
   });
 });
 
-describe("dos (o tres) promociones a la vez: la de siempre + las que se suman", () => {
+describe("dos (o tres) promociones a la vez: no se suman, gana la más barata (10-dic-2026)", () => {
   const conDescuento = () => {
     V.__fijarListaDeFacturacion({ K557B738: { pvp1: 219.7 } });
     const r17 = llanta(KR628_R17);
@@ -181,12 +181,22 @@ describe("dos (o tres) promociones a la vez: la de siempre + las que se suman", 
     return r17;
   };
 
-  it("−25 % + una promo del panel de 10 %: se suma encima (189,50 → 170,55), con la lista tachada", () => {
+  it("−25 % + una promo del panel de 10 %: NO se suma; gana el 25 % y la llanta queda en 189,50", () => {
     const r17 = conDescuento();
     const panel = promo({ nombre: "Kenda diciembre", filas: [{ codigo: "K557B738", medida: "265/70R17", porcentaje: 10 }] });
     const [informe] = P.aplicarPromociones([r17], [panel, descuentoDeSiempre()], BF_NOV);
+    expect(informe.aplicadas).toBe(0);
+    expect(informe.omitidas[0].motivo).toContain("más barata");
+    expect(r17.minimumPriceWithTax).toBe(189.5);
+    expect(r17.promocionDePrecio).toBeUndefined();
+  });
+
+  it("−25 % + una promo del panel de 30 %: gana el 30 % sobre la lista (252,66 → 176,86), no 25 + 30", () => {
+    const r17 = conDescuento();
+    const panel = promo({ nombre: "Kenda diciembre", filas: [{ codigo: "K557B738", medida: "265/70R17", porcentaje: 30 }] });
+    const [informe] = P.aplicarPromociones([r17], [panel, descuentoDeSiempre()], BF_NOV);
     expect(informe.aplicadas).toBe(1);
-    expect(r17.minimumPriceWithTax).toBe(170.55);
+    expect(r17.minimumPriceWithTax).toBe(176.86);
     expect(r17.customerPriceWithTax).toBe(252.66);
     expect(r17.promocionDePrecio?.nombre).toBe("Kenda diciembre");
   });

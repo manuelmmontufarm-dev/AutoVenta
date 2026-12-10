@@ -53,7 +53,7 @@ import { completarChat, marcaDelRespaldo, modeloQueAtendio, tokensEscritosEnCach
 import { sql } from "../db/client.js";
 import type { Stage } from "../domain/pipeline.js";
 import { ahorroDeLaCotizacion } from "../domain/ahorro.js";
-import { hechoDeLaPromocion } from "../domain/promocion.js";
+import { hechoDeLaPromocion, modoDelCodigo, modoDelNegocio } from "../domain/promocion.js";
 import { cantidadParaLaCuenta, cuentaConRotulo, marcaConSegundaLlanta, promocionVigente, promoAplicaConLaCantidad, segundaLlantaDe } from "../domain/promocionDeTemporada.js";
 import { cantidadDelCliente } from "./lineasConPromo.js";
 import { lineaDeLaCotizacionVigente, type ItemDeCotizacion } from "../domain/hechoDeCotizacionVigente.js";
@@ -589,7 +589,7 @@ async function catalogoParaElGuardian(pedidas: readonly string[], cantidadDelCli
           // Promociones del panel (24-nov): por cantidad (la cotización la
           // aplica según cuántas lleve) y regalos. Lo que el revisor no ve en
           // los hechos lo tacha, así que van la regla y cada cifra.
-          + (p.promocionPorCantidad ? ` (${hechoDePromocionPorCantidad(p.promocionPorCantidad)})` : "")
+          + (p.promocionPorCantidad ? ` (${hechoDePromocionPorCantidad(p.promocionPorCantidad, p.minimumPriceWithTax)})` : "")
           + (p.regalosDePromocion?.length
             ? ` (${p.regalosDePromocion.map((r) => `${nombreConVigencia(r)}: ${r.texto}`).join("; ")} — es real: decirlo NO es error)`
             : "");
@@ -1082,7 +1082,7 @@ export async function armarContexto(
     // cuando ese es el modo vigente. Sin cotización y con la 3x4 vigente va un
     // hecho fijo (revisión del 26-oct): «¿tienen el 3x4?» antes de dar la
     // medida no tiene ahorro que citar, y el revisor tachaba el «sí».
-    hechoDeLaPromocion(ahorro, piezas.promocion.modo),
+    hechoDeLaPromocion(ahorro, item?.code ? modoDelCodigo(item.code) : modoDelNegocio()),
     // LA PROMOCIÓN DE TEMPORADA (Black Friday de Depot, nov-2026): el revisor
     // tiene que ver las mismas cifras que el vendedor, o tacha «$20 la
     // alineación» por inventado — y tiene que saber qué SÍ es inventado (el

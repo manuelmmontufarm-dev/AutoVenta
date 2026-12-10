@@ -94,6 +94,11 @@ export interface CatalogItem {
    * sigue siendo el precio normal.
    */
   promocionPorCantidad?: import("./promociones.js").PromocionPorCantidad;
+  /**
+   * Las demás promos por cantidad que esta llanta también tiene (10-dic-2026):
+   * no se suman; al cotizar gana la que deja la cuenta más barata con esa cantidad.
+   */
+  otrasPorCantidad?: import("./promociones.js").PromocionPorCantidad[];
   /** Regalos o beneficios de la pestaña Promociones: no cambian el precio. */
   regalosDePromocion?: import("./promociones.js").RegaloDePromocion[];
 }

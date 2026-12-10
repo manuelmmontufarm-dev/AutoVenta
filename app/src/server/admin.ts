@@ -2285,11 +2285,13 @@ export function createAdminRouter(): express.Router {
 
   router.post("/promociones", exigirPromociones, async (req, res) => {
     try {
-      const subida = subidasDePromocion.get(String(req.body?.subida ?? ""));
-      if (!subida) throw new PromocionInvalida("Suba el Excel lleno antes de guardar (la subida anterior ya caducó).");
-      if (subida.tipo !== req.body?.tipo) throw new PromocionInvalida("El Excel subido es de otro tipo de promoción.");
-      const promo = await crearPromocion(req.body, subida.filas, req.usuario?.nombre ?? null);
-      subidasDePromocion.delete(String(req.body.subida));
+      // «Lleva N, paga M» para TODAS las llantas (10-dic-2026): sin Excel.
+      const paraTodas = req.body?.tipo === "nxm" && req.body?.parametros?.todas === true;
+      const subida = paraTodas ? null : subidasDePromocion.get(String(req.body?.subida ?? ""));
+      if (!paraTodas && !subida) throw new PromocionInvalida("Suba el Excel lleno antes de guardar (la subida anterior ya caducó).");
+      if (subida && subida.tipo !== req.body?.tipo) throw new PromocionInvalida("El Excel subido es de otro tipo de promoción.");
+      const promo = await crearPromocion(req.body, subida?.filas ?? [], req.usuario?.nombre ?? null);
+      if (subida) subidasDePromocion.delete(String(req.body.subida));
       await reaplicarPromociones();
       const { items, bases } = catalogoParaPromociones();
       res.json({ ok: true, promocion: paraElPanel(promo, items, bases) });
@@ -2773,7 +2775,9 @@ export function createAdminRouter(): express.Router {
       modos: MODO_NAMES,
       // Cómo se nombra la rebaja (26-oct). Con el descuento de la llanta de
       // la vista previa, Ajustes avisa si con 3x4 saldría como porcentaje.
-      modosPromocion: MODOS_PROMOCION,
+      // El botón «Cómo se dice el descuento» se quitó (10-dic-2026): el 4x3 es
+      // una promoción de la pestaña. Con un solo modo el panel no lo dibuja.
+      modosPromocion: ["porcentaje"],
       // Los temas de la pieza (24-nov): los listos con su diseño, para pintar
       // las muestras y copiarlos a «personalizado».
       // «automatico» ya no se ofrece (25-nov): el panel lo muestra como Black

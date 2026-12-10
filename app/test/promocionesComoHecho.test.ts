@@ -18,10 +18,11 @@ const marcaDe = (c: string) => (c.startsWith("W") ? "WINRUN" : c.startsWith("K")
 const entrada = (promos: Promocion[]) => ({ promos, descuentoDeSiempre: 25, marcaDe, ahora: AHORA });
 
 describe("las promociones del panel como hecho del bot (25-nov-2026)", () => {
-  it("el 4x3 de Winrun sale con su regla, la marca y que se SUMA con el 25 %", () => {
+  it("el 4x3 de Winrun sale con su regla, la marca y que NO se suma con el 25 % (10-dic-2026)", () => {
     const h = hechoDePromocionesDelPanel(entrada([SIEMPRE, promo({})]))!;
     expect(h).toContain("«Winrun 4x3»: 4x3: lleva 4 y paga 3, en 2 llantas Winrun, hasta el lunes 30 de noviembre");
-    expect(h).toContain("Se SUMAN: primero el 25 %");
+    expect(h).toContain("NO SE SUMAN");
+    expect(h).toContain("la que la deja MÁS BARATA");
     expect(h).toContain("nombra TAMBIÉN estas");
     expect(hechoDePromocionesDelPanel(entrada([promo({})]), "revisor")).toContain("NO es error");
   });

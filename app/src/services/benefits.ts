@@ -8,7 +8,7 @@
  * volumen a quien compra una sola llanta ni una promo de marca a otra marca.
  */
 import { sql } from "../db/client.js";
-import { lineaDePromocionVigente } from "../domain/promocion.js";
+import { lineaDePromocionVigente, modoDelNegocio } from "../domain/promocion.js";
 import { hechoDeTemporadaParaElVendedor } from "./hechosDeTemporada.js";
 import { DEFAULT_PIECES_CONFIG, getPiecesConfig } from "./settings.js";
 import { politica } from "../negocio/politica.js";
@@ -179,7 +179,7 @@ export async function activeBenefitFactsBlock(ahora: Date = new Date()): Promise
   // «sí, y se aplica en la cotización» cuando preguntan «¿tienen el 3x4?»
   // (no «ya está aplicada»: muchas veces todavía no hay cotización). En porcentaje
   // no hay línea y el bloque queda exactamente como antes.
-  const promocion = lineaDePromocionVigente(piezas.promocion.modo);
+  const promocion = lineaDePromocionVigente(modoDelNegocio());
   // LA PROMOCIÓN DE TEMPORADA (Black Friday de Depot, nov-2026): sus cifras
   // como hecho, o el vendedor no puede decir «$20 la alineación» y el
   // revisor la tacha. Fuera de fechas o sin promo en la política, null.

@@ -21,7 +21,7 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 const RAIZ_APP = resolve(AQUI, "..", "..");
 const argv = process.argv.slice(2);
 const REPS = Number(argv[argv.indexOf("--reps") + 1] ?? 2) || 2;
-const BASE = 3400;
+const BASE = 3700;
 const DB = `autoventa_sim_4x3_${process.pid}`;
 const DB_URL = `postgresql://${process.env.USER}@localhost/${DB}`;
 const LOG = join(process.env.TMPDIR ?? "/tmp", `sim-4x3-${process.pid}.log`);
@@ -29,9 +29,11 @@ const LOG = join(process.env.TMPDIR ?? "/tmp", `sim-4x3-${process.pid}.log`);
 const CONVERSACIONES = [
   ["Hola buenas", "precio de 4 llantas 185/65R14", "la kenda, cotíceme las 4", "Entonces el valor real es $88.24?"],
   ["Buenas tardes", "185/65R14 tiene?", "cotíceme 4 kenda", "Entonces cuánto sale cada llanta?"],
+  // 10-dic-2026: con 2 llantas el 4x3 no aplica y sigue el 25 % (no se suman).
+  { dos: true, mensajes: ["Hola", "necesito 2 llantas 185/65R14", "cotíceme 2 kenda"] },
 ];
 
-const proc = spawn("node", [join(AQUI, "sim.mjs"), "--sin-build", "--debounce", "1500", "--db", DB,
+const proc = spawn("node", [join(AQUI, "sim.mjs"), "--sin-build", "--verboso", "--debounce", "1500", "--db", DB,
   "--puerto", String(BASE + 10), "--puerto-bot", String(BASE + 5), "--puerto-graph", String(BASE + 11),
   "--puerto-contifico", String(BASE + 12), "--puerto-stub", String(BASE + 13)], { cwd: RAIZ_APP, env: process.env, detached: true });
 const salida = createWriteStream(LOG);
@@ -55,6 +57,8 @@ try {
   const sql = postgres(DB_URL, { prepare: false, max: 1, onnotice: () => {} });
   const [fila] = await sql`select value from settings where key = 'pieces_config'`;
   const modoProd = fila?.value?.promocion?.modo ?? "(por defecto)";
+  const promos = await sql`select nombre, tipo, activa, parametros, origen from promociones order by id`;
+  console.log("promociones en la base:", promos.map((x) => `${x.nombre} [${x.tipo}${x.parametros?.todas ? ", todas" : ""}, ${x.activa ? "prendida" : "apagada"}, ${x.origen}]`).join(" · "));
   await sql`insert into settings (key, value) values ('pieces_config', ${sql.json({ ...(fila?.value ?? {}), promocion: { ...(fila?.value?.promocion ?? {}), modo: "3x4" } })})
             on conflict (key) do update set value = excluded.value`;
   await sql.end();
@@ -62,7 +66,9 @@ try {
   await pausa(32_000); // la configuración de piezas se cachea 30 s
 
   for (let rep = 1; rep <= REPS; rep++) {
-    for (const [i, mensajes] of CONVERSACIONES.entries()) {
+    for (const [i, conv] of CONVERSACIONES.entries()) {
+      const mensajes = Array.isArray(conv) ? conv : conv.mensajes;
+      const dos = !Array.isArray(conv) && conv.dos;
       await carril.reiniciar();
       const turnos = await carril.correrTurnos(mensajes);
       const estado = await carril.estadoFinal();
@@ -73,8 +79,14 @@ try {
       const ultimo = turnos.at(-1)?.bot?.map((b) => b.texto).join("\n") ?? "";
       const problemas = [];
       if (!q) problemas.push("no hubo cotización");
-      else if (cant % 4 === 0 && Math.abs(Number(q.total) - Math.round(cant / 4 * 3 * lista * 100) / 100) > 0.001) problemas.push(`total ${q.total} ≠ ${cant / 4 * 3} × ${lista}`);
-      if (!/gratis/i.test(ultimo)) problemas.push("la explicación no dice que la 4.ª va gratis");
+      else if (!dos && cant % 4 === 0 && Math.abs(Number(q.total) - Math.round(cant / 4 * 3 * lista * 100) / 100) > 0.001) problemas.push(`total ${q.total} ≠ ${cant / 4 * 3} × ${lista}`);
+      if (dos) {
+        const venta = Number(item?.salePriceWithTax ?? 0);
+        if (q && cant !== 2) problemas.push(`cotizó ${cant}, no 2`);
+        if (q && Math.abs(Number(q.total) - Math.round(2 * venta * 100) / 100) > 0.011) problemas.push(`total ${q.total} ≠ 2 × ${venta}`);
+        if (q && Math.abs(venta - Math.round(lista * 75) / 100) > 0.011) problemas.push(`con 2 no salió el 25 %: ${venta} de ${lista}`);
+        if (/gratis/i.test(ultimo)) problemas.push("con 2 llantas dijo «gratis»");
+      } else if (!/gratis/i.test(ultimo)) problemas.push("la explicación no dice que la 4.ª va gratis");
       if (lista && /\$\s?(?:22[.,]0\d)/.test(ultimo)) problemas.push("nombra el ahorro por llanta como precio");
       if (problemas.length) fallas++;
       console.log(`\n${problemas.length ? "✗" : "✓"} conv ${i + 1} · rep ${rep}${q ? ` · ${q.numero} ${cant} × $${lista} = $${q.total}` : ""}${problemas.length ? `  — ${problemas.join(" · ")}` : ""}`);

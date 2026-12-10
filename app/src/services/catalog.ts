@@ -23,7 +23,8 @@ import { formatTireSize, parseTireSize, type TireSize } from "../domain/tireSize
 import { normalizarTipo, tipoDeProducto } from "../domain/tireTypes.js";
 import { itemsDeLaLista, itemsDeProveedores, leerListaDeProveedoresGuardada, leerListaGuardada } from "./fuentes/listaDePedido.js";
 import { aplicarPreciosEspeciales, msHastaElProximoCambio } from "../domain/preciosEspeciales.js";
-import { aplicarPromociones, msHastaElProximoCambioDePromociones, preciosBaseDe, type PrecioBase, type Promocion } from "../domain/promociones.js";
+import { fijarCodigosEn4x3 } from "../domain/promocion.js";
+import { aplicarPromociones, codigosEn4x3, msHastaElProximoCambioDePromociones, preciosBaseDe, type PrecioBase, type Promocion } from "../domain/promociones.js";
 import { promocionesParaElCatalogo } from "./promociones.js";
 import { fijarTemporadaDelPanel } from "../domain/promocionDeTemporada.js";
 import { fijarPromocionesDelPanel } from "../domain/promocionesComoHecho.js";
@@ -157,6 +158,8 @@ async function armarCatalogo(resultado: ResultadoDeCatalogo, fuente: IdFuente): 
     console.log(`🏷️ Promoción «${informe.nombre}»: ${informe.aplicadas} llantas`
       + (informe.omitidas.length ? `, ${informe.omitidas.length} sin aplicar (${informe.omitidas.slice(0, 5).map((o) => `${o.codigo}: ${o.motivo}`).join("; ")})` : ""));
   }
+  // Las llantas con 4x3 vigente: las únicas que se dicen «4x3» (10-dic-2026).
+  fijarCodigosEn4x3(codigosEn4x3(resultado.items));
   programarCambioDePrecios(promos, politicaSembrada);
   promosDelCatalogo = promos;
   preciosBase = bases;
