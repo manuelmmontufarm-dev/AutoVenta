@@ -14,12 +14,19 @@
  */
 import { politica } from "../negocio/politica.js";
 import { MARCAS_DE_LLANTA_CONOCIDAS } from "./marcasDeLlanta.js";
+import { loQueEscribioElCliente } from "./medioDelCliente.js";
 
 const normalizar = (t: string) => (t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** «¿Me puede enviar una foto?», «foto de las dos», «mándeme fotos», «quiero verlas en foto». */
+/**
+ * «¿Me puede enviar una foto?», «foto de las dos», «mándeme fotos», «quiero verlas en foto».
+ *
+ * Solo sobre lo que el cliente ESCRIBIÓ o DIJO (Sprint 3, 9-dic-2026): el
+ * marcador «[El cliente mandó una foto. Se lee: …]» lo escribe el sistema y
+ * mandar una foto no es pedirla (Competimotor 3625, 2144; Mundillantas 59).
+ */
 export function pideFotos(texto: string | null | undefined): boolean {
-  const n = normalizar(texto ?? "");
+  const n = normalizar(loQueEscribioElCliente(texto));
   return /\bfotos?\b|\bfotito\w*\b|\bimagen(?:es)?\s+(?:real\w*|de\s+(?:la|las|esa|esas)\s+llantas?)\b/.test(n)
     && !/\bfoto\s+del?\s+(?:costado|lateral)\b|\ble\s+(?:mando|envio|paso)\s+(?:la\s+|una\s+)?foto\b|\bte\s+mando\b/.test(n);
 }

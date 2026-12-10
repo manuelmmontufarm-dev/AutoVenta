@@ -276,9 +276,12 @@ describe("D · Competimotor: el segundo seguimiento no repite la lista del prime
     expect(uno).toBe("🛞 Su cotización de *4 llantas TOURADOR FORCE A/T X 225/65R17* sigue vigente. Pagando en efectivo o transferencia le queda en *$120.50* c/u (*$482.00* las 4). ¿Se la separo?");
   });
 
-  it("segundo: lo incluido + ubicación + «¿le agendo una cita?», distinto del primero", () => {
-    const uno = buildContextualFollowUpMessage(conPregunta, "in_window_first");
-    const dos = buildContextualFollowUpMessage(conPregunta, "in_window_second");
+  // Sprint 3 (auditoría 9-dic, decisión de Manuel): la cita SOLO con cotización
+  // enviada; sin ella el 2.º pregunta por la llanta (ver s3SeguimientosLeenElChat).
+  it("segundo (con cotización): lo incluido + ubicación + «¿le agendo una cita?», distinto del primero", () => {
+    const cotizada = { ...conPregunta, stage: "cotizacion_enviada" as const, quoteNumber: "COT-X" };
+    const uno = buildContextualFollowUpMessage(cotizada, "in_window_first");
+    const dos = buildContextualFollowUpMessage(cotizada, "in_window_second");
     expect(dos).toMatch(/nitrógeno/);
     expect(dos).toMatch(/Vía Quevedo/);
     expect(dos).toMatch(/¿Le agendo una cita\?/);

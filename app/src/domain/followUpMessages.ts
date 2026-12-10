@@ -3,6 +3,7 @@ import { lineaDeLista, preguntaDeLaLista, type LineaDeLista } from "./listaDeOpc
 import { nombreSaludable } from "./saludo.js";
 import { INVITACION_COMPRA_A_DISTANCIA, type SinVisita } from "./compraADistancia.js";
 import { esElDiaDeLaVisita, yaPasoElDiaDeLaVisita } from "./fechaDeVisita.js";
+import type { ObjecionALaLlanta, OrigenDeLaLlanta } from "./llantaDelSeguimiento.js";
 
 export type FollowUpMessageKind =
   | "in_window_first"
@@ -129,7 +130,37 @@ export interface FollowUpMessageContext {
    * recomendada de la lámina) y su precio en efectivo o transferencia por
    * llanta. `efectivo: null` = no hay un precio fiable: no se dice ninguno.
    */
-  recomendada?: { nombre: string; efectivo: number | null; cantidad: number } | null;
+  recomendada?: LlantaDelSeguimiento | null;
+}
+
+/**
+ * La llanta del 1.º seguimiento, con lo que se sabe de ella por HECHOS (Sprint 3,
+ * auditoría 9-dic). Los campos nuevos son opcionales: sin ellos (quien no los
+ * junta) el texto sale como antes.
+ */
+export interface LlantaDelSeguimiento {
+  nombre: string;
+  efectivo: number | null;
+  cantidad: number;
+  /** Cotizada → elegida por el cliente → recomendada por la lámina: en ese orden manda. */
+  origen?: OrigenDeLaLlanta;
+  /** La medida de ESA llanta (catálogo o cotización), no la de la ficha. `null` = no se nombra medida. */
+  medida?: string | null;
+  /**
+   * El cliente escribió (o mandó en foto) esa medida, o ya hay cotización. En
+   * `false` el seguimiento no nombra una llanta con medida: pide la medida (3640:
+   * «185/15» → «WINRUN R330 185R15» de una lámina de 185/55 y 185/60).
+   */
+  medidaConfirmada?: boolean;
+  /**
+   * La medida que el cliente SÍ escribió, cuando no es la de la llanta (3640:
+   * «185/15» → 185R15 contra 185/55R15). Con ella la pregunta nombra las dos.
+   */
+  medidaDelCliente?: string | null;
+  /** Lo último del cliente fue «está caro» o un rechazo (`objecionALaLlanta`). */
+  objecion?: ObjecionALaLlanta | null;
+  /** La más barata de su medida, si es OTRA y cuesta menos (para el «está caro» / rechazo). */
+  masBarata?: { nombre: string; medida: string | null; efectivo: number | null; cantidad: number } | null;
 }
 
 /** Seguimiento de la única opción cuando el precio ya se pidió: sin «¿se la cotizo?». */
@@ -254,38 +285,98 @@ const dinero = (v: number) => `$${v.toFixed(2)}`;
  * Los dos seguimientos de Competimotor (Sprint 4, familia F-05 D). En la
  * auditoría 138 chats recibieron dos seguimientos con la lista entera repetida
  * («Estas son las opciones…» y «Sigo pendiente de las opciones…») y respondieron
- * 31. Lo que sí revivió chats fue una pregunta de sí/no (605, 636). Cada uno
- * aporta algo distinto:
- *  1.º la llanta (cotizada, elegida o recomendada) con su precio en efectivo
- *      o transferencia y una pregunta de sí/no;
- *  2.º lo incluido en la compra + dónde queda + «¿Le agendo una cita?».
- * Con cotización el 1.º pregunta «¿Se la separo?»; sin cotización, «¿se la
- * cotizo?», que es la oferta que el «sí» del cliente sabe abrir
- * (`ofertaVigente`). Devuelve null si no hay llanta que nombrar.
+ * 31. Lo que sí revivió chats fue una pregunta de sí/no (605, 636).
+ *
+ * SPRINT 3 (auditoría 9-dic-2026, «seguimiento que no lee el chat»: 66 errores
+ * en 57 chats; «¿Le agendo una cita?» respondido el 4 %): el texto sale de los
+ * HECHOS de la conversación, no de una plantilla fija.
+ *  · La llanta nombrada: cotizada → elegida por el cliente → recomendada
+ *    (3810 eligió la Winrun y le recordaron la Kenda). Con su PROPIA medida,
+ *    nunca la de la ficha pegada a otra llanta.
+ *  · Sin medida confirmada por el cliente no se nombra llanta: se pide la
+ *    medida (3640, 2664, 2770, 2927).
+ *  · Tras «está caro» o un rechazo no se recuerda la misma: la más barata de su
+ *    medida si es otra, o ninguna (3038, 2022, 2052, 2892).
+ *  · «¿Le agendo una cita?» SOLO con cotización; sin ella el 2.º pregunta por
+ *    la llanta y no repite el INCLUYE (422, 3461, Mundillantas 206).
+ *  · La dirección va una sola vez: si el mensaje lleva el bloque de mapas, la
+ *    frase «Estamos en…» no (Mundillantas 33).
+ * Devuelve null si no hay nada concreto que decir (sigue el resto de reglas).
  */
 function seguimientoConPreguntaDeSiNo(
   context: FollowUpMessageContext,
   kind: FollowUpMessageKind,
   datos: { incluido: string; direccion: string },
 ): string | null {
-  if (kind === "in_window_second") {
-    const incluido = datos.incluido.trim().replace(/[.\s]+$/, "");
-    const donde = datos.direccion.trim() ? ` Estamos en ${datos.direccion.trim()}.` : "";
-    return `😊 ${incluido}.${donde} ¿Le agendo una cita?`;
-  }
-  const llanta = context.recomendada?.nombre?.trim() || context.selectedProductLabel?.trim() || null;
-  if (!llanta) return null;
-  const size = context.tireSize ? ` ${context.tireSize}` : "";
-  const cantidad = context.recomendada?.cantidad ?? context.selectedQuantity ?? null;
-  const efectivo = context.recomendada?.efectivo ?? null;
-  const precio = efectivo !== null && efectivo > 0
-    ? ` Pagando en efectivo o transferencia le queda en *${dinero(efectivo)}* c/u${cantidad && cantidad > 1 ? ` (*${dinero(Math.round(efectivo * cantidad * 100) / 100)}* las ${cantidad})` : ""}.`
+  const r = context.recomendada ?? null;
+  const llanta = r?.nombre?.trim() || context.selectedProductLabel?.trim() || null;
+  // Sin el hecho del origen (quien no lo junta), la cotización la marca quoteNumber como antes.
+  const cotizada = r?.origen ? r.origen === "cotizada" : Boolean(context.quoteNumber);
+  const medida = r && r.medida !== undefined ? r.medida : context.tireSize ?? null;
+  const conMedida = (nombre: string, m: string | null | undefined) => `${nombre}${m ? ` ${m}` : ""}`;
+  const cantidad = r?.cantidad ?? context.selectedQuantity ?? null;
+  const enEfectivo = (efectivo: number | null | undefined, n: number | null) => efectivo !== null && efectivo !== undefined && efectivo > 0
+    ? ` En efectivo o transferencia le queda en *${dinero(efectivo)}* c/u${n && n > 1 ? ` (*${dinero(Math.round(efectivo * n * 100) / 100)}* las ${n})` : ""}.`
     : "";
-  if (context.quoteNumber) {
-    const juego = cantidad ? `${cantidad} llantas ` : "";
-    return `🛞 Su cotización de *${juego}${llanta}${size}* sigue vigente.${precio} ¿Se la separo?`;
+
+  // «Está caro» o «ninguna»: la misma no se recuerda. La más barata de su medida
+  // si es otra; si no hay, una pregunta abierta que no nombra llanta.
+  if (r?.objecion) {
+    const barata = r.masBarata ?? null;
+    if (barata) {
+      const cual = `*${conMedida(barata.nombre, barata.medida)}*`;
+      const precio = enEfectivo(barata.efectivo, barata.cantidad);
+      return kind === "in_window_second"
+        ? `😊 Si busca algo más económico, tengo la ${cual}.${precio} ¿Se la cotizo?`
+        : r.objecion === "precio"
+          ? `🛞 Le entiendo con el precio. La más económica que tengo en su medida es la ${cual}.${precio} Si le sirve, ¿se la cotizo?`
+          : `🛞 Si esa no le convenció, la más económica que tengo en su medida es la ${cual}.${precio} Si le sirve, ¿se la cotizo?`;
+    }
+    return kind === "in_window_second"
+      ? "😊 Sigo a la orden: si me dice cuánto quiere invertir o qué marca prefiere, le busco otra opción en su medida. ¿Le ayudo?"
+      : "🛞 Si me cuenta cuánto quiere invertir o qué marca prefiere, le busco otra opción en su medida. ¿Le ayudo con eso?";
   }
-  return `🛞 Le recuerdo la que le recomendé: *${llanta}${size}*.${precio} Si le sirve, ¿se la cotizo?`;
+
+  // Sin medida confirmada por el cliente (y sin cotización) no se nombra una
+  // llanta con medida: lo pendiente es la medida.
+  if (r && r.medidaConfirmada === false && !cotizada) {
+    const suya = r.medidaDelCliente?.trim();
+    const otra = r.medida?.trim();
+    if (suya && otra && suya !== otra) {
+      return kind === "in_window_second"
+        ? `😊 Cuando pueda, ¿me confirma si su llanta es *${suya}* o *${otra}*? Con eso le dejo el precio exacto.`
+        : `🛞 Usted me escribió *${suya}* y la que le mostré es *${otra}*: no son la misma medida. Para darle el precio exacto, ¿me confirma qué dice el costado de su llanta o me manda una foto?`;
+    }
+    return kind === "in_window_second"
+      ? "😊 Cuando pueda, ¿me confirma la medida que dice el costado de su llanta? Con eso le dejo el precio exacto."
+      : "🛞 Para darle el precio exacto solo me falta confirmar su medida: ¿me escribe la que dice el costado de su llanta (ej. 205/55R16) o me manda una foto?";
+  }
+
+  if (kind === "in_window_second") {
+    if (cotizada) {
+      const incluido = datos.incluido.trim().replace(/[.\s]+$/, "");
+      // La dirección, UNA vez: si el bloque de mapas va pegado, la frase sobra.
+      const donde = datos.direccion.trim() && !followUpNeedsStoreLinks(context, kind) ? ` Estamos en ${datos.direccion.trim()}.` : "";
+      return `😊 ${incluido}.${donde} ¿Le agendo una cita?`;
+    }
+    if (!llanta) return null;
+    return r?.origen === "elegida"
+      ? `😊 Sigo pendiente de la que eligió, la *${conMedida(llanta, medida)}*. ¿Se la cotizo?`
+      : `😊 Sigo pendiente de la *${conMedida(llanta, medida)}*. Si le sirve, ¿se la cotizo?`;
+  }
+
+  if (!llanta) return null;
+  const precio = r?.efectivo !== null && r?.efectivo !== undefined && r.efectivo > 0
+    ? ` Pagando en efectivo o transferencia le queda en *${dinero(r.efectivo)}* c/u${cantidad && cantidad > 1 ? ` (*${dinero(Math.round(r.efectivo * cantidad * 100) / 100)}* las ${cantidad})` : ""}.`
+    : "";
+  if (cotizada) {
+    const juego = cantidad ? `${cantidad} llantas ` : "";
+    return `🛞 Su cotización de *${juego}${conMedida(llanta, medida)}* sigue vigente.${precio} ¿Se la separo?`;
+  }
+  if (r?.origen === "elegida") {
+    return `🛞 Sobre la que eligió, la *${conMedida(llanta, medida)}*:${precio.replace(/^ Pagando/, " pagando")} Si le sirve, ¿se la cotizo?`;
+  }
+  return `🛞 Le recuerdo la que le recomendé: *${conMedida(llanta, medida)}*.${precio} Si le sirve, ¿se la cotizo?`;
 }
 
 /**
@@ -352,6 +443,22 @@ function redactarSeguimiento(
     return kind === "in_window_second"
       ? `😊 Recuerde que tiene $${amount} de descuento EXTRA sobre el precio base. Este segundo descuento aplica únicamente si ${context.activeDiscountCondition}; cumpliéndolo, el total queda en $${total}. ¿Le ayudo a coordinarlo?`
       : `${prefix}✨ Tiene $${amount} de descuento EXTRA sobre el precio base. Para recibir este segundo descuento debe cumplir: ${context.activeDiscountCondition}; así el total queda en $${total}. ¿Coordinamos el siguiente paso?`;
+  }
+
+  // SPRINT 3 (9-dic): «seguimiento_venta» SIN visita ni compromiso registrados
+  // no es una visita que recordar: la etapa llegó sola por el mapa de un turno
+  // (108, 2979, 2210 recibieron «Sobre su visita, ¿qué día…?» sin haber dicho
+  // nunca que venían). Con la política de dos seguimientos se habla de la llanta.
+  if (
+    context.seguimientoConPregunta && !context.sinVisita
+    && context.stage === "seguimiento_venta" && !context.customerCommitment && !context.visitDate
+    && (kind === "in_window_first" || kind === "in_window_second")
+  ) {
+    const distinto = seguimientoConPreguntaDeSiNo(context, kind, context.seguimientoConPregunta);
+    if (distinto) {
+      if (salida) salida.conPreguntaDeSiNo = true;
+      return distinto;
+    }
   }
 
   if (context.customerCommitment || context.stage === "seguimiento_venta") {

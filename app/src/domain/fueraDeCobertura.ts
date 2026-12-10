@@ -70,6 +70,10 @@ const OTRAS_CIUDADES: readonly (readonly [string, RegExp])[] = [
   ["Latacunga", /\blatacunga\b/],
   ["Babahoyo", /\bbabahoyo\b/],
   ["Salinas", /\bsalinas\b/],
+  // Competimotor 2210 (28-nov): «Disculpe vivo en Olon» no se leía como otra
+  // ciudad y el seguimiento le preguntó qué día pasaba (Sprint 3, 9-dic).
+  ["Olón", /\bolon\b/],
+  ["Montañita", /\bmontanita\b/],
   ["Milagro", /\bmilagro\b/],
   ["Duran", /\bdur[aá]n\b/],
   ["Otavalo", /\botavalo\b/],

@@ -1,3 +1,20 @@
+## 10-dic-2026 · Competimotor/Mundillantas · Sprint 3: la foto del cliente y los seguimientos que no leen el chat (claude/s3-foto-y-seguimientos-8df5c8 → fix/auditoria-2026-12-09)
+
+- **Qué:** (A) Mandar una foto es un hecho, no un pedido: los marcadores «[El cliente mandó una foto…]» se
+  arman y se leen en un solo lugar (`domain/medioDelCliente.ts`) y `pideFotos` mira solo lo que el cliente
+  escribió o dijo; así dejan de disparar el candado `la_foto_se_contesta`, el atajo de `preparar_opciones` y
+  el hecho «pidió FOTOS» del Guardián. (B) Los dos seguimientos de Competimotor/Mundillantas salen de hechos:
+  llanta cotizada → elegida (botón, número, marca o precio después de la lámina) → recomendada, con la medida
+  de esa llanta; sin medida confirmada piden la medida; tras «está caro» o un rechazo ofrecen la más barata
+  de su medida o no nombran llanta; si el cliente escribió otra medida, la pregunta nombra las dos; «205 x55. X16»
+  cuenta como medida escrita; «¿Le agendo una cita?» solo con cotización; «seguimiento_venta» sin
+  visita no pregunta por la visita; la dirección/mapa va una vez (`conMapasPegados` no duplica locales); el
+  Guardián de seguimientos recibe el hecho de la llanta; Olón y Montañita son otra ciudad.
+- **Por qué:** Auditoría 9-dic: 52 errores de foto en 40 chats (24 «La imagen que le mandé arriba…», 20 justo
+  tras una foto del cliente) y 66 de seguimientos en 57 chats («¿Le agendo una cita?» respondido el 4 %). En
+  el simulador: 3625 con tres fotos ya no recibe la línea; 3810 recibe la Winrun que eligió, no la Kenda.
+- **Horas:** 4
+
 ## 10-dic-2026 · Competimotor/Mundillantas · Auditoría contra Depot y línea base para medir los arreglos (fix/auditoria-2026-12-09)
 
 - **Qué:** Auditoría del 28-nov al 9-dic: 198 chats de Competimotor y 32 de Mundillantas leídos enteros, 70 de Depot
