@@ -5085,7 +5085,7 @@ export function toolItem(item: {
     // juego…): precio_hoy_con_iva es el precio NORMAL; la cotización aplica la
     // promo sola según cuántas lleve. Acá van la regla y la cifra de cada cantidad.
     ...(item.promocionPorCantidad
-      ? { promocion_por_cantidad: `${hechoDePromocionPorCantidad(item.promocionPorCantidad)}. Dísela al cliente con la cifra de SU cantidad; no inventes otra.` }
+      ? { promocion_por_cantidad: `${hechoDePromocionPorCantidad(item.promocionPorCantidad, item.minimumPriceWithTax)}. Dísela al cliente con la cifra de SU cantidad; no inventes otra.` }
       : {}),
     ...(item.regalosDePromocion?.length
       ? { regalo_de_promocion: item.regalosDePromocion.map((r) => `${nombreConVigencia(r)}: ${r.texto}`).join(" · ") }

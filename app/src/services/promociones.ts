@@ -19,7 +19,7 @@ import {
   reglaEnPalabras, tipoParaElPanel,
   type EstadoDePromocion, type FilaDePromocion, type ParametrosDePromocion, type PrecioBase, type Promocion,
   type TipoDePromocion,
-  descuentoParaTodas, esDeTemporada,
+  descuentoParaTodas, esDeTemporada, unidadConPromocion,
 } from "../domain/promociones.js";
 import type { AjusteDeTemporada } from "../domain/promocionDeTemporada.js";
 import { filasDelArchivo, numeroDelArchivo } from "./fuentes/archivo.js";
@@ -123,7 +123,7 @@ export function datosValidados(crudo: Partial<DatosDePromocion>): Required<Omit<
 /** Solo los parámetros del tipo, como números de verdad. */
 export function parametrosLimpios(tipo: TipoDePromocion, p: ParametrosDePromocion): ParametrosDePromocion {
   const n = (v: unknown) => (v === null || v === undefined || v === "" ? undefined : Number(v));
-  if (tipo === "nxm") return { lleva: n(p.lleva), paga: n(p.paga) };
+  if (tipo === "nxm") return { lleva: n(p.lleva), paga: n(p.paga), ...(p.todas === true ? { todas: true } : {}) };
   if (tipo === "enesima" && p.temporada === true) {
     // La de temporada siempre es la 2.ª llanta y sus marcas no se tocan desde el panel.
     const marcas = (Array.isArray(p.marcas) ? p.marcas : []).map((m) => String(m).trim().toUpperCase()).filter(Boolean);
@@ -302,6 +302,35 @@ export async function sembrarPromocionDeTemporada(): Promise<void> {
 }
 let descuentoYaSembrado = false;
 
+export const ORIGEN_4X3_DE_AJUSTES = "ajustes:4x3";
+
+/**
+ * EL 4x3 DE AJUSTES PASA A SER UNA PROMOCIÓN, UNA VEZ (10-dic-2026). Quien
+ * tenía «Cómo se dice el descuento» en «4 llantas por el precio de 3» (Depot)
+ * recibe una promoción «4x3» para todas las llantas, prendida: con el juego de
+ * 4 cuesta lo mismo que antes y se sigue diciendo 4x3; con 1, 2 o 3 llantas
+ * sigue el descuento de siempre. El botón de Ajustes ya no existe. No se
+ * vuelve a sembrar aunque la quiten (índice único de `origen`).
+ */
+export async function sembrar4x3DeAjustes(): Promise<void> {
+  try {
+    const [fila] = await sql<{ value: { promocion?: { modo?: string } } | null }[]>`select value from settings where key = 'pieces_config'`;
+    if (fila?.value?.promocion?.modo !== "3x4") return;
+    const [ya] = await sql<{ id: number }[]>`select id from promociones where origen = ${ORIGEN_4X3_DE_AJUSTES} limit 1`;
+    if (ya) return;
+    await sql`
+      insert into promociones (nombre, tipo, texto_extra, activa, desde, hasta, parametros, filas, origen, creada_por)
+      values ('4x3', 'nxm', null, true, null, null,
+              ${sql.json({ todas: true, lleva: 4, paga: 3 } as never)}, '[]'::jsonb, ${ORIGEN_4X3_DE_AJUSTES}, 'AutoVenta')
+      on conflict do nothing
+    `;
+    recordar(null);
+    console.log("🏷️ El «4x3» de Ajustes pasó a la pestaña Promociones (lleva 4, paga 3, en todas las llantas).");
+  } catch (error) {
+    console.warn("⚠️ No se pudo sembrar el 4x3 de Ajustes:", error instanceof Error ? error.message : error);
+  }
+}
+
 /**
  * Sin sembrar (o sin base), manda el de la política; sembrado, manda el panel:
  * apagado, vencido o quitado = 0 %, aunque la política diga 25.
@@ -413,8 +442,22 @@ export function vistaPreviaDe(
     if (vistos.has(clave(fila.codigo))) { fuera("el código está repetido en el Excel"); continue; }
     vistos.add(clave(fila.codigo));
     if (fila.medida && item.sizeLabel && fila.medida !== item.sizeLabel) { fuera(`la medida no coincide: Excel ${fila.medida}, inventario ${item.sizeLabel}`); continue; }
-    const r = efectoDeLaFila(tipo, parametros, fila, base.hoy);
+    // Las promociones no se suman (10-dic-2026): con el descuento para todas
+    // prendido, esta se cuenta sobre la lista y entra solo si le gana al precio de hoy.
+    const sobreLaLista = descuentoDeHoy(cargadas ?? [], descuentoYaSembrado) > 0 && base.lista > base.hoy;
+    const baseDeLaPromo = sobreLaLista ? base.lista : base.hoy;
+    const noLeGana = `el descuento para todas ya la deja en $${base.hoy.toFixed(2)}: las promociones no se suman y gana la más barata`;
+    const r = efectoDeLaFila(tipo, parametros, fila, baseDeLaPromo);
     if (!r.ok) { fuera(r.motivo); continue; }
+    if (sobreLaLista && r.efecto.clase === "pareja" && r.efecto.precio >= base.hoy) { fuera(noLeGana); continue; }
+    if (sobreLaLista && r.efecto.clase === "cantidad") {
+      const regla = r.efecto.regla;
+      const gana = [1, 2, 3, 4, 5, 6, 8].some((q) => {
+        const u = unidadConPromocion(regla, baseDeLaPromo, q);
+        return u !== null && u <= base.hoy + 0.005;
+      });
+      if (!gana) { fuera(noLeGana); continue; }
+    }
     const advertencias = [...r.advertencias];
     let precioPromo: number | null = null;
     let regla: string | null = null;
@@ -426,8 +469,8 @@ export function vistaPreviaDe(
         advertencias.push(`no baja del precio en efectivo de hoy ($${efectivo.toFixed(2)})`);
       }
     } else if (r.efecto.clase === "cantidad") {
-      regla = reglaEnPalabras(r.efecto.regla, base.hoy);
-      porCantidad = preciosPorCantidad({ regla: r.efecto.regla, base: base.hoy } as never);
+      regla = reglaEnPalabras(r.efecto.regla, baseDeLaPromo);
+      porCantidad = preciosPorCantidad({ regla: r.efecto.regla, base: baseDeLaPromo } as never);
       precioPromo = porCantidad[3]?.unidad ?? null;
     } else {
       regla = r.efecto.texto;

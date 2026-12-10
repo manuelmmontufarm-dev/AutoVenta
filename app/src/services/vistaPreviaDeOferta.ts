@@ -25,7 +25,7 @@
  */
 import type { CatalogItem } from "../domain/catalog.js";
 import {
-  TIPOS_DE_PROMOCION, aplicarPromociones, efectoDeLaFila, errorDeParametros, esDeTemporada, esDia, esParaTodas,
+  TIPOS_DE_PROMOCION, aplicarPromociones, efectoDeLaFila, errorDeParametros, esDeTemporada, esDia, esParaTodas, esPorCantidadParaTodas,
   estadoDePromocion, productoParaCantidad, promocionVigente, reglaEnPalabras, unidadConPromocion,
   type FilaDePromocion, type ParametrosDePromocion, type PrecioBase, type Promocion, type TipoDePromocion,
 } from "../domain/promociones.js";
@@ -425,6 +425,8 @@ export function prepararMuestra(e: EntradaDeMuestra): MuestraDeVistaPrevia {
       .filter((x): x is { fila: FilaDePromocion; item: CatalogItem } => Boolean(x.item));
     const candidatas = paraTodas
       ? e.items.filter((i) => i.minimumPriceWithTax > 0 && !deTemporada(i) && !conPromoPropia(i))
+      : esPorCantidadParaTodas(promo)
+        ? e.items.filter((i) => i.minimumPriceWithTax > 0)
       : temporada
         ? e.items.filter((i) => i.minimumPriceWithTax > 0 && (promo.parametros.marcas ?? []).includes(marcaDe(i)))
         // En el orden del catálogo, no en el del Excel: así la llanta es la misma que se ve sin haber tocado nada.

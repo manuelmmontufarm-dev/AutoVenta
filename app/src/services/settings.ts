@@ -409,7 +409,10 @@ export async function getPiecesConfig(): Promise<PiecesConfig> {
     `;
     const guardado = row?.value && typeof row.value === "object" ? row.value : {};
     const parsed = PiecesConfigSchema.safeParse({ ...ARRANQUE_DE_PIEZAS, ...guardado });
-    const value = parsed.success ? parsed.data : DEFAULT_PIECES_CONFIG;
+    // El modo «3x4» de Ajustes ya no existe (10-dic-2026): el 4x3 es una
+    // promoción de la pestaña Promociones. Lo guardado se ignora.
+    const leido = parsed.success ? parsed.data : DEFAULT_PIECES_CONFIG;
+    const value: PiecesConfig = { ...leido, promocion: { modo: "porcentaje" } };
     piecesCache = { value, at: Date.now() };
     return value;
   } catch {

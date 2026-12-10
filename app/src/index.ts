@@ -2,7 +2,7 @@
  * AutoVenta — bot de ventas de llantas por WhatsApp.
  * Punto de entrada: conecta webhook → pipeline → agente → WhatsApp.
  */
-import { sembrarDescuentoDeSiempre, sembrarPromocionDeLaPolitica, sembrarPromocionDeTemporada } from "./services/promociones.js";
+import { sembrar4x3DeAjustes, sembrarDescuentoDeSiempre, sembrarPromocionDeLaPolitica, sembrarPromocionDeTemporada } from "./services/promociones.js";
 import { business, config } from "./config.js";
 import { validarCanaryAlArrancar } from "./agent/canary.js";
 import { conElTelefonoDelTurno, instalarCompuertaDeTemporada } from "./services/temporadaDelTurno.js";
@@ -1361,6 +1361,7 @@ console.log("✅ Esquema de base de datos listo");
 await sembrarPromocionDeLaPolitica();
 await sembrarDescuentoDeSiempre();
 await sembrarPromocionDeTemporada();
+await sembrar4x3DeAjustes();
 // Calentar las métricas ya no frena el arranque (26-oct): con la base cargada
 // esa consulta tardaba y el contenedor no llegaba a contestar /health a tiempo.
 void getHubMetrics().catch((error) => console.warn("⚠️ No se pudieron precalentar las métricas:", error instanceof Error ? error.message : error));

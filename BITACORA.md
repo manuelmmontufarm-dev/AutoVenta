@@ -1,3 +1,16 @@
+## 10-dic-2026 · Todos · El 4x3 es una promoción y las promociones no se suman (feat/4x3-como-promocion)
+
+- **Qué:** (1) Se quitó el botón «Cómo se dice el descuento» de Ajustes. Una llanta se dice 4x3 solo
+  si tiene una promoción «Lleva 4, paga 3» vigente en la pestaña Promociones, y esa lleva la cuenta
+  llanta por llanta. «Lleva N, paga M» ahora puede ir en todas las llantas sin Excel. (2) Depot: se
+  sembró la promoción «4x3» para todas, prendida; con el «Descuento de siempre» también prendido,
+  4 u 8 llantas van en 4x3 y el resto con −25 %. (3) Las promociones ya no se suman: cada una se
+  cuenta sobre el precio de lista y gana la más barata, por llanta y por cantidad.
+- **Por qué:** Manuel: «quita ese botón porque no tiene sentido si no hay 25 % exacto… si quieren
+  4x3 que creen una promoción… las promociones no se suman: si tengo 25 % en Kenda y Winrun y 30 %
+  en Winrun, Winrun gana el 30 % y Kenda se queda con el 25 %».
+- **Horas:** 4
+
 ## 10-dic-2026 · Todos · Llanta ofrecida al cotizar, 4x3 llanta por llanta, una sola opción sin lámina (fix/llanta-ofrecida-4x3-una-opcion)
 
 - **Qué:** (1) La oferta «¿Le cotizo la Maxxis MAP5?» guarda el código aunque la llanta no esté en la

@@ -535,7 +535,8 @@ function franjaTemporadaDiaNoche(line: PosterLine): SatoriNode | null {
     el({ flexDirection: "column", alignItems: "flex-end", gap: 3 },
       text({ ...ANCHO(900), fontSize: 12.5, lineHeight: 1, color: ORO, whiteSpace: "nowrap" },
         falta ? `LLEVE ${falta.desde} Y AHORRE ${dinero(falta.ahorro)}`
-          : bf ? `−${bf.porcentaje}% EN CADA 2.ª LLANTA` : `PRECIO ESPECIAL · −${especial}%`),
+          : bf ? `−${bf.porcentaje}% EN CADA 2.ª LLANTA` : line.promocion === "3x4" && Number(especial) >= 24 && Number(especial) <= 26 ? "LLEVA 4, PAGA 3"
+          : `PRECIO ESPECIAL · −${especial}%`),
       falta
         ? text({ ...BARLOW(500), fontSize: 8.5, lineHeight: 1, color: "#c9c9cf", whiteSpace: "nowrap" },
             `Con ${line.quantity} ${line.quantity === 1 ? "llanta" : "llantas"} todavía no aplica${falta.hasta ? ` · válido hasta el ${falta.hasta}` : ""}`)

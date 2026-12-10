@@ -139,7 +139,7 @@ export function hechoDePromocionesDelPanel(entrada: EntradaDelHecho, para: "vend
     "PROMOCIONES CARGADAS POR EL NEGOCIO EN EL PANEL, VIGENTES HOY (fuente determinística; además de lo de arriba):",
     ...lista.map((p) => `- «${p.nombre}»: ${p.queHace}, ${enLlantas(p)}${p.vigencia ? `, ${p.vigencia}` : ""}.`),
     siempre
-      ? `- CÓMO SE CUENTAN: el descuento de siempre (${siempre} %) ya está en el precio de hoy de cada llanta, y estas promociones se cuentan SOBRE ese precio de hoy. Se SUMAN: primero el ${siempre} %, después la promoción. Si preguntan «¿se suma con el ${siempre} %?», la respuesta es SÍ, y el ejemplo es la cifra de la llanta.`
+      ? `- CÓMO SE CUENTAN: NO SE SUMAN. El descuento de siempre (${siempre} %) ya está en el precio de hoy de cada llanta; cada una de estas promociones se cuenta sola sobre el precio de lista y la llanta se lleva la que la deja MÁS BARATA. Si preguntan «¿se suma con el ${siempre} %?», la respuesta es NO: aplica la mejor de las dos, y la cifra es la de la llanta.`
       : "- CÓMO SE CUENTAN: sobre el precio de hoy de cada llanta.",
     "- Con el Black Friday de la 2.ª llanta (Falken/Kenda) NO se suman: la cotización usa la que deja la llanta más barata. Si gana la del panel, la llanta trae un precio por llanta y ese es el precio; si gana el Black Friday, trae su cuenta.",
     "- Las que dependen de la cantidad (lleva N paga M, la N.ª llanta, por par o juego, por cantidad) cambian el precio SOLO con la cantidad que piden; con otra cantidad la llanta va a su precio de hoy. La cifra exacta de cada llanta y cada cantidad viene en sus datos (promocion_por_cantidad) y en la cotización, que la aplica sola: no calcules otra.",
@@ -147,7 +147,7 @@ export function hechoDePromocionesDelPanel(entrada: EntradaDelHecho, para: "vend
   if (para === "vendedor") {
     lineas.push("- Si preguntan si hay promociones, nombra TAMBIÉN estas, en la misma frase corta. Si preguntan cómo funciona una, explícala con su regla y con la cifra de SU llanta y SU cantidad.");
   } else {
-    lineas.push("- PARA EL REVISOR: nombrar estas promociones, explicar su regla o decir que se suman con el descuento de siempre NO es error ni hecho inventado. SÍ es error negar que existen, decir que no se suman, o dar una cifra distinta a la de la llanta.");
+    lineas.push("- PARA EL REVISOR: nombrar estas promociones, explicar su regla o decir que no se suman con el descuento de siempre (aplica la que deja la llanta más barata) NO es error ni hecho inventado. SÍ es error negar que existen, decir que se suman, o dar una cifra distinta a la de la llanta.");
   }
   return lineas.join("\n");
 }

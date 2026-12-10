@@ -18,7 +18,7 @@ process.env.SELLER_PHONE ||= "x";
 const { cuentaDe4x3, renglonesDe4x3, fraseDe4x3 } = await import("../src/domain/promocion.js");
 const { respuestaDelDescuento, ahorroDeLaCotizacion, fraseDeAhorro, preguntaElPrecioPorLlanta, seExplicaComo4x3 } = await import("../src/domain/ahorro.js");
 const { buildQuote, lineaEn4x3 } = await import("../src/services/quotePdf.js");
-const { fijarPiecesConfigParaPruebas } = await import("../src/services/settings.js");
+const { fijarCodigosEn4x3 } = await import("../src/domain/promocion.js");
 
 // KENDA KR203 185/65R14 de Daniel: $88.25 normal, $66.19 con el −25 %.
 const daniel = ahorroDeLaCotizacion([{ quantity: 4, listPriceWithTax: 88.25, salePriceWithTax: 66.19 }])!;
@@ -88,16 +88,17 @@ describe("el total firmado en 4x3 cuadra con la cuenta", () => {
     listPriceWithTax: 88.25, salePriceWithTax: 66.19,
   });
 
-  it("modo 3x4: 4 llantas = 3 × $88.25 = $264.75", () => {
-    fijarPiecesConfigParaPruebas({ promocion: { modo: "3x4" } });
+  it("la llanta con la promoción 4x3: 4 llantas = 3 × $88.25 = $264.75", () => {
+    fijarCodigosEn4x3(["KR203"]);
     expect(lineaEn4x3(linea(4) as never)).toBe(true);
     expect(buildQuote([linea(4) as never], "Daniel", "593984787274").total).toBe(264.75);
   });
 
-  it("modo porcentaje o 2 llantas: la cuenta de siempre", () => {
-    fijarPiecesConfigParaPruebas({ promocion: { modo: "3x4" } });
+  it("sin la promoción 4x3 en esa llanta, o con 2 llantas: la cuenta de siempre", () => {
+    fijarCodigosEn4x3(["KR203"]);
     expect(lineaEn4x3(linea(2) as never)).toBe(false);
-    fijarPiecesConfigParaPruebas({ promocion: { modo: "porcentaje" } });
+    // El 4x3 es de OTRA llanta: esta, aunque tenga 25 %, no se dice 4x3.
+    fijarCodigosEn4x3(["OTRA"]);
     expect(lineaEn4x3(linea(4) as never)).toBe(false);
     expect(buildQuote([linea(4) as never], "Daniel", "593984787274").total).not.toBe(264.75);
   });

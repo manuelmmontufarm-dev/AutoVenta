@@ -1339,7 +1339,9 @@ export const PASOS: readonly PasoDeSalida[] = [
       const { texto: limpio, quitadas } = sinFrasesDelTema(texto, (frase) =>
         esFraseDelDescuento(frase)
         // En 4x3 el promedio por llanta no es un precio de la cuenta: sale.
-        || (en4x3 && frase.includes(ahorro.precioConDescuento.toFixed(2))));
+        || (en4x3 && frase.includes(ahorro.precioConDescuento.toFixed(2)))
+        // Y los renglones sueltos del modelo («Llanta 4: GRATIS»): la cuenta ya va completa arriba.
+        || (en4x3 && /\bllanta\s*\d\b[^\n]*:|\bgratis\b/i.test(frase)));
       const respuesta = respuestaDelDescuento(ahorro, ctx.textoDelCliente);
       console.log(`🏷️ Conv ${ctx.conversation.id}: el cliente habló del descuento; va el de su cotización${quitadas.length ? ` y salen ${quitadas.length} frases del modelo` : ""}.`);
       return limpio.trim() ? `${respuesta}\n---\n${limpio}` : respuesta;

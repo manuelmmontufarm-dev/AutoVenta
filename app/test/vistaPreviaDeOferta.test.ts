@@ -445,7 +445,8 @@ describe("Depot: el descuento de siempre y el Black Friday de temporada", () => 
     const c = catalogo(depot, [temporada, deSiempre]);
     const m = V.prepararMuestra(entrada(c, { temporada: TEMPORADA, foco: { clase: "borrador", borrador: { tipo: "monto", ejemplo: { monto: 5 } } } }));
     expect(m.producto.brand).toBe("WINRUN");
-    expect(m.producto.minimumPriceWithTax).toBe(70);
+    // 10-dic-2026: no se suman. $5 menos sobre la lista ($95) pierde contra el −25 % ($75).
+    expect(m.producto.minimumPriceWithTax).toBe(75);
   });
 });
 

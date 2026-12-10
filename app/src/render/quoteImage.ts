@@ -13,7 +13,7 @@ import { renderAsync } from "@resvg/resvg-js";
 import { type CatalogAvailability, type CatalogItem } from "../domain/catalog.js";
 import { ETIQUETA_FOTO_REFERENCIAL } from "../domain/catalogMedia.js";
 import { medidaEstaPedida } from "../domain/medidaPedida.js";
-import { modoDePromocion } from "../domain/promocion.js";
+import { modoDelCodigo, modoDePromocion } from "../domain/promocion.js";
 import { hastaEnPalabras, marcaConSegundaLlanta, segundaLlantaDe, type SegundaLlanta } from "../domain/promocionDeTemporada.js";
 import { politica } from "../negocio/politica.js";
 import type { ConfigDeTema } from "../domain/temaDePieza.js";
@@ -167,7 +167,9 @@ export function toPosterLine(
   vitrina?: { ahora?: Date; cantidad?: number | null },
 ): PosterLine {
   const profile = profiles[line.brand.trim().toUpperCase()];
-  const modo = modoDePromocion(promocion);
+  // 10-dic-2026: la llanta se dice 4x3 si TIENE esa promoción (la vista previa
+  // del panel todavía puede pedirlo a mano para dibujar un borrador).
+  const modo = modoDelCodigo(line.code) === "3x4" ? "3x4" : modoDePromocion(promocion);
   const promo = politica.promocionDeTemporada;
   // El sello «−60 % en cada 2.ª llanta» solo va si esa promo es la que el
   // cliente va a pagar. Con una promoción del panel más barata (25-nov: 20 %
