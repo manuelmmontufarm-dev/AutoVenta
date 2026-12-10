@@ -1,3 +1,14 @@
+## 10-dic-2026 · Todos · /venta marca la venta solo con factura y monto (fix/venta-gana-con-factura)
+
+- **Qué:** En /venta (y en Validar del panel) el paso 1 «Validar número» ya no pasa el chat a «ganado».
+  El chat se marca recién en el paso 2, cuando se guardan el número de factura Y el monto; sin monto
+  el paso 2 tampoco se acepta. La página ahora dice en el paso 1 «Todavía NO es una venta: falta el
+  número de factura y el monto».
+- **Por qué:** Carlos validó el chat 3500 el 8-dic y cerró sin el paso 2: el chat quedó ganado sin
+  factura, Métricas no lo contaba y «Las dos marcas» sí. Manuel: «si se pide número de factura y
+  monto», «arréglalo».
+- **Horas:** 1
+
 ## 10-dic-2026 · Competimotor y Mundillantas · Métricas de «Las dos marcas» rehecha y las ventas cuentan igual en todos lados (feat/metricas-las-dos)
 
 - **Qué:** (1) «Las dos marcas» contaba como venta todo ticket cerrado como ganado; Métricas de cada

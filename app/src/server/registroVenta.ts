@@ -3,7 +3,8 @@
  *
  * Pública, sin login: se les pasa un enlace con clave (`/venta?k=…`) y listo.
  * Paso 1: su nombre y el número del comprador → se valida y se guarda siempre.
- * Paso 2: la factura o referencia, sobre ese mismo registro.
+ * Paso 2: la factura o referencia y el monto, sobre ese mismo registro. Recién
+ * ahí el chat pasa a «ganado»: el paso 1 solo valida el número.
  * La lógica vive en `services/registroDeVentas.ts`; acá solo el HTTP y el HTML.
  */
 import express from "express";
@@ -176,9 +177,7 @@ export function paginaDeRegistro(nombreNegocio: string): string {
     dato(dl, "Nombre en el chat", v.cliente);
     dato(dl, "Último mensaje", fecha(v.ultimoMensajeAt));
     if (v.vinoDeWhatsapp) dato(dl, "Cotización del bot", v.cotizaciones > 0 ? "Sí" : "No");
-    $("guardado").textContent = "Número guardado a nombre de " + v.vendedor + "."
-      + (v.efectoEnTicket === "marcado_ganado" ? " El chat quedó como venta ganada en el panel." : "")
-      + (v.efectoEnTicket === "ya_ganado" ? " El chat ya estaba como venta ganada: esta factura se suma a ese ticket como otra compra." : "")
+    $("guardado").textContent = "Todavía NO es una venta: falta el número de factura y el monto. Sin los dos no se registra."
       + (r.yaRegistradaPor ? " Ojo: este número ya lo registró hoy " + r.yaRegistradaPor + "." : "");
     $("paso").textContent = "Paso 2 de 2 · Factura o referencia";
     $("factura").value = ""; $("monto").value = ""; error2.textContent = "";
@@ -224,8 +223,10 @@ export function paginaDeRegistro(nombreNegocio: string): string {
       $("enviar2"), "Guardar factura", error2, function (j) {
         f2.style.display = "none"; $("corregir").hidden = true;
         $("listo").hidden = false;
-        $("listo").textContent = "Listo. Factura " + j.venta.factura
-          + (j.venta.monto != null ? " por $" + Number(j.venta.monto).toFixed(2) : "") + " guardada.";
+        $("listo").textContent = "Listo. Venta registrada con la factura " + j.venta.factura
+          + (j.venta.monto != null ? " por $" + Number(j.venta.monto).toFixed(2) : "") + "."
+          + (j.venta.efectoEnTicket === "marcado_ganado" ? " El chat quedó como venta ganada en el panel." : "")
+          + (j.venta.efectoEnTicket === "ya_ganado" ? " El chat ya estaba como venta ganada: esta factura se suma como otra compra." : "");
         $("paso").textContent = "Venta registrada";
       });
   });
@@ -377,9 +378,8 @@ export function createRegistroVentaRouter(): express.Router {
       res.status(400).json({ ok: false, error: "Escribe el número de factura o la referencia." });
       return;
     }
-    // El monto es opcional para la API (los enlaces viejos solo mandan la
-    // factura); la página lo pide. Sin él la venta queda «factura pendiente».
-    if (String(cuerpo.monto ?? "").trim() && leerMonto(cuerpo.monto) == null) {
+    // Sin monto no hay venta (10-dic-2026): el chat pasa a ganado recién con los dos datos.
+    if (leerMonto(cuerpo.monto) == null) {
       res.status(400).json({ ok: false, campo: "monto", error: "Revisa el monto: escribe solo el número, por ejemplo 230.50." });
       return;
     }
