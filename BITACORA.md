@@ -1,3 +1,14 @@
+## 10-dic-2026 · Competimotor/Mundillantas · Sprint 3: el seguimiento lee la elección con los dueños del Sprint 2 (claude/s3-foto-y-seguimientos-8df5c8 → fix/auditoria-2026-12-09)
+
+- **Qué:** «Qué eligió el cliente» en los seguimientos sale de `loQueEligio` (`domain/eleccionDelCliente.ts`:
+  posición/botón, marca o modelo, precio contra `metadata.lista`) y de la oferta de UNA llanta guardada al
+  enviar que el cliente aceptó (`ofertaVigente` + `aceptaLaOferta`). Se borraron las copias propias
+  (`posicionDelBoton`, `posicionPorPrecio`).
+- **Por qué:** Mundillantas 281: le ofrecieron la Townhall TH-93 por texto, dijo «Si / Cuánto salen» y los
+  seguimientos le recordaron la Kenda KR20. En el simulador, con el hecho de la oferta como se guarda hoy,
+  los dos seguimientos nombran la TH-93 y el Guardián los aprueba.
+- **Horas:** 1
+
 ## 10-dic-2026 · Competimotor/Mundillantas · Sprint 3: fuera de cobertura sin visita inventada (claude/s3-foto-y-seguimientos-8df5c8 → fix/auditoria-2026-12-09)
 
 - **Qué:** «Sector norte de Quito» cuenta como decir dónde está (fuera de cobertura para Santo Domingo); el

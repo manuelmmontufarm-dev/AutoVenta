@@ -7,14 +7,17 @@
  *   · 3038: «La verdad ninguna gracias» y al otro día la Falken de $809.60.
  *   · 2022 / 2052: «Muy caro» y otra vez «¿Se la separo?» con el mismo precio.
  *
- * Puro: lee lo que el CLIENTE escribió o tocó (botón, número, marca, precio) y
- * lo que la lámina GUARDÓ; nunca el texto del bot. Lo junta
+ * Puro: lee lo que el CLIENTE escribió o tocó (botón, número, marca, precio, el
+ * sí a una oferta) y los hechos guardados al enviar; nunca el texto del bot. Lo junta
  * `services/followUps.ts` (`llantaDelSeguimiento`) y lo escribe
  * `domain/followUpMessages.ts`.
  */
 import { esObjecionDePrecio } from "./objecionDePrecio.js";
 import { loQueEscribioElCliente } from "./medioDelCliente.js";
-import { posicionElegida, type LineaDeLista } from "./listaDeOpciones.js";
+import { loQueEligio, type Escalones, type OpcionListada } from "./eleccionDelCliente.js";
+import { posicionElegida } from "./listaDeOpciones.js";
+import type { OpcionDeVitrina } from "./eleccionDeVitrina.js";
+import { aceptaLaOferta, ofertaVigente, type FilaDelHilo } from "./ofertaVigente.js";
 import { mantieneLaVenta } from "./sinSeguimiento.js";
 
 /** De dónde sale la llanta que nombra el seguimiento: en este orden manda. */
@@ -62,25 +65,43 @@ export function objecionALaLlanta(respuestasDelMasNuevo: readonly (string | null
   return null;
 }
 
-/** «opcion:2:c1» (el id del botón que tocó) → 2. */
-export function posicionDelBoton(botonId: string | null | undefined): number | null {
-  const m = /^opcion:(\d+)\b/.exec(botonId ?? "");
-  return m ? Number(m[1]) : null;
-}
-
 /**
- * «2 necesito de 110.40» (3225): el cliente nombra la opción por SU precio. El
- * número tiene que coincidir al centavo con un precio por llanta (tarjeta o
- * efectivo) o un total de UNA sola línea de la lista que vio.
+ * LA QUE ELIGIÓ EL CLIENTE, leída del hilo del ciclo con los dueños únicos del
+ * Sprint 2 — nunca con lecturas propias ni del texto del bot:
+ *   · `loQueEligio` (`domain/eleccionDelCliente.ts`): posición («la 2», que es
+ *     también lo que deja el botón), marca o modelo, y el precio que la lista
+ *     mostró («2 necesito de 110.40», 3225), contra `metadata.lista` de la lámina.
+ *   · La oferta de UNA llanta guardada al enviar (`metadata.oferta`,
+ *     `ofertaVigente`) que el cliente aceptó (`aceptaLaOferta`): Mundillantas
+ *     281, «¿Le cotizo la TOWNHALL TH-93?» → «Si» → «Cuánto salen».
+ * Mira los mensajes del cliente desde `desde` (lo posterior a la lámina), del
+ * más nuevo al más viejo; el primero que señala una llanta manda.
  */
-export function posicionPorPrecio(texto: string | null | undefined, lista: readonly LineaDeLista[]): number | null {
-  const escrito = loQueEscribioElCliente(texto);
-  const numeros = [...escrito.matchAll(/\$?\s*(\d{2,4}(?:[.,]\d{1,2})?)/g)]
-    .map((m) => Number(m[1].replace(",", ".")))
-    .filter((v) => Number.isFinite(v) && v >= 20);
-  if (!numeros.length) return null;
-  const iguales = (a: number, b: number | null | undefined) => b !== null && b !== undefined && Math.abs(a - b) < 0.005;
-  const coinciden = lista.filter((l) => numeros.some((v) =>
-    iguales(v, l.precio) || iguales(v, l.total) || iguales(v, l.efectivo ?? null) || iguales(v, l.totalEfectivo ?? null)));
-  return coinciden.length === 1 ? coinciden[0].n : null;
+export function laElegidaEnElHilo(input: {
+  /** Las filas del ciclo, de la más vieja a la más nueva. */
+  hilo: readonly FilaDelHilo[];
+  /** Índice de la primera fila posterior a la lámina (0 si no hubo lámina). */
+  desde: number;
+  vitrina: readonly OpcionDeVitrina[];
+  escalones: Escalones | null;
+  lista: readonly OpcionListada[] | null;
+}): string | null {
+  const { hilo, desde, vitrina, escalones, lista } = input;
+  for (let i = hilo.length - 1; i >= Math.max(0, desde); i--) {
+    const fila = hilo[i];
+    if (fila.role !== "user") continue;
+    const texto = loQueEscribioElCliente(typeof fila.content === "string" ? fila.content : "");
+    if (!texto) continue;
+    const salientes: string[] = [];
+    for (let j = i - 1; j >= 0 && salientes.length < 3; j--) {
+      const previa = hilo[j];
+      if (previa.role === "assistant" && previa.type !== "note" && typeof previa.content === "string") salientes.unshift(previa.content);
+    }
+    const anterior = salientes.length ? salientes.join("\n") : null;
+    const eligio = vitrina.length ? loQueEligio(texto, anterior, null, vitrina, escalones, 0, null, lista) : null;
+    if (eligio && "codigo" in eligio) return eligio.codigo;
+    const leida = ofertaVigente(hilo.slice(0, i + 1));
+    if (leida.fuente === "hecho" && leida.oferta?.codigo && aceptaLaOferta(leida, texto)) return leida.oferta.codigo;
+  }
+  return null;
 }

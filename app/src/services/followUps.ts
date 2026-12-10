@@ -26,12 +26,11 @@ import { motivoParaNoSeguir, sinVisitaDelSeguimiento, type MotivoSinSeguimiento 
 import { parseTireSize } from "../domain/tireSize.js";
 import { generateFollowUpCopy } from "./followUpCopy.js";
 import { catalogStatus, findByCode, searchBySize } from "./catalog.js";
-import { lineaDeLista, listaDeLaPieza, MAX_NUMERADA, posicionElegida } from "../domain/listaDeOpciones.js";
-import { objecionALaLlanta, posicionDelBoton, posicionPorPrecio, type OrigenDeLaLlanta } from "../domain/llantaDelSeguimiento.js";
-import { loQueEscribioElCliente } from "../domain/medioDelCliente.js";
+import { lineaDeLista, listaDeLaPieza } from "../domain/listaDeOpciones.js";
+import { laElegidaEnElHilo, objecionALaLlanta, type OrigenDeLaLlanta } from "../domain/llantaDelSeguimiento.js";
+import type { Escalones, OpcionListada } from "../domain/eleccionDelCliente.js";
 import { medidaConfirmadaPorCliente } from "../domain/medidaConfirmada.js";
 import { medidasPermitidas } from "../domain/medidaPedida.js";
-import { eleccionDeLaVitrina } from "../domain/eleccionDeVitrina.js";
 import { precioEnEfectivoDeUnaLlanta } from "../domain/preciosPorPago.js";
 import { cantidadValidaDeLaFicha } from "../domain/cantidadGrande.js";
 import { listaVigenteDeLaPieza } from "./listaVigente.js";
@@ -409,10 +408,11 @@ function precioEnEfectivoDeHoy(codigo: string | null | undefined): number | null
  * QUE EL CLIENTE DIJO DE ELLA. Todo de HECHOS, nunca del texto del bot:
  *
  *  1. La COTIZADA (`quotes.items`), si la cotización es lo último que vio.
- *  2. La ELEGIDA por el cliente después de la lámina: el botón que tocó
- *     (`metadata.boton`, «opcion:2»), el número que escribió («la 2»), la marca
- *     o el modelo (`eleccionDeLaVitrina`), su precio («2 necesito de 110.40»,
- *     3225) — o la de la ficha (`selected_product_code`).
+ *  2. La ELEGIDA por el cliente después de la lámina, con los dueños del
+ *     Sprint 2 (`laElegidaEnElHilo` → `loQueEligio` y la oferta aceptada):
+ *     botón o número («la 2»), marca o modelo, su precio («2 necesito de
+ *     110.40», 3225), o el sí a la oferta de una llanta (Mundillantas 281)
+ *     — o la de la ficha (`selected_product_code`).
  *  3. La RECOMENDADA de la lámina (`metadata.recomendado`).
  *
  * Sprint 3 (9-dic): hasta hoy la elegida solo salía de la ficha, que se llena al
@@ -463,7 +463,7 @@ async function llantaDelSeguimiento(
     select selected_product_code from conversations where id = ${conversationId}
   `;
   const respuestas = despuesDe(pieza?.created_at ?? null);
-  const elegida = pieza ? laElegidaDespuesDeLaLamina(pieza.metadata, respuestas) : null;
+  const elegida = await laElegidaDespuesDeLaLamina(conversationId, cycle, pieza);
   const recomendado = typeof pieza?.metadata?.recomendado === "string" ? pieza.metadata.recomendado : null;
   const [codigo, origen]: [string | null, OrigenDeLaLlanta] = elegida
     ? [elegida, "elegida"]
@@ -523,31 +523,31 @@ export async function hechoDeLaLlantaDelSeguimiento(conversationId: number, cycl
  * El código de la llanta que el cliente señaló DESPUÉS de la lámina (el más
  * nuevo manda), o null. Botón, número de la lista, marca/modelo o su precio.
  */
-function laElegidaDespuesDeLaLamina(
-  metadata: Record<string, unknown> | null,
-  respuestasDelMasNuevo: ReadonlyArray<{ content: string | null; metadata: { boton?: { id?: string } } | null }>,
-): string | null {
-  const pieza = listaDeLaPieza(metadata as Parameters<typeof listaDeLaPieza>[0]);
-  const codigos = Array.isArray(metadata?.codes) ? (metadata!.codes as unknown[]).map(String) : [];
+async function laElegidaDespuesDeLaLamina(
+  conversationId: number,
+  cycle: number,
+  pieza: { created_at: Date; metadata: Record<string, unknown> | null } | null,
+): Promise<string | null> {
+  const filas = await sql<{
+    role: string; content: string | null; metadata: Record<string, unknown> | null;
+    author_kind: string | null; type: string | null; created_at: Date;
+  }[]>`
+    select role, content, metadata, author_kind, type, created_at from messages
+    where conversation_id = ${conversationId} and cycle = ${cycle}
+    order by created_at asc, id asc
+  `;
+  const desde = pieza ? filas.findIndex((f) => new Date(f.created_at) > new Date(pieza.created_at)) : 0;
+  if (desde < 0) return null;
+  const codigos = Array.isArray(pieza?.metadata?.codes) ? (pieza!.metadata!.codes as unknown[]).map(String) : [];
   const vitrina = codigos.map((c) => findByCode(c)).filter((p): p is NonNullable<typeof p> => Boolean(p))
     .map((p) => ({ codigo: p.code, marca: p.brand ?? "", diseno: p.design ?? "", medida: p.sizeLabel ?? null }));
-  const porPosicion = (n: number | null) => {
-    if (n === null || !pieza) return null;
-    return pieza.lista.find((l) => l.n === n)?.codigo ?? null;
-  };
-  for (const r of respuestasDelMasNuevo) {
-    const boton = porPosicion(posicionDelBoton(r.metadata?.boton?.id));
-    if (boton) return boton;
-    const texto = loQueEscribioElCliente(r.content);
-    if (!texto) continue;
-    const numero = pieza && pieza.lista.length <= MAX_NUMERADA ? porPosicion(posicionElegida(texto)) : null;
-    if (numero) return numero;
-    const porNombre = eleccionDeLaVitrina(texto, vitrina);
-    if (porNombre?.tipo === "una") return porNombre.opcion.codigo;
-    const porPrecio = pieza ? porPosicion(posicionPorPrecio(texto, pieza.lista)) : null;
-    if (porPrecio) return porPrecio;
-  }
-  return null;
+  return laElegidaEnElHilo({
+    hilo: filas,
+    desde,
+    vitrina,
+    escalones: (pieza?.metadata?.escalones ?? null) as Escalones | null,
+    lista: Array.isArray(pieza?.metadata?.lista) ? (pieza!.metadata!.lista as OpcionListada[]) : null,
+  });
 }
 
 /**

@@ -21,7 +21,7 @@ process.env.WHATSAPP_PHONE_ID ??= "test";
 
 const { buildContextualFollowUpMessage } = await import("../src/domain/followUpMessages.js");
 type Ctx = import("../src/domain/followUpMessages.js").FollowUpMessageContext;
-const { objecionALaLlanta, posicionDelBoton, posicionPorPrecio, rechazaLaLlanta } = await import("../src/domain/llantaDelSeguimiento.js");
+const { laElegidaEnElHilo, objecionALaLlanta, rechazaLaLlanta } = await import("../src/domain/llantaDelSeguimiento.js");
 const { dondeEstaElCliente } = await import("../src/domain/fueraDeCobertura.js");
 
 const INCLUIDO = "Comprando las 4 le incluye sin costo enllantaje, balanceo, nitrógeno y alineación, y el mantenimiento cada 10.000 km (rotación, revisión mecánica y nitrógeno)";
@@ -49,17 +49,65 @@ describe("B1 · la llanta nombrada: cotizada → elegida → recomendada", () =>
     expect(uno).toMatch(/¿se la cotizo\?$/);
   });
 
-  it("el botón tocado y el precio escrito señalan la opción (3810, 3225)", () => {
-    expect(posicionDelBoton("opcion:2:c1")).toBe(2);
-    expect(posicionDelBoton("dia:otro")).toBeNull();
-    // 3225: «2 necesito de  110.40» con la lámina 235/70R16 (Winrun Maxclaw A/T a $110.40).
-    const lista = [
-      { n: 1, codigo: "A0553", nombre: "WINRUN MAXCLAW A/T", precio: 110.4, total: 441.6, efectivo: 100.05 },
-      { n: 2, codigo: "A0270", nombre: "KENDA KR601", precio: 160.95, total: 643.8 },
-      { n: 3, codigo: "A0067", nombre: "FALKEN WILDPEAK A/T 4W", precio: 223.1, total: 892.4, efectivo: 202.4 },
+  // La elección se lee con los dueños del Sprint 2 (`loQueEligio`, la oferta
+  // aceptada), sobre el hilo con los hechos guardados al enviar.
+  type Fila = import("../src/domain/ofertaVigente.js").FilaDelHilo;
+  const bot = (content: string, metadata: Record<string, unknown> = { oferta: null }): Fila => ({ role: "assistant", content, metadata, author_kind: "bot" });
+  const cliente = (content: string): Fila => ({ role: "user", content });
+
+  // 3225 (4-dic): lámina 235/70R16; la lista escrita la mostró en este orden.
+  const vitrina3225 = [
+    { codigo: "A0553", marca: "WINRUN", diseno: "MAXCLAW A/T", medida: "235/70R16" },
+    { codigo: "A0270", marca: "KENDA", diseno: "KR601", medida: "235/70R16" },
+    { codigo: "A0067", marca: "FALKEN", diseno: "WILDPEAK A/T 4W", medida: "235/70R16" },
+  ];
+  const lista3225 = [
+    { codigo: "A0553", nombre: "WINRUN MAXCLAW A/T", precio_con_iva: 110.4, efectivo_con_iva: 100.05 },
+    { codigo: "A0270", nombre: "KENDA KR601", precio_con_iva: 160.95 },
+    { codigo: "A0067", nombre: "FALKEN WILDPEAK A/T 4W", precio_con_iva: 223.1, efectivo_con_iva: 202.4 },
+  ];
+  const escalones3225 = {
+    economica: { codigo: "A0553", nombre: "WINRUN MAXCLAW A/T", precio_con_iva: 110.4 },
+    equilibrada: { codigo: "A0270", nombre: "KENDA KR601", precio_con_iva: 160.95 },
+    premium: { codigo: "A0067", nombre: "FALKEN WILDPEAK A/T 4W", precio_con_iva: 223.1 },
+  };
+  const LISTA_ESCRITA = "1 · WINRUN MAXCLAW A/T — 4 llantas: *$441.60* con tarjeta ($110.40 c/u)\n2 · KENDA KR601 — 4 llantas: *$643.80*\n3 · FALKEN WILDPEAK A/T 4W — 4 llantas: *$892.40*";
+  const lamina = (metadata: Record<string, unknown> = { piece: "options" }) => bot("Opciones enviadas: WINRUN MAXCLAW A/T · KENDA KR601 · FALKEN WILDPEAK A/T 4W", metadata);
+  const elegida = (hilo: Fila[]) => laElegidaEnElHilo({ hilo, desde: 1, vitrina: vitrina3225, escalones: escalones3225, lista: lista3225 });
+
+  it("3225: «2 necesito de 110.40» elige la Winrun por su precio", () => {
+    expect(elegida([lamina(), bot(LISTA_ESCRITA), bot("¿Con cuál se queda?"), cliente("2 necesito de  110.40  dónde es ? Sector norte de Quito")])).toBe("A0553");
+  });
+
+  it("3810: el botón «2» (entra como «la 2») elige la segunda de la lista", () => {
+    expect(elegida([lamina(), bot(LISTA_ESCRITA), bot("¿Con cuál se queda, la 1, la 2 o la 3?"), cliente("la 2")])).toBe("A0270");
+  });
+
+  it("Mundillantas 281: el sí a la oferta de UNA llanta fuera de la lámina la elige (TH-93 → «Si» → «Cuánto salen»)", () => {
+    const oferta = { tipo: "oferta_de_cotizar", clase: "una", codigo: "TH93-195", medida: "195/55R15" };
+    const hilo = [
+      lamina(), bot(LISTA_ESCRITA), bot("¿Con cuál se queda, la 1 o la 2?"),
+      cliente("Con la que vale 200 las cuatro"),
+      bot("Entiendo, la de $200 por las 4 llantas es la *TOWNHALL TH-93* en 195/55R15."),
+      bot("¿Le cotizo la TOWNHALL TH-93 en 195/55R15?", { oferta }),
+      cliente("Esa son"),
+      bot("Aclaro que la TOWNHALL TH-93 de $200 las 4 es en 195/55R15."),
+      bot("¿Se la cotizo?", { oferta }),
+      cliente("Si"),
+      cliente("Cuánto salen"),
+      bot("Las 4 TOWNHALL TH-93 en 195/55R15 salen en *$200.00*…"),
+      bot("¿Se la cotizo? 😊", { oferta }),
     ];
-    expect(posicionPorPrecio("2 necesito de  110.40  dónde es ? Sector norte de Quito", lista)).toBe(1);
-    expect(posicionPorPrecio("necesito 2", lista)).toBeNull();
+    expect(elegida(hilo)).toBe("TH93-195");
+  });
+
+  it("sano: sin elección ni sí a una oferta no hay elegida (sigue la recomendada)", () => {
+    const oferta = { tipo: "oferta_de_cotizar", clase: "una", codigo: "TH93-195" };
+    expect(elegida([lamina(), bot(LISTA_ESCRITA), bot("¿Con cuál se queda?"), cliente("Buenos días")])).toBeNull();
+    // La oferta sin contestar no es una elección.
+    expect(elegida([lamina(), bot(LISTA_ESCRITA), cliente("Buenos días"), bot("¿Le cotizo la TOWNHALL TH-93?", { oferta })])).toBeNull();
+    // Un hilo viejo sin el hecho de la oferta no adivina por el texto del bot.
+    expect(elegida([lamina(), bot("¿Le cotizo la TOWNHALL TH-93?", { oferta: { tipo: "oferta_de_cotizar", clase: "una" } }), cliente("Si")])).toBeNull();
   });
 });
 
