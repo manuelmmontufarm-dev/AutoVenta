@@ -156,8 +156,8 @@ describe("4 · máximo 3 en la lámina: la más barata, la recomendada y la prem
     const texto = textoDeLaLista(lista, 4);
     expect(texto.startsWith("1 · TOWNHALL TH-161 — 4 llantas *$276.00* en efectivo o transferencia · $303.60 con tarjeta")).toBe(true);
     expect(texto.endsWith("¿Con cuál se queda, la 1, la 2 o la 3?")).toBe(true);
-    // 323 letras con el formato aprobado literal (antes: 779). La meta de 300 con tres nombres
-    // largos pide acortar la frase aprobada: queda para Manuel (ver BITACORA 10-dic).
+    // 323 letras con el formato aprobado literal (antes: 801 con 4 opciones). La coordinación decidió
+    // (10-dic) dejar la frase tal cual: el ≤300 era orientativo; «4 llantas» se queda (chat 639).
     expect(letras(texto)).toBeLessThanOrEqual(330);
   });
 });

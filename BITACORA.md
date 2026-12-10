@@ -11,7 +11,9 @@
   con 4 opciones cotizaba 8 %, con más de 700 letras 13 %. Chat 3640 perdió la línea «2 ·» (dos WINRUN R330)
   y el 3733 volvió a dictar los precios en prosa 11 s después. Simulador: 3733 de 524 a 189 letras, 2774 de
   760 (4 opciones) a 283 + la pregunta (3 opciones), 3640 con las tres líneas. Con 3 nombres largos el formato
-  aprobado mide ~320 letras (meta 300): acortarlo es decisión de Manuel.
+  aprobado mide ~320 letras: la coordinación decidió no acortarlo (el ≤300 era orientativo). Letras con la
+  pregunta, antes → después: 3733 568→223 · Mundillantas 206 541→211 · 3625 (promo) 685→268 · 3640 680→323 ·
+  2774 801 (4 opciones)→323 (3).
 - **Horas:** 3
 
 ## 10-dic-2026 · Competimotor/Mundillantas · Auditoría contra Depot y línea base para medir los arreglos (fix/auditoria-2026-12-09)
