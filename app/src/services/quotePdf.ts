@@ -13,7 +13,7 @@ import { business } from "../config.js";
 import type { CatalogItem } from "../domain/catalog.js";
 import { garantiaDelPerfil, warrantyForBrand } from "./quoteMessages.js";
 import { piecesConfigEnMemoria } from "./settings.js";
-import { etiquetaDePromocion, seMuestraComo3x4 } from "../domain/promocion.js";
+import { etiquetaDePromocion, modoDelCodigo, seMuestraComo3x4 } from "../domain/promocion.js";
 import type { SegundaLlanta } from "../domain/promocionDeTemporada.js";
 import { depotLogo } from "../render/assets.js";
 import { negocio, plazoDeFabricaEnTexto, sinPendiente, textosDelSeguro } from "../negocio/index.js";
@@ -223,7 +223,7 @@ export function lineaEn4x3(line: QuoteLine): boolean {
   const venta = line.salePriceWithTax;
   if (line.segundaLlanta || !(typeof lista === "number" && lista > 0) || !(typeof venta === "number" && venta > 0)) return false;
   const pct = Math.round((1 - venta / lista) * 100);
-  return seMuestraComo3x4(piecesConfigEnMemoria().promocion.modo, pct, line.quantity);
+  return seMuestraComo3x4(modoDelCodigo(line.code), pct, line.quantity);
 }
 
 /** El total con IVA de una línea: con la promo, el de `segundaLlanta`; si no, cantidad × unitario. */
@@ -334,7 +334,7 @@ export function comparisonDocument(products: readonly CatalogItem[], images: (st
               alignment: "right",
             },
             {
-              text: selloDelPdf(discount(product)),
+              text: selloDelPdf(discount(product), undefined, false, product.code),
               color: GREEN,
               bold: true,
               fontSize: 9,
@@ -468,7 +468,7 @@ function singleQuoteDocument(quote: Quote, line: QuoteLine, image: string | null
                 stack: [
                   { text: "PRECIO LISTA", color: MUTED, bold: true, fontSize: 8, characterSpacing: 1.2 },
                   { text: money(listPrice), decoration: "lineThrough", color: MUTED, bold: true, fontSize: 18, margin: [0, 8, 0, 4] },
-                  { text: `Ahorras ${money(saving)} · ${selloDelPdf(Math.round((1 - salePrice / listPrice) * 100), quantity, Boolean(line.segundaLlanta))}`, color: GREEN, bold: true, fontSize: 10 },
+                  { text: `Ahorras ${money(saving)} · ${selloDelPdf(Math.round((1 - salePrice / listPrice) * 100), quantity, Boolean(line.segundaLlanta), line.code)}`, color: GREEN, bold: true, fontSize: 10 },
                 ],
                 margin: [14, 12, 14, 12],
               },
@@ -699,13 +699,13 @@ function loadSpeedLabel(loadSpeed: NonNullable<CatalogItem["loadSpeed"]>): strin
  * Este PDF solo sale si la pieza falló; tiene que nombrar la rebaja igual que
  * ella, y la pieza ya dejó leído el ajuste en el mismo turno.
  */
-function selloDelPdf(pct: number, cantidad?: number, conSegundaLlanta = false): string {
+function selloDelPdf(pct: number, cantidad?: number, conSegundaLlanta = false, codigo?: string): string {
   // Con el Black Friday de la 2.ª llanta no va además el «4x3»: gana la de
   // temporada y no se apilan dos rótulos sobre la misma llanta.
   if (conSegundaLlanta) return `-${pct}%`;
   // La cantidad solo viaja en la cotización: «paga 3 lleva 4» con 2 llantas es
   // una promesa falsa. La comparativa es por juego y no la pasa.
-  const promocion = etiquetaDePromocion(piecesConfigEnMemoria().promocion.modo, pct, cantidad);
+  const promocion = etiquetaDePromocion(modoDelCodigo(codigo), pct, cantidad);
   return promocion.clase === "3x4" ? "4x3 · 4 llantas por el precio de 3" : `-${pct}%`;
 }
 

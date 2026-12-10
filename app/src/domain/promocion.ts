@@ -44,6 +44,34 @@ export function modoDePromocion(valor: unknown): ModoPromocion {
   return crudo === "3x4" ? "3x4" : "porcentaje";
 }
 
+// ===========================================================================
+// EL 4x3 ES UNA PROMOCIÓN, NO UNA FORMA DE DECIR EL 25 % (Manuel, 10-dic-2026)
+// ===========================================================================
+//
+// Antes había un botón en Ajustes («Cómo se dice el descuento») que hacía decir
+// «4x3» a toda llanta con 24–26 % de descuento. Manuel: «no tiene sentido si no
+// hay 25 % EXACTO; si quieren 4x3 que creen una promoción 4x3». Ahora una llanta
+// se dice 4x3 solo si TIENE una promoción «lleva 4, paga 3» vigente en la
+// pestaña Promociones. El catálogo deja acá los códigos cada vez que se arma.
+
+let codigosCon4x3: ReadonlySet<string> = new Set();
+const claveDeCodigo = (codigo: string) => codigo.trim().toLowerCase();
+
+/** Lo llama el catálogo tras aplicar las promociones (y las pruebas). */
+export function fijarCodigosEn4x3(codigos: Iterable<string>): void {
+  codigosCon4x3 = new Set([...codigos].map(claveDeCodigo));
+}
+
+/** Cómo se nombra la rebaja de ESTA llanta: «3x4» si tiene el 4x3 vigente. */
+export function modoDelCodigo(codigo: string | null | undefined): ModoPromocion {
+  return codigo && codigosCon4x3.has(claveDeCodigo(codigo)) ? "3x4" : "porcentaje";
+}
+
+/** ¿Hay hoy alguna llanta con 4x3? Para lo que se dice antes de saber cuál llanta. */
+export function modoDelNegocio(): ModoPromocion {
+  return codigosCon4x3.size > 0 ? "3x4" : "porcentaje";
+}
+
 /**
  * ¿Esta llanta, con este descuento, se puede presentar como 3x4?
  *
@@ -111,7 +139,7 @@ export function lineaDePromocionVigente(modo: ModoPromocion): string | null {
     // por la promo antes de dar la medida.
     + "Si preguntan «¿tienen el 3x4?»: sí, y se aplica en la cotización. "
     + "Si preguntan por el 25 %: es lo mismo, la misma rebaja dicha de otra forma. "
-    + "Solo aplica a las llantas con 25 % de descuento; no inventes un monto distinto al de la cotización.";
+    + "Solo aplica a las llantas que están en esa promoción y llevando 4 (u 8, 12…); con otra cantidad va el precio de hoy. No inventes un monto distinto al de la cotización.";
 }
 
 // ===========================================================================

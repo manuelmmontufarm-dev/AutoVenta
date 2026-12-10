@@ -8,13 +8,13 @@
  */
 import { sql } from "../db/client.js";
 import { ahorroDeLaCotizacion, type AhorroDeLaCotizacion, type LineaCotizada } from "../domain/ahorro.js";
-import { getPiecesConfig } from "./settings.js";
+import { modoDelCodigo } from "../domain/promocion.js";
 
 export async function ahorroVigente(
   conversationId: number,
   cycle: number,
 ): Promise<AhorroDeLaCotizacion | null> {
-  const [cotizacion] = await sql<{ items: LineaCotizada[] | null }[]>`
+  const [cotizacion] = await sql<{ items: (LineaCotizada & { code?: string })[] | null }[]>`
     select items from quotes
     where conversation_id = ${conversationId} and cycle = ${cycle}
     order by created_at desc limit 1
@@ -26,5 +26,7 @@ export async function ahorroVigente(
   // Black Friday viaja dentro de los `items` (`segundaLlanta`, guardada con la
   // línea firmada) y `ahorroDeLaCotizacion` ya lo suma; con él la frase no
   // dice 4x3 aunque el modo esté encendido.
-  return { ...ahorro, modo: (await getPiecesConfig()).promocion.modo };
+  // Desde el 10-dic-2026 el 4x3 es una promoción: se dice así solo si la
+  // llanta cotizada la tiene vigente.
+  return { ...ahorro, modo: modoDelCodigo(cotizacion?.items?.[0]?.code) };
 }

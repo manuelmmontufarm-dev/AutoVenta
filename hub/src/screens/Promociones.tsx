@@ -622,6 +622,20 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
     }
   };
 
+  /** «Lleva N, paga M» en todas las llantas: se guarda sin Excel. */
+  const guardarParaTodas = async (activa: boolean) => {
+    if (!tipo || tipo.id !== "nxm" || falta) return;
+    setGuardando(true);
+    setError(null);
+    try {
+      const r = await crear({ nombre: nombreFinal, tipo: tipo.id, textoExtra: texto, desde: desde || null, hasta: hasta || null, parametros: { ...parametros, todas: true }, activa });
+      onGuardada(r.promocion);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar la promoción");
+      setGuardando(false);
+    }
+  };
+
   const conEjemplo = tipo !== null && CON_EJEMPLO.includes(tipo.id) && !vista;
   const alcance = p.foco?.clase === "borrador" ? p.info?.alcance : undefined;
 
@@ -746,6 +760,20 @@ function Asistente({ tipos, llantasEnInventario, p, onCancelar, onGuardada }: {
       {tipo && (
         <section className="flex flex-col gap-3">
           <p className="text-[13px] font-semibold">4. En qué llantas va</p>
+          {tipo.id === "nxm" && !vista && (
+            <div className="rounded-[8px] border border-dashed border-line-strong p-4" data-testid="nxm-para-todas">
+              <p className="text-[13px]"><b>¿Va en todas las llantas?</b> Guárdela así, sin Excel. Si es solo para algunas, baje el Excel de abajo y marque cuáles.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" disabled={guardando || Boolean(falta)} className="btn-signal h-10 rounded-[6px] px-4 text-[14px] font-semibold" onClick={() => void guardarParaTodas(true)} data-testid="guardar-para-todas">
+                  {guardando ? "Guardando…" : "Guardar para todas y prender"}
+                </button>
+                <button type="button" disabled={guardando || Boolean(falta)} className="btn-quiet h-10 rounded-[6px] px-4 text-[14px]" onClick={() => void guardarParaTodas(false)}>
+                  Guardar apagada
+                </button>
+              </div>
+              {error && <p className="mt-2 text-[13px] text-warn">{error}</p>}
+            </div>
+          )}
           {llantasEnInventario === 0 ? (
             <Aviso tono="mal">Todavía no hay inventario cargado: sin llantas no se puede armar el Excel.</Aviso>
           ) : (
@@ -903,10 +931,15 @@ function Tarjeta({ promo, p, onCambio, onAdelantado, onQuitada }: {
             {promo.tipoNombre}{promo.resumen ? ` · ${promo.resumen}` : ""} · {fechas(promo)}
           </p>
           {promo.textoExtra && <p className="mt-0.5 text-[13px] text-text2">«{promo.textoExtra}»</p>}
-          {paraTodas ? (
+          {paraTodas && promo.tipo === "nxm" ? (
+            <p className="mt-1 text-[13px]">
+              Va en <b>todas</b> las llantas ({promo.entranHoy} hoy), sobre el precio de lista. La cotización lo explica llanta por llanta
+              («llanta 1, 2 y 3 a su precio, la 4.ª gratis»). No se suma con otras promociones: con cada cantidad gana la que deja la compra más barata.
+            </p>
+          ) : paraTodas ? (
             <p className="mt-1 text-[13px]">
               Va en <b>todas</b> las llantas ({promo.entranHoy} hoy): es el precio de hoy de la cotización.
-              Las demás promociones se cuentan sobre ese precio. Apagada, se cotiza al precio de lista.
+              No se suma con las demás promociones: cada una se cuenta sola sobre el precio de lista y gana la que deja la llanta más barata. Apagada, se cotiza al precio de lista.
             </p>
           ) : deTemporada ? (
             <p className="mt-1 text-[13px]">

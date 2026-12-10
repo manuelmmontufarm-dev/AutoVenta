@@ -3,7 +3,7 @@ import { lineaDePromocionDePrecio } from "../domain/preciosEspeciales.js";
 import { negocio, plazoDeFabricaEnTexto, sinPendiente, textosDelSeguro } from "../negocio/index.js";
 import { CIERRE_COTIZAR } from "../domain/preguntasProhibidas.js";
 import { fraseDeAhorro, type AhorroDeLaCotizacion } from "../domain/ahorro.js";
-import { etiquetaDePromocion, paresEnPalabras, type ModoPromocion } from "../domain/promocion.js";
+import { etiquetaDePromocion, modoDelCodigo, paresEnPalabras, type ModoPromocion } from "../domain/promocion.js";
 import { cuentaDeSegundaLlanta, precioDeLaLinea, precioDeLaOpcionGuardada, segundaGuardadaVigente, type SegundaLlanta } from "../domain/promocionDeTemporada.js";
 import { politica } from "../negocio/politica.js";
 import { localAtiendeALaHora, piecesConfigEnMemoria, storeHoursEnMemoria } from "./settings.js";
@@ -408,7 +408,7 @@ export function buildVisitPlanQuestion(input: {
     : input.conCotizacion === false
       ? " Con ese dato le aviso al asesor para que le atienda apenas llegue."
       : input.ahorro
-        ? ` Con ese dato le aviso al asesor y le dejan lista su cotización con ${fraseDeAhorro({ ...input.ahorro, modo: input.ahorro.modo ?? piecesConfigEnMemoria().promocion.modo })}.`
+        ? ` Con ese dato le aviso al asesor y le dejan lista su cotización con ${fraseDeAhorro({ ...input.ahorro, modo: input.ahorro.modo ?? "porcentaje" })}.`
         : politica.cotizacionConDescuento
           ? " Con ese dato le aviso al asesor y le aplican el descuento de su cotización apenas llegue."
           : " Con ese dato le aviso al asesor y le tienen lista su cotización apenas llegue.";
@@ -636,12 +636,12 @@ export function buildComparisonMessageDetallado(
   products: readonly CatalogItem[],
   // Revisión del 26-oct: el PDF de comparación ya decía «3x4» y este respaldo
   // seguía con «−25%» en el mismo turno. Mismo rótulo que la cotización suelta.
-  modoPromocion: ModoPromocion = piecesConfigEnMemoria().promocion.modo,
+  modoPromocion?: ModoPromocion,
 ): string {
   const lines = products.flatMap((product) => [
     `🔹 ${product.brand} ${product.design} — ${product.sizeLabel ?? product.name}`,
     `   💰 ${money(product.minimumPriceWithTax)} (antes ${money(product.customerPriceWithTax)}, ${
-      etiquetaDePromocion(modoPromocion, discount(product)).clase === "3x4" ? "4x3 · 4 llantas por el precio de 3" : `−${discount(product)}%`
+      etiquetaDePromocion(modoPromocion ?? modoDelCodigo(product.code), discount(product)).clase === "3x4" ? "4x3 · 4 llantas por el precio de 3" : `−${discount(product)}%`
     })`,
     ...(specLine(product) ? [`   📦 ${specLine(product)}`] : []),
     `   ⭐ ${warrantyForBrand(product.brand).factory}`,
@@ -741,9 +741,10 @@ export function buildSingleQuoteMessageDetallado(
   firmados?: PreciosFirmados,
   // La promoción como la nombra la pieza (Ajustes → Piezas). Sin pasarla, la
   // que dejó leída el render de la pieza en este mismo turno.
-  modoPromocion: ModoPromocion = piecesConfigEnMemoria().promocion.modo,
+  modoPromocionDado?: ModoPromocion,
 ): string {
   const { product, quantity } = selection;
+  const modoPromocion = modoPromocionDado ?? modoDelCodigo(product.code);
   const warranty = warrantyForBrand(product.brand);
   const hoy = firmados?.unitarioConIva ?? product.minimumPriceWithTax;
   const lista = firmados?.listaConIva ?? product.customerPriceWithTax;

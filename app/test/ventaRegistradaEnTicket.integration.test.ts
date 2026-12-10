@@ -2,9 +2,10 @@
  * La venta registrada en `/venta` marca el ticket del panel (21-nov-2026).
  *
  * Lo que tiene que cumplirse, contra Postgres de verdad y por HTTP:
- *  - registrar un número que cruza con un chat pasa ese ticket a «ganado» con
- *    el motivo «Venta registrada por <vendedor>», por el `setStage` de siempre
- *    (transición, `sales_history`);
+ *  - validar el número (paso 1) NO toca el ticket; guardar la factura y el
+ *    monto (paso 2) lo pasa a «ganado» con el motivo «Venta registrada por
+ *    <vendedor>», por el `setStage` de siempre (transición, `sales_history`).
+ *    Sin el paso 2 no queda un ganado sin factura (Carlos, 8-dic-2026);
  *  - un chat que ya estaba ganado no se toca;
  *  - un número con dos chats marca SOLO el que el vendedor vio (el más reciente
  *    donde el cliente escribió); sin chat, solo queda el registro;
@@ -70,6 +71,13 @@ async function post(ruta: string, cuerpo: Record<string, unknown>, panel = false
 }
 const registrar = (vendedor: string, telefono: string) => post("/venta/registrar", { vendedor, telefono });
 const anular = (id: number, telefono: string) => post("/venta/anular", { id, telefono });
+let facturaN = 0;
+/** Los dos pasos de /venta: validar el número y guardar factura y monto. Devuelve lo del paso 2. */
+async function vender(vendedor: string, telefono: string, factura = `F-${++facturaN}`, monto = "100") {
+  const paso1 = await registrar(vendedor, telefono);
+  if (!paso1.json.ok) return paso1;
+  return post("/venta/factura", { id: paso1.json.venta.id, telefono, factura, monto });
+}
 const cerrarDesdeElPanel = (id: number, closure: string, venta: Record<string, unknown> = {}) =>
   post(`/api/hub/tickets/${id}/close`, { closure, ...venta }, true);
 const completar = (id: number, venta: Record<string, unknown>) => post(`/api/hub/tickets/${id}/facturas`, venta, true);
@@ -121,10 +129,25 @@ afterAll(async () => {
 });
 
 describe("registrar la venta marca el ticket", () => {
-  it("un chat abierto pasa a «ganado» con el motivo del vendedor, por setStage", async () => {
+  it("validar el número (paso 1) NO marca nada: sin factura y monto no hay venta", async () => {
     reiniciarFrenoDeRegistro();
+    const id = await chat("593991110040", "Solo paso 1");
+    const antes = await estado(id);
+    const r = await registrar("Carlos Romero", "0991110040");
+    expect(r.json).toMatchObject({ ok: true, venta: { vinoDeWhatsapp: true, efectoEnTicket: null } });
+    expect(await estado(id)).toEqual(antes);
+    expect((await listarPendientes()).sinFactura.map((p) => p.conversationId)).not.toContain(id);
+    // Sin monto, el paso 2 tampoco: ni se guarda la factura ni se toca el ticket.
+    const sinMonto = await post("/venta/factura", { id: r.json.venta.id, telefono: "0991110040", factura: "F-40" });
+    expect(sinMonto.status).toBe(400);
+    expect(await estado(id)).toEqual(antes);
+    const [fila] = await sql`select factura, efecto_en_ticket from ventas_registradas where id = ${r.json.venta.id}`;
+    expect(fila).toMatchObject({ factura: null, efecto_en_ticket: null });
+  });
+
+  it("con factura y monto, un chat abierto pasa a «ganado» con el motivo del vendedor, por setStage", async () => {
     const id = await chat("593991110001", "Carlos");
-    const r = await registrar("Luis Mora", "0991110001");
+    const r = await vender("Luis Mora", "0991110001");
     expect(r.json).toMatchObject({ ok: true, venta: { vinoDeWhatsapp: true, efectoEnTicket: "marcado_ganado" } });
 
     const e = await estado(id);
@@ -142,7 +165,7 @@ describe("registrar la venta marca el ticket", () => {
     await setStage(id, "ganado", { actor: "owner", reason: "ganado" });
     const antes = await estado(id);
 
-    const r = await registrar("Pedro", "0991110002");
+    const r = await vender("Pedro", "0991110002");
     expect(r.json.venta.efectoEnTicket).toBe("ya_ganado");
     const despues = await estado(id);
     expect(despues).toEqual(antes);
@@ -152,7 +175,7 @@ describe("registrar la venta marca el ticket", () => {
   it("un perdido también pasa a ganado: la venta registrada es el hecho", async () => {
     const id = await chat("593991110003", "Beto");
     await setStage(id, "perdido", { actor: "owner", reason: "precio" });
-    await registrar("Luis Mora", "0991110003");
+    await vender("Luis Mora", "0991110003");
     expect(await estado(id)).toMatchObject({ stage: "ganado", historia: [{ outcome: "ganado" }] });
   });
 
@@ -162,7 +185,7 @@ describe("registrar la venta marca el ticket", () => {
     await sql`update conversations set updated_at = now() - interval '10 days' where id = ${viejo}`;
     await sql`update conversations set updated_at = now() where id = ${nuevo}`;
 
-    const r = await registrar("Luis Mora", "0991110004");
+    const r = await vender("Luis Mora", "0991110004");
     expect(r.json.venta.cliente).toBe("Dora");
     expect((await estado(nuevo)).stage).toBe("ganado");
     expect((await estado(viejo)).stage).toBe("cotizacion_enviada");
@@ -177,7 +200,7 @@ describe("registrar la venta marca el ticket", () => {
 describe("corregir el número", () => {
   it("anula el registro y devuelve el ticket a su etapa, sin dejar un ganado en sales_history", async () => {
     const id = await chat("593991110005", "Equivocado");
-    const r = await registrar("Luis Mora", "0991110005");
+    const r = await vender("Luis Mora", "0991110005");
     expect((await estado(id)).stage).toBe("ganado");
 
     const a = await anular(r.json.venta.id, "0991110005");
@@ -192,14 +215,14 @@ describe("corregir el número", () => {
   it("un perdido vuelve a perdido con su motivo", async () => {
     const id = await chat("593991110006", "Perdido");
     await setStage(id, "perdido", { actor: "owner", reason: "precio" });
-    const r = await registrar("Luis Mora", "0991110006");
+    const r = await vender("Luis Mora", "0991110006");
     await anular(r.json.venta.id, "0991110006");
     expect(await estado(id)).toMatchObject({ stage: "perdido", closed_reason: "precio", historia: [{ outcome: "perdido", reason: "precio" }] });
   });
 
   it("si alguien movió el ticket después, no se deshace lo de otro", async () => {
     const id = await chat("593991110007", "Movido");
-    const r = await registrar("Luis Mora", "0991110007");
+    const r = await vender("Luis Mora", "0991110007");
     await setStage(id, "perdido", { actor: "owner", reason: "devolvió las llantas" });
     const a = await anular(r.json.venta.id, "0991110007");
     expect(a.json.ticketDevuelto).toBe(false);
@@ -208,8 +231,8 @@ describe("corregir el número", () => {
 
   it("si otro vendedor también registró esa venta, el ticket sigue ganado", async () => {
     const id = await chat("593991110008", "Doble");
-    const primero = await registrar("Luis Mora", "0991110008");
-    await registrar("Pedro", "0991110008");
+    const primero = await vender("Luis Mora", "0991110008");
+    await vender("Pedro", "0991110008");
     const a = await anular(primero.json.venta.id, "0991110008");
     expect(a.json.ticketDevuelto).toBe(false);
     expect((await estado(id)).stage).toBe("ganado");
@@ -330,11 +353,9 @@ describe("«ganado» a mano = el asesor confirma que compró ACÁ", () => {
 
   it("/venta también suma una segunda factura al mismo comprador", async () => {
     const id = await chat("593991110023", "Dos compras por /venta");
-    const v1 = await registrar("Luis Mora", "0991110023");
-    await post("/venta/factura", { id: v1.json.venta.id, telefono: "0991110023", factura: "F-23-A", monto: "200" });
-    const v2 = await registrar("Pedro", "0991110023");
+    await vender("Luis Mora", "0991110023", "F-23-A", "200");
+    const v2 = await vender("Pedro", "0991110023", "F-23-B", "80");
     expect(v2.json.venta.efectoEnTicket).toBe("ya_ganado");
-    await post("/venta/factura", { id: v2.json.venta.id, telefono: "0991110023", factura: "F-23-B", monto: "80" });
     const ticket = await getHubTicket(id);
     expect(ticket?.facturas.map((f) => f.factura)).toEqual(["F-23-A", "F-23-B"]);
     expect(ticket?.totalPagado).toBe(280);
@@ -374,9 +395,12 @@ describe("«ganado» a mano = el asesor confirma que compró ACÁ", () => {
     expect((await listarPendientes()).sinFactura.map((p) => p.conversationId)).not.toContain(id);
   });
 
-  it("un ganado de /venta que se quedó sin factura sale en «sin factura», y la factura llena ESE registro", async () => {
+  it("un ganado de /venta de antes del 10-dic que se quedó sin factura sale en «sin factura», y la factura llena ESE registro", async () => {
     const id = await chat("593991110024", "Paso 1 nada más");
-    await registrar("Luis Mora", "0991110024");
+    // Así quedaban antes: el paso 1 marcaba ganado aunque nunca llegara la factura.
+    await setStage(id, "ganado", { actor: "owner", reason: "Venta registrada por Luis Mora" });
+    await sql`insert into ventas_registradas (vendedor, telefono, tel9, vino_de_whatsapp, conversation_id, cycle, dia, efecto_en_ticket)
+      values ('Luis Mora', '0991110024', '991110024', true, ${id}, 1, current_date, 'marcado_ganado')`;
     expect((await listarPendientes()).sinFactura.map((p) => p.conversationId)).toContain(id);
     await completar(id, { factura: "F-24", monto: "90" });
     expect(await sql`select factura from ventas_registradas where conversation_id = ${id}`).toEqual([{ factura: "F-24" }]);

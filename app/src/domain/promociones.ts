@@ -289,6 +289,9 @@ export type ReglaPorCantidad =
   | { t: "juego"; juego2: number | null; juego4: number | null }
   | { t: "escalonado"; escalones: Array<{ desde: number; porcentaje: number }> };
 
+/** ¿Es el 4x3 (lleva 4, paga 3)? Es la que se explica llanta por llanta. */
+export const es4x3 = (regla: ReglaPorCantidad): boolean => regla.t === "nxm" && regla.lleva === 4 && regla.paga === 3;
+
 /** Lo que el cliente paga por `cantidad` llantas, con IVA. `base` es el precio de hoy por llanta. */
 export function totalConPromocion(regla: ReglaPorCantidad, base: number, cantidad: number): number {
   const q = Math.max(0, Math.round(cantidad));
@@ -388,6 +391,7 @@ export function errorDeParametros(tipo: TipoDePromocion, p: ParametrosDePromocio
   }
   if (tipo === "regalo" && !(p.regalo ?? "").trim()) return "Escriba qué se lleva de regalo.";
   if (tipo === "porcentaje" && p.todas && !entre(p.porcentaje, 1, 99)) return "El porcentaje tiene que estar entre 1 y 99.";
+  if (p.todas && tipo !== "porcentaje" && tipo !== "nxm") return "Solo el porcentaje y el «lleva N, paga M» pueden ir en todas las llantas sin Excel.";
   return null;
 }
 
@@ -511,6 +515,19 @@ export const esDeTemporada = (p: Pick<Promocion, "tipo" | "parametros">): boolea
 export const esParaTodas = (p: Pick<Promocion, "tipo" | "parametros">): boolean =>
   p.tipo === "porcentaje" && p.parametros.todas === true;
 
+/** ¿Es un «lleva N, paga M» para todas las llantas, sin Excel (el 4x3 de Depot, 10-dic-2026)? */
+export const esPorCantidadParaTodas = (p: Pick<Promocion, "tipo" | "parametros">): boolean =>
+  p.tipo === "nxm" && p.parametros.todas === true;
+
+/** Todas las promos por cantidad de la llanta: la principal y las demás. */
+export const promosPorCantidadDe = (item: Pick<CatalogItem, "promocionPorCantidad" | "otrasPorCantidad">): PromocionPorCantidad[] =>
+  [...(item.promocionPorCantidad ? [item.promocionPorCantidad] : []), ...(item.otrasPorCantidad ?? [])];
+
+/** Los códigos de las llantas que hoy tienen un 4x3: esas se explican llanta por llanta. */
+export function codigosEn4x3(items: readonly CatalogItem[]): string[] {
+  return items.filter((i) => promosPorCantidadDe(i).some((p) => es4x3(p.regla))).map((i) => i.code);
+}
+
 /**
  * EL DESCUENTO DE SIEMPRE, HOY. El % de la promoción «para todas» vigente (la
  * más nueva si hubiera dos), o 0 si está apagada, vencida o archivada.
@@ -527,9 +544,15 @@ export function preciosBaseDe(items: readonly CatalogItem[]): Map<string, Precio
 
 /**
  * Aplica las promociones vigentes sobre el catálogo recién armado (lo modifica
- * en el lugar). Varias promos sobre la misma llanta no se suman: en las
- * parejas gana el precio más bajo; por cantidad y regalo, la más nueva.
- * `promos` llega de la más nueva a la más vieja.
+ * en el lugar). `promos` llega de la más nueva a la más vieja.
+ *
+ * LAS PROMOCIONES NO SE SUMAN (Manuel, 10-dic-2026): cada una se cuenta sola
+ * sobre el precio SIN descuento y la llanta se lleva la que la deja más
+ * barata. Con el «Descuento de siempre» prendido (−25 % de Depot) la base de
+ * las demás es la lista, no el precio ya rebajado: un 30 % en las Winrun deja
+ * la Winrun con 30 % (no 25 + 30) y la Kenda sigue con su 25 %. En las
+ * parejas gana el precio más bajo; las de cantidad se guardan todas y
+ * `productoParaCantidad` elige la más barata para la cantidad que lleva.
  */
 export function aplicarPromociones(
   items: CatalogItem[],
@@ -539,6 +562,9 @@ export function aplicarPromociones(
 ): InformeDeAplicacion[] {
   const porCodigo = new Map(items.map((item) => [clave(item.code), item]));
   const informes: InformeDeAplicacion[] = [];
+  // Con descuento para todas, el precio de hoy ya lo trae: las demás van sobre la lista.
+  const sobreLaLista = descuentoParaTodas(promos, ahora) > 0;
+  const baseDe = (b: PrecioBase) => (sobreLaLista ? Math.max(b.lista, b.hoy) : b.hoy);
   for (const promo of promos) {
     if (!promocionVigente(promo, ahora)) continue;
     // El descuento para todas ya está dentro del precio de hoy (`descuentoParaTodas`).
@@ -548,7 +574,11 @@ export function aplicarPromociones(
     const informe: InformeDeAplicacion = { promocionId: promo.id, nombre: promo.nombre, aplicadas: 0, omitidas: [] };
     const vigencia = vigenciaEnPalabras(promo.hasta);
     const hastaIso = promo.hasta ? finDelDiaIso(promo.hasta) : SIN_FIN_ISO;
-    for (const fila of promo.filas) {
+    // Para todas, sin Excel: una fila por llanta del inventario de hoy.
+    const filas: readonly FilaDePromocion[] = esPorCantidadParaTodas(promo)
+      ? items.filter((i) => i.minimumPriceWithTax > 0).map((i) => ({ codigo: i.code, medida: null }) as unknown as FilaDePromocion)
+      : promo.filas;
+    for (const fila of filas) {
       const item = porCodigo.get(clave(fila.codigo));
       const base = bases.get(clave(fila.codigo));
       if (!item || !base) {
@@ -559,7 +589,7 @@ export function aplicarPromociones(
         informe.omitidas.push({ codigo: fila.codigo, motivo: `la medida cambió: promoción ${fila.medida}, inventario ${item.sizeLabel}` });
         continue;
       }
-      const r = efectoDeLaFila(promo.tipo, promo.parametros, fila, base.hoy);
+      const r = efectoDeLaFila(promo.tipo, promo.parametros, fila, baseDe(base));
       if (!r.ok) {
         informe.omitidas.push({ codigo: fila.codigo, motivo: r.motivo });
         continue;
@@ -581,20 +611,21 @@ export function aplicarPromociones(
           promocionId: promo.id,
         };
       } else if (r.efecto.clase === "cantidad") {
-        if (item.promocionPorCantidad) {
-          informe.omitidas.push({ codigo: fila.codigo, motivo: `ya está en la promoción «${item.promocionPorCantidad.nombre}»` });
-          continue;
-        }
-        item.promocionPorCantidad = {
+        const porCantidad: PromocionPorCantidad = {
           promocionId: promo.id,
           nombre: promo.nombre,
           hasta: hastaIso,
           vigenciaLarga: vigencia.larga,
           vigenciaCorta: vigencia.corta,
           textoExtra: promo.textoExtra,
-          base: base.hoy,
+          base: baseDe(base),
           regla: r.efecto.regla,
         };
+        // No se suman: se guardan todas y al cotizar gana la más barata. Si la
+        // llanta ya traía ESTA promo (se repusieron sus precios), se reemplaza.
+        const otraPromo = (p: PromocionPorCantidad) => p.promocionId !== promo.id;
+        if (!item.promocionPorCantidad || !otraPromo(item.promocionPorCantidad)) item.promocionPorCantidad = porCantidad;
+        else item.otrasPorCantidad = [...(item.otrasPorCantidad ?? []).filter(otraPromo), porCantidad];
       } else {
         item.regalosDePromocion = [
           ...(item.regalosDePromocion ?? []),
@@ -616,10 +647,18 @@ export function aplicarPromociones(
  * la pieza, el PDF, el texto y el Guardián ya saben mostrar. Si no, la misma.
  */
 export function productoParaCantidad<T extends CatalogItem>(item: T, cantidad: number | null | undefined): T {
-  const promo = item.promocionPorCantidad;
-  if (!promo || typeof cantidad !== "number" || !(cantidad >= 1)) return item;
-  const unidad = unidadConPromocion(promo.regla, promo.base, cantidad);
-  if (unidad === null || unidad >= item.minimumPriceWithTax) return item;
+  if (typeof cantidad !== "number" || !(cantidad >= 1)) return item;
+  // La más barata para ESTA cantidad (no se suman). En el empate gana la primera.
+  let promo: PromocionPorCantidad | null = null;
+  let unidad: number | null = null;
+  for (const p of promosPorCantidadDe(item)) {
+    const u = unidadConPromocion(p.regla, p.base, cantidad);
+    if (u !== null && (unidad === null || u < unidad)) { promo = p; unidad = u; }
+  }
+  // Contra el precio de hoy (que ya trae el descuento para todas): si este es
+  // más barato, se queda. En el empate gana la promoción: 4 llantas con 25 %
+  // y con 4x3 cuestan lo mismo, y el negocio la quiso decir como 4x3.
+  if (!promo || unidad === null || unidad > item.minimumPriceWithTax + 0.005) return item;
   const regla = reglaEnPalabras(promo.regla, promo.base);
   return {
     ...item,
@@ -660,7 +699,9 @@ export function promocionPendiente(item: CatalogItem, cantidad: number | null | 
   if (productoParaCantidad(item, cantidad) !== item) return null;
   for (let n = Math.floor(cantidad) + 1; n <= 8; n += 1) {
     const unidad = unidadConPromocion(promo.regla, promo.base, n);
-    if (unidad === null || unidad >= item.minimumPriceWithTax - 0.005) continue;
+    // Tiene que ahorrar de verdad contra el precio de hoy: un 4x3 sobre una
+    // llanta que ya va con 25 % no le «falta» nada al que lleva 2.
+    if (unidad === null || unidad >= item.minimumPriceWithTax - 0.015) continue;
     if (Number.isFinite(item.stock) && item.stock < n) return null;
     return {
       nombre: promo.nombre,
@@ -677,7 +718,9 @@ export function preciosPorCantidad(promo: PromocionPorCantidad, hasta = 4): Arra
   return Array.from({ length: hasta }, (_, i) => {
     const cantidad = i + 1;
     const unidad = unidadConPromocion(promo.regla, promo.base, cantidad);
-    return { cantidad, unidad, total: round2((unidad ?? promo.base) * cantidad) };
+    // El 4x3 firma la cuenta exacta (3 × el precio normal), no unidad × cantidad.
+    const exacto = unidad !== null && es4x3(promo.regla) && cantidad % 4 === 0;
+    return { cantidad, unidad, total: exacto ? totalConPromocion(promo.regla, promo.base, cantidad) : round2((unidad ?? promo.base) * cantidad) };
   });
 }
 
@@ -686,12 +729,15 @@ export function preciosPorCantidad(promo: PromocionPorCantidad, hasta = 4): Arra
  * la cifra exacta con cada cantidad. Lo que el revisor no ve en los hechos, lo
  * borra (26-ago); por eso van todas las cifras que el texto puede decir.
  */
-export function hechoDePromocionPorCantidad(promo: PromocionPorCantidad): string {
-  const cuentas = preciosPorCantidad(promo)
-    .filter((c) => c.unidad !== null)
+export function hechoDePromocionPorCantidad(promo: PromocionPorCantidad, precioDeHoy: number = promo.base): string {
+  // Solo las cantidades con las que esta promo le gana al precio de hoy (no se suman).
+  const cuentas = preciosPorCantidad(promo, 8)
+    .filter((c) => c.unidad !== null && c.unidad <= precioDeHoy + 0.005)
+    .filter((c) => c.cantidad <= 4 || c.cantidad === 8)
     .map((c) => `con ${c.cantidad} llanta${c.cantidad === 1 ? "" : "s"}: $${c.unidad!.toFixed(2)} c/u ($${c.total.toFixed(2)} en total)`);
   return `promoción «${promo.nombre}»${promo.vigenciaCorta ? ` ${promo.vigenciaCorta}` : ""}: ${reglaEnPalabras(promo.regla, promo.base)}`
-    + `${promo.textoExtra ? ` (${promo.textoExtra})` : ""} — ${cuentas.join("; ")}; con otra cantidad, el precio normal de $${promo.base.toFixed(2)} c/u. `
+    + `${promo.textoExtra ? ` (${promo.textoExtra})` : ""} — ${cuentas.join("; ")}; con otra cantidad, el precio de hoy de $${precioDeHoy.toFixed(2)} c/u. `
+    + (es4x3(promo.regla) ? `El 4x3 se explica llanta por llanta con el precio normal de $${promo.base.toFixed(2)}: llanta 1, 2 y 3 a ese precio y la 4.ª gratis. ` : "")
     + "Es real y la cotización la aplica sola según la cantidad: nombrarla y decir esas cifras NO es error";
 }
 

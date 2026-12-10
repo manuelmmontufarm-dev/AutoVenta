@@ -157,7 +157,7 @@ describe("paso 1: validar el número", () => {
 describe("paso 2: la factura o referencia", () => {
   it("se guarda sobre el registro recién validado", async () => {
     const paso1 = await registrar({ vendedor: "Marta", telefono: "0990000777" });
-    const paso2 = await factura({ id: paso1.json.venta.id, telefono: "0990000777", factura: "  001-001-000123 " });
+    const paso2 = await factura({ id: paso1.json.venta.id, telefono: "0990000777", factura: "  001-001-000123 ", monto: "150" });
     expect(paso2.json).toMatchObject({ ok: true, venta: { id: paso1.json.venta.id, factura: "001-001-000123" } });
     const [fila] = await sql`select factura from ventas_registradas where id = ${paso1.json.venta.id}`;
     expect(fila.factura).toBe("001-001-000123");
@@ -171,7 +171,7 @@ describe("paso 2: la factura o referencia", () => {
 
   it("no deja escribir sobre un registro ajeno adivinando el id", async () => {
     const paso1 = await registrar({ vendedor: "Marta", telefono: "0990000779" });
-    const r = await factura({ id: paso1.json.venta.id, telefono: "0991111111", factura: "X-1" });
+    const r = await factura({ id: paso1.json.venta.id, telefono: "0991111111", factura: "X-1", monto: "10" });
     expect(r.status).toBe(404);
     const [fila] = await sql`select factura from ventas_registradas where id = ${paso1.json.venta.id}`;
     expect(fila.factura).toBeNull();

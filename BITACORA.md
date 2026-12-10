@@ -87,6 +87,45 @@
   estadísticas para ver si mejoramos». Competimotor cotiza 19 % de sus chats nuevos contra 28 % de Depot; el texto
   que acompaña la lámina mide 582 letras contra 225.
 - **Horas:** 3
+## 10-dic-2026 · Todos · /venta marca la venta solo con factura y monto (fix/venta-gana-con-factura)
+
+- **Qué:** En /venta (y en Validar del panel) el paso 1 «Validar número» ya no pasa el chat a «ganado».
+  El chat se marca recién en el paso 2, cuando se guardan el número de factura Y el monto; sin monto
+  el paso 2 tampoco se acepta. La página ahora dice en el paso 1 «Todavía NO es una venta: falta el
+  número de factura y el monto».
+- **Por qué:** Carlos validó el chat 3500 el 8-dic y cerró sin el paso 2: el chat quedó ganado sin
+  factura, Métricas no lo contaba y «Las dos marcas» sí. Manuel: «si se pide número de factura y
+  monto», «arréglalo».
+- **Horas:** 1
+
+## 10-dic-2026 · Competimotor y Mundillantas · Métricas de «Las dos marcas» rehecha y las ventas cuentan igual en todos lados (feat/metricas-las-dos)
+
+- **Qué:** (1) «Las dos marcas» contaba como venta todo ticket cerrado como ganado; Métricas de cada
+  marca cuenta solo las que tienen factura y monto. Por eso decía 2 donde Competimotor decía 0. Ahora
+  las dos pantallas (y el Resumen) cuentan las ventas con factura, y las registradas sin factura salen
+  aparte con un aviso y el botón para completarlas en Para cerrar. (2) La pestaña Métricas de «Las dos
+  marcas» tiene el mismo orden que la de una marca (Ventas / General): el número grande es la suma y
+  una barra de dos colores dice cuánto puso cada marca (Competimotor rojo, Mundillantas amarillo).
+  (3) Sección nueva «Una marca al lado de la otra», marcada «solo juntas»: de cada 100 cuántos son de
+  cada marca, qué marca aprovecha mejor sus chats (con veredicto «diferencia real / puede ser suerte»
+  a tres sigmas), clientes que escribieron a las dos, y cuándo escriben. La tabla de antes queda plegada.
+- **Por qué:** Manuel: «me salen dos ventas de Compe en los dos pero cero cuando me voy a Compe… quiero
+  que el tab de métricas de los dos tenga el mismo UX que uno individual, que puedas ver con colores
+  qué viene de qué, o dónde aplica solo la estadística combinada».
+- **Horas:** 3
+
+## 10-dic-2026 · Todos · El 4x3 es una promoción y las promociones no se suman (feat/4x3-como-promocion)
+
+- **Qué:** (1) Se quitó el botón «Cómo se dice el descuento» de Ajustes. Una llanta se dice 4x3 solo
+  si tiene una promoción «Lleva 4, paga 3» vigente en la pestaña Promociones, y esa lleva la cuenta
+  llanta por llanta. «Lleva N, paga M» ahora puede ir en todas las llantas sin Excel. (2) Depot: se
+  sembró la promoción «4x3» para todas, prendida; con el «Descuento de siempre» también prendido,
+  4 u 8 llantas van en 4x3 y el resto con −25 %. (3) Las promociones ya no se suman: cada una se
+  cuenta sobre el precio de lista y gana la más barata, por llanta y por cantidad.
+- **Por qué:** Manuel: «quita ese botón porque no tiene sentido si no hay 25 % exacto… si quieren
+  4x3 que creen una promoción… las promociones no se suman: si tengo 25 % en Kenda y Winrun y 30 %
+  en Winrun, Winrun gana el 30 % y Kenda se queda con el 25 %».
+- **Horas:** 4
 
 ## 10-dic-2026 · Todos · Llanta ofrecida al cotizar, 4x3 llanta por llanta, una sola opción sin lámina (fix/llanta-ofrecida-4x3-una-opcion)
 

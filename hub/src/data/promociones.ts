@@ -158,7 +158,7 @@ export const detalle = (id: number) =>
 
 export const crear = (datos: {
   nombre: string; tipo: TipoDePromocion; textoExtra: string; desde: string | null; hasta: string | null;
-  parametros: Parametros; activa: boolean; subida: string;
+  parametros: Parametros; activa: boolean; subida?: string;
 }) => pedir<{ promocion: PromocionGuardada }>("/api/promociones", json(datos, "POST"));
 
 export const cambiar = (id: number, cambios: Partial<{

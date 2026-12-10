@@ -47,8 +47,35 @@ el Guardián y la cotización firmada leen esa misma cifra; nadie la recalcula.
 
 Candados: la llanta tiene que estar en el inventario de hoy, con la misma medida que tenía al subir
 el Excel; el precio de la promo tiene que ser **menor** que el de hoy; fuera de fechas o apagada, no
-existe. Dos promos sobre la misma llanta no se suman: gana la más barata. Un descuento de más de
-50 % se avisa («revise que no sea un tipeo») pero no se bloquea.
+existe. Un descuento de más de 50 % se avisa («revise que no sea un tipeo») pero no se bloquea.
+
+## Las promociones no se suman (10-dic-2026)
+
+Regla de Manuel: **cada promoción se cuenta sola sobre el precio sin descuento y la llanta se lleva
+la que la deja más barata.** Si hay 25 % en Kenda y Winrun y 30 % en Winrun, las dos prendidas: la
+Winrun va con 30 % (no 25 + 30) y la Kenda con 25 %. Quien quiera una rebaja mayor crea una
+promoción con ese número.
+
+- Con el «Descuento de siempre» prendido, las demás promociones se cuentan sobre la **lista**, no
+  sobre el precio ya rebajado. Una que no le gana al precio de hoy no entra (el panel lo dice).
+- Las promociones por cantidad se guardan todas en la llanta y `productoParaCantidad` elige la más
+  barata **para la cantidad que lleva**. En el empate gana la promoción (4 llantas con 25 % y con 4x3
+  cuestan lo mismo, y se dice 4x3).
+
+## El 4x3 es una promoción, no un botón (10-dic-2026)
+
+El botón de Ajustes «Cómo se dice el descuento» (porcentaje / 4 llantas por el precio de 3) se quitó:
+decía «4x3» a toda llanta con 24–26 % de descuento. Ahora una llanta se dice 4x3 **solo si tiene una
+promoción «Lleva 4, paga 3» vigente**, y esa lleva la explicación llanta por llanta («Llanta 1, 2 y 3
+a $X · Llanta 4 GRATIS · total 3 × $X»), con el total firmado exacto.
+
+- «Lleva N, paga M» puede ir en **todas las llantas sin Excel** (botón «Guardar para todas y
+  prender» en el paso 4) o solo en las del Excel.
+- Depot tenía el botón en 4x3: al arrancar se le sembró una promoción «4x3» para todas, prendida
+  (`origen = ajustes:4x3`, una sola vez). Con el «Descuento de siempre» también prendido: 4 u 8
+  llantas van en 4x3 y 1, 2, 3 o 5 con el −25 %. Apagando el de siempre, menos de 4 va a lista.
+- Cuáles llantas tienen 4x3 lo deja el catálogo en `domain/promocion.ts` (`fijarCodigosEn4x3`);
+  la pieza, el PDF, el texto y el Guardián preguntan `modoDelCodigo(codigo)`.
 
 ## El «Descuento de siempre» de Depot (24-nov-2026)
 
@@ -61,10 +88,10 @@ Interbot; ahora es una promoción más en la pestaña, sembrada una vez desde la
 - **No es un rótulo de promoción**: baja el *precio de hoy* de cada llanta (lista − 25 %) y la
   cotización se ve como siempre (lista tachada, «−25 %»). Lo aplica `services/precioDeVenta.ts`
   al poner precios, no `aplicarPromociones`.
-- **Las demás se suman encima**: las promociones del panel se cuentan sobre ese precio de hoy
-  (10 % del panel → 189,50 × 0,9 = 170,55). El Black Friday de temporada (2.ª llanta) se cuenta
-  sobre la lista y reemplaza al −25 % solo si deja las llantas más baratas; si una promo del panel
-  sale todavía más barata, gana la del panel. Probado en el simulador con las tres prendidas.
+- **Las demás NO se suman encima** (desde el 10-dic-2026; antes sí): se cuentan sobre la lista y
+  gana la más barata (10 % del panel pierde contra el −25 %; 30 % del panel → 252,66 × 0,7 = 176,86).
+  El Black Friday de temporada (2.ª llanta) se cuenta sobre la lista y reemplaza al −25 % solo si
+  deja las llantas más baratas; si una promo del panel sale todavía más barata, gana la del panel.
 - **Apagada** (o vencida o quitada): se cotiza a la lista de Contífico, sin tachado. Sin sembrar,
   o si la base no contesta, manda el 25 % de la política.
 

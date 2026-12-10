@@ -116,7 +116,9 @@ export function Dashboard() {
             <Kpi
               nombre="Ventas comprobadas"
               valor={guion(comprobado((k) => <>{k.ventas.n}<span className="ml-2 text-[15px] tracking-normal whitespace-nowrap text-text2 md:text-[17px]">{usd(k.ventas.conIva)}</span></>))}
-              nota={registro ? "clientes del chat con factura registrada · con IVA" : "clientes del chat que ya tienen factura · con IVA"}
+              nota={registro
+                ? `clientes del chat con factura registrada · con IVA${(s?.ganadosSinRegistrar ?? 0) > 0 ? ` · y ${s!.ganadosSinRegistrar} sin factura, que no ${s!.ganadosSinRegistrar === 1 ? "cuenta" : "cuentan"}` : ""}`
+                : "clientes del chat que ya tienen factura · con IVA"}
             />
             <Kpi nombre="Sin IVA" valor={guion(comprobado((k) => usd(k.ventas.sinIva)))} nota={registro ? "el monto de esas mismas ventas, sin IVA" : "subtotal de esas mismas facturas"} />
             <Kpi
@@ -132,7 +134,7 @@ export function Dashboard() {
           </FilaKpis>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <VentasComprobadasBloque c={c} vc={vc} estado={estado} enElPeriodo={enElPeriodo} now={now} />
+            <VentasComprobadasBloque c={c} vc={vc} estado={estado} enElPeriodo={enElPeriodo} now={now} sinFactura={s?.ganadosSinRegistrar ?? 0} />
             <ParteDeLaTiendaBloque c={c} estado={estado} enElPeriodo={enElPeriodo} />
             <DelChatALaFacturaBloque c={c} estado={estado} periodoTexto={enElPeriodo} />
             <CuantoTardanBloque c={c} estado={estado} />
@@ -310,7 +312,7 @@ function PlegadoEnMovil({ titulo, children }: { titulo: string; children: ReactN
 }
 
 /** Título de una sección de Métricas: más fuerte que el de un bloque, con una raya de tinta debajo. */
-function Seccion({ id, titulo, sub }: { id: string; titulo: string; sub: string }) {
+export function Seccion({ id, titulo, sub }: { id: string; titulo: string; sub: string }) {
   return (
     <div id={id} className="mt-3 flex scroll-mt-3 flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b-2 border-text pb-1.5">
       <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{titulo}</h2>
@@ -338,7 +340,7 @@ function SaltoDeSeccion() {
   );
 }
 
-function FilaKpis({ children }: { children: ReactNode }) {
+export function FilaKpis({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-line bg-surface lg:grid-cols-4">{children}</div>;
 }
 
@@ -346,7 +348,7 @@ function FilaKpis({ children }: { children: ReactNode }) {
  * Un número grande con su nombre. En el teléfono la nota (qué cuenta ese
  * número) queda plegada y aparece al tocar la celda; en escritorio va siempre.
  */
-function Kpi({ nombre, valor, nota }: { nombre: string; valor: ReactNode; nota: string }) {
+export function Kpi({ nombre, valor, nota }: { nombre: string; valor: ReactNode; nota: string }) {
   const [abierta, setAbierta] = useState(false);
   return (
     <div
