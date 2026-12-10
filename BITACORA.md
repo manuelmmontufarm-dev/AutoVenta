@@ -1,3 +1,20 @@
+## 10-dic-2026 · Cierre de la auditoría del 9-dic (Competimotor/Mundillantas vs Depot): 3 sprints integrados y publicados (fix/auditoria-2026-12-09 → main)
+
+- **Qué:** integración de los tres sprints (S1 opciones cortas, S2 «eligió y sale otra cosa o nada», S3 foto del
+  cliente y seguimientos que leen el chat) más el main del día (PR #156–#158).
+- **Revisión final:** replay de cada familia 3 veces sobre la rama integrada: 17 de 19 chats reales pasan 3/3;
+  3733 pasa con la pregunta final distinta 1 de 3 veces; 2605 pide la medida antes de cotizar las 8 (el cliente
+  solo dio el aro: regla vigente, queda como decisión de Manuel). Depot sin cambios en sus casos sanos.
+- **Pruebas:** `tsc` limpio; suite 5407 pasan, 7 fallan (los mismos 7 archivos que fallan en la base 298e882);
+  `sim:humo` y fidelidad en verde.
+- **Costo:** conversación estándar $0,2480 → $0,2639 (+6,4 %, 1 calentamiento + 3 medidas); entrada del Guardián
+  12.299 → 13.093 tokens por llamada (+6,5 %).
+- **Pendiente:** 2979 cotiza pero no manda la foto; ofertas guardadas antes de este deploy no traen código (los
+  seguimientos de esos chats nombran la recomendada); «Comprando las 4…» con cotización de 2.
+- **Informe:** `docs/reportes-historicos/2026-12-10-arreglos-auditoria.html`. Línea base:
+  `docs/reportes-historicos/2026-12-09-linea-base/`. **Volver a medir ~22-dic.** La próxima auditoría corre con
+  el embudo (sección Embudo de `/auditar-desde-ultimo-cambio`) y los sprints salen de lo que el embudo muestre.
+
 ## 10-dic-2026 · Competimotor/Mundillantas · Sprint 3: el seguimiento lee la elección con los dueños del Sprint 2 (claude/s3-foto-y-seguimientos-8df5c8 → fix/auditoria-2026-12-09)
 
 - **Qué:** «Qué eligió el cliente» en los seguimientos sale de `loQueEligio` (`domain/eleccionDelCliente.ts`:

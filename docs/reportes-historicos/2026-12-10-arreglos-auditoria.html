@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arreglos de la auditoría del 9-dic-2026</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d21;--mut:#5b6470;--line:#e3e6ea;--ok:#1f8a4c;--warn:#b7791f;--bad:#c0392b;--a:#c8102e;--b:#2f6fde;--g:#9aa3ad}
+@media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f25;--tx:#e8ebee;--mut:#9aa3ad;--line:#2a313a;--ok:#4cc38a;--warn:#e0b050;--bad:#ef6b5b;--a:#ff5a6e;--b:#6ea0ff;--g:#5b6470}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.1rem;margin:0 0 .6em}
+.mut{color:var(--mut);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+.ver{border-left:6px solid var(--ok);font-size:1.05rem}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.num{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.num b{display:block;font-size:2rem;line-height:1.1}
+table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.8rem;font-weight:600;color:#fff}
+.t-ok{background:var(--ok)}.t-warn{background:var(--warn)}.t-bad{background:var(--bad)}
+svg{width:100%;height:auto}svg text{fill:var(--tx);font:12px -apple-system,sans-serif}svg .m{fill:var(--mut)}
+.leg span{display:inline-block;margin-right:14px;font-size:.85rem}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body><main>
+<p class="mut">Rama <code>fix/auditoria-2026-12-09</code> · cierre 10-dic-2026 · <b id="estado">PUBLICADO EN PRODUCCIÓN el 10-dic-2026</b></p>
+<h1>Arreglos de la auditoría del 9 de diciembre</h1>
+
+<div class="card">
+<h2>Qué estás viendo</h2>
+Esto es el resultado de <b>repetir en el simulador los chats reales que salieron mal</b> en los dos negocios de Santo Domingo, después de los arreglos. Dice si el bot ahora contesta bien esos mismos casos. <b>No dice todavía si se vende más</b>: eso se mide con 12 días de chats reales y se compara contra la línea base del 9-dic con un gráfico de control. Hasta entonces, una diferencia chica es ruido.
+</div>
+
+<div class="card ver"><b>Las 3 familias quedaron arregladas y publicadas.</b> De los 19 chats reales repetidos, 17 ahora salen bien las tres veces, 1 sale bien a medias y 1 depende de una decisión (pide la medida antes de cotizar). El negocio de Quito no cambió.</div>
+
+<div class="nums">
+<div class="num"><b>3 de 3</b>familias arregladas</div>
+<div class="num"><b>17 de 19</b>chats reales que fallaban y ahora pasan</div>
+<div class="num"><b>5.407</b>pruebas en verde (7 ya fallaban antes de empezar)</div>
+<div class="num"><b>+6,4 %</b>costo de IA por conversación</div>
+</div>
+
+<div class="card">
+<h2>1 · Por familia: chats que fallaban y ahora pasan</h2>
+<div class="leg"><span><i style="background:var(--g)"></i>fallaban antes</span><span><i style="background:var(--ok)"></i>pasan ahora (3 de 3 corridas)</span></div>
+<svg viewBox="0 0 640 210" role="img" aria-label="Chats que fallaban y ahora pasan por familia">
+<text x="0" y="28">Mensaje de opciones demasiado largo</text>
+<rect x="0" y="36" width="160" height="12" fill="var(--g)"/><text x="166" y="46" class="m">4</text>
+<rect x="0" y="50" width="120" height="12" fill="var(--ok)"/><text x="126" y="60" class="m">3 (y 1 a medias)</text>
+<text x="0" y="92">El cliente elige una llanta y sale otra, o nada</text>
+<rect x="0" y="100" width="240" height="12" fill="var(--g)"/><text x="246" y="110" class="m">6</text>
+<rect x="0" y="114" width="200" height="12" fill="var(--ok)"/><text x="206" y="124" class="m">5 (1 por decidir)</text>
+<text x="0" y="156">Foto mal entendida y recordatorios que no leen el chat</text>
+<rect x="0" y="164" width="360" height="12" fill="var(--g)"/><text x="366" y="174" class="m">9</text>
+<rect x="0" y="178" width="360" height="12" fill="var(--ok)"/><text x="366" y="188" class="m">9</text>
+</svg>
+<p class="mut">Otros 6 chats de la segunda y tercera familia no se pueden repetir igual en el simulador (la llanta ya no está en el catálogo, o el bot de hoy toma otro camino) y quedaron cubiertos con pruebas automáticas hechas con los textos reales.</p>
+</div>
+
+<div class="card">
+<h2>2 · Largo del mensaje de opciones (letras)</h2>
+<div class="leg"><span><i style="background:var(--g)"></i>antes</span><span><i style="background:var(--a)"></i>después</span><span><i style="background:var(--b)"></i>Quito (referencia: 225)</span></div>
+<svg viewBox="0 0 640 190" role="img" aria-label="Largo del mensaje de opciones antes y después">
+<line x1="270" y1="0" x2="270" y2="180" stroke="var(--b)" stroke-dasharray="4 3"/>
+<text x="0" y="14">Caso 1 (2 opciones)</text><rect x="150" y="4" width="279" height="10" fill="var(--g)"/><text x="434" y="14" class="m">524</text><rect x="150" y="16" width="118" height="10" fill="var(--a)"/><text x="273" y="26" class="m">221</text>
+<text x="0" y="58">Caso 2 (con promoción)</text><rect x="150" y="48" width="408" height="10" fill="var(--g)"/><text x="563" y="58" class="m">765</text><rect x="150" y="60" width="171" height="10" fill="var(--a)"/><text x="326" y="70" class="m">321</text>
+<text x="0" y="102">Caso 3 (3 opciones)</text><rect x="150" y="92" width="390" height="10" fill="var(--g)"/><text x="545" y="102" class="m">732</text><rect x="150" y="104" width="170" height="10" fill="var(--a)"/><text x="325" y="114" class="m">319</text>
+<text x="0" y="146">Caso 4 (2.º negocio)</text><rect x="150" y="136" width="288" height="10" fill="var(--g)"/><text x="443" y="146" class="m">541</text><rect x="150" y="148" width="133" height="10" fill="var(--a)"/><text x="288" y="158" class="m">250</text>
+</svg>
+<p class="mut">Cada opción ahora va en una línea con sus dos precios (efectivo o transferencia, y tarjeta). Lo que incluye la compra ya no se repite con las opciones: sale una vez, con la cotización.</p>
+</div>
+
+<div class="card">
+<h2>3 · Esfuerzo por sprint (rondas de revisión del código)</h2>
+<svg viewBox="0 0 640 96" role="img" aria-label="Rondas de revisión por sprint">
+<text x="0" y="16">Opciones cortas</text><rect x="190" y="5" width="160" height="14" fill="var(--b)"/><text x="356" y="17" class="m">2</text>
+<text x="0" y="46">Eligió y sale otra</text><rect x="190" y="35" width="160" height="14" fill="var(--b)"/><text x="356" y="47" class="m">2</text>
+<text x="0" y="76">Foto y recordatorios</text><rect x="190" y="65" width="240" height="14" fill="var(--b)"/><text x="436" y="77" class="m">3</text>
+</svg>
+<p class="mut">El que más costó fue «eligió y sale otra»: 4 vueltas en el simulador, porque dos candados viejos deshacían la cotización correcta. El de la foto y los recordatorios tuvo una ronda más para conectarse a la misma decisión de «qué eligió el cliente».</p>
+</div>
+
+<div class="card">
+<h2>4 · Costo de IA de una conversación estándar</h2>
+<svg viewBox="0 0 640 70" role="img" aria-label="Costo por conversación antes y después">
+<text x="0" y="18">Antes</text><rect x="80" y="6" width="372" height="16" fill="var(--g)"/><text x="458" y="19" class="m">24,8 ¢</text>
+<text x="0" y="50">Después</text><rect x="80" y="38" width="396" height="16" fill="var(--a)"/><text x="482" y="51" class="m">26,4 ¢ (+6,4 %)</text>
+</svg>
+<p class="mut">Misma conversación, 1 corrida de calentamiento y 3 medidas de cada lado. Sube porque el revisor recibe más hechos para comparar (qué llanta eligió el cliente, cuál nombra el recordatorio): unas 800 palabras-ficha más por revisión, 6,5 %. Con solo 3 medidas el número es aproximado; queda por debajo del límite del 10 %.</p>
+</div>
+
+<div class="card scroll">
+<h2>5 · Familia por familia</h2>
+<table>
+<tr><th>Familia</th><th>Qué se cambió</th><th>Cómo se probó</th><th>Estado</th></tr>
+<tr><td>Mensaje de opciones demasiado largo</td><td>Una línea por opción con los dos precios; lo incluido sale una vez con la cotización; máximo 3 opciones por tanda en el segundo negocio.</td><td>4 chats reales repetidos 3 veces; «la 2» y el botón cotizan la llanta de esa línea; Quito sin cambios.</td><td><span class="tag t-ok">arreglada</span></td></tr>
+<tr><td>Elige una y sale otra, o nada</td><td>Lo que se le ofreció y en qué orden lo vio queda guardado al enviarlo, y una sola decisión lee de ahí qué eligió: número, botón, marca, precio, «sí», «efectivo».</td><td>5 chats reales pasan 3 de 3; 5 más con pruebas hechas con el texto real.</td><td><span class="tag t-ok">arreglada</span> <span class="tag t-warn" id="p2605">1 chat por decidir</span></td></tr>
+<tr><td>Foto del cliente mal entendida</td><td>Mandar una foto ya no se lee como «pedir fotos»: el bot no contesta «la imagen que le mandé es la foto».</td><td>2 chats reales con fotos, 3 de 3; pedir fotos de verdad sigue funcionando.</td><td><span class="tag t-ok">arreglada</span></td></tr>
+<tr><td>Recordatorios que no leen el chat</td><td>El recordatorio nombra la llanta cotizada, si no la que eligió el cliente, si no la recomendada; pide la medida si falta; tras «está caro» ofrece la más económica; «¿le agendo una cita?» solo con cotización; la dirección una vez.</td><td>7 chats reales, 3 de 3; un recordatorio de Quito sin cambios.</td><td><span class="tag t-ok">arreglada</span></td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>6 · Lo que quedó pendiente</h2>
+<ul>
+<li id="li2605"><b>Pedido de 8 llantas (decisión por tomar):</b> el cliente solo dijo «rin 15 para camioneta», nunca escribió su medida. Al «sí» el bot pregunta la medida del costado antes de cotizar las 8, que es la regla de siempre (no cotizar una medida que el cliente no dio). Ya no cambia de llanta como antes, pero no cotiza directo. Falta decidir si en ese caso debe cotizar igual.</li>
+<li><b>«Sí, y mándeme foto de la llanta»:</b> ya cotiza, pero no manda la foto.</li>
+<li><b>Un caso de 2 opciones:</b> una de tres veces la pregunta final salió como «¿la económica o la premium?» en vez de «¿la 1 o la 2?». Se entiende igual.</li>
+<li><b>Llanta aceptada por texto, en chats viejos:</b> los recordatorios de chats anteriores a hoy no saben qué llanta se aceptó, porque ese dato recién se guarda desde este cambio.</li>
+<li><b>Texto de lo incluido:</b> dice «Comprando las 4…» aunque la cotización sea de 2 llantas. Es una decisión comercial.</li>
+<li><b>Ventas:</b> no se pueden medir en Santo Domingo sin el Excel de ventas del sistema contable.</li>
+<li>7 pruebas automáticas ya fallaban antes de estos cambios y siguen igual; no son de esta auditoría.</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>7 · Qué mirar la primera semana</h2>
+<ul>
+<li>El mensaje de opciones en Santo Domingo debe medir alrededor de 300 letras o menos (antes 582 de promedio).</li>
+<li>«La 2», tocar un botón, «sí», «efectivo» o nombrar un precio deben terminar en la cotización de esa llanta.</li>
+<li>Quien manda una foto de su llanta no debe recibir «la imagen que le mandé es la foto».</li>
+<li>Ningún recordatorio debe ofrecer cita sin cotización, ni repetir la llanta a quien dijo «está caro».</li>
+<li>Meta: que «recibió cotización» suba del 19 % hacia el 28 % de Quito.</li>
+</ul>
+<p><b>Volver a medir alrededor del 22 de diciembre</b> (12 días en producción), con la misma línea base del 9-dic. La próxima auditoría mide el embudo completo (medida → opciones → cotización → día acordado → venta) y los siguientes arreglos salen de donde el embudo pierda más gente.</p>
+</div>
+</main></body></html>
