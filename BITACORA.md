@@ -1,3 +1,19 @@
+## 10-dic-2026 · Competimotor y Mundillantas · Métricas de «Las dos marcas» rehecha y las ventas cuentan igual en todos lados (feat/metricas-las-dos)
+
+- **Qué:** (1) «Las dos marcas» contaba como venta todo ticket cerrado como ganado; Métricas de cada
+  marca cuenta solo las que tienen factura y monto. Por eso decía 2 donde Competimotor decía 0. Ahora
+  las dos pantallas (y el Resumen) cuentan las ventas con factura, y las registradas sin factura salen
+  aparte con un aviso y el botón para completarlas en Para cerrar. (2) La pestaña Métricas de «Las dos
+  marcas» tiene el mismo orden que la de una marca (Ventas / General): el número grande es la suma y
+  una barra de dos colores dice cuánto puso cada marca (Competimotor rojo, Mundillantas amarillo).
+  (3) Sección nueva «Una marca al lado de la otra», marcada «solo juntas»: de cada 100 cuántos son de
+  cada marca, qué marca aprovecha mejor sus chats (con veredicto «diferencia real / puede ser suerte»
+  a tres sigmas), clientes que escribieron a las dos, y cuándo escriben. La tabla de antes queda plegada.
+- **Por qué:** Manuel: «me salen dos ventas de Compe en los dos pero cero cuando me voy a Compe… quiero
+  que el tab de métricas de los dos tenga el mismo UX que uno individual, que puedas ver con colores
+  qué viene de qué, o dónde aplica solo la estadística combinada».
+- **Horas:** 3
+
 ## 10-dic-2026 · Todos · El 4x3 es una promoción y las promociones no se suman (feat/4x3-como-promocion)
 
 - **Qué:** (1) Se quitó el botón «Cómo se dice el descuento» de Ajustes. Una llanta se dice 4x3 solo

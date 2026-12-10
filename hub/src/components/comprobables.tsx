@@ -185,7 +185,9 @@ const GRUPOS = [
  * depende de que alguien la marque a mano en el tablero. Arriba el total con
  * y sin IVA y su rango; después quién la atendió; el detalle, plegado.
  */
-export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now }: {
+export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now, sinFactura = 0 }: {
+  /** Ventas registradas a las que les falta la factura o el monto: no cuentan, y el bloque lo dice. */
+  sinFactura?: number;
   c: MetricasComprobables | undefined;
   vc: VentasConfirmadas | undefined;
   estado: EstadoComprobables;
@@ -203,7 +205,7 @@ export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now }: {
         ? `actualizado ${relTime(ultimaSync, now)}${vc?.ultimaFactura ? ` · última factura ${diaCorto(vc.ultimaFactura)}` : ""}`
         : "leyendo facturas de Contífico…";
 
-  if (estado === "listo" && c && esRegistro(c)) return <VentasRegistradasBloque c={c} enElPeriodo={enElPeriodo} now={now} />;
+  if (estado === "listo" && c && esRegistro(c)) return <VentasRegistradasBloque c={c} enElPeriodo={enElPeriodo} now={now} sinFactura={sinFactura} />;
 
   let cuerpo: ReactNode;
   if (estado === "cargando") cuerpo = <Cargando />;
@@ -309,7 +311,7 @@ export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now }: {
  * dice el número de factura y quién la registró; no hay llantas ni local
  * porque eso está en la factura, que todavía no leemos.
  */
-function VentasRegistradasBloque({ c, enElPeriodo, now }: { c: MetricasComprobables; enElPeriodo: string; now: number }) {
+function VentasRegistradasBloque({ c, enElPeriodo, now, sinFactura }: { c: MetricasComprobables; enElPeriodo: string; now: number; sinFactura: number }) {
   const v = c.ventas;
   const detalle = c.registradas;
   return (
@@ -323,6 +325,15 @@ function VentasRegistradasBloque({ c, enElPeriodo, now }: { c: MetricasComprobab
         una venta más o una menos es suerte, no una tendencia.
       </p>
       <Grupos grupos={v.grupos} n={v.n} />
+      {sinFactura > 0 && (
+        // Una venta marcada sin factura no es «0 ventas»: es una venta a medio
+        // registrar (Carlos, 8-dic). Se dice acá para que no parezca que se perdió.
+        <div className="rounded-[8px] border border-warn/40 bg-bg p-3 text-[13px]" data-testid="ventas-sin-factura">
+          <b>{sinFactura === 1 ? "Hay 1 venta registrada sin factura" : `Hay ${sinFactura} ventas registradas sin factura`} {enElPeriodo}.</b>{" "}
+          No {sinFactura === 1 ? "cuenta" : "cuentan"} arriba hasta que alguien le escriba el número de factura y el monto pagado.{" "}
+          <button type="button" className="font-semibold underline underline-offset-2" onClick={() => navigate("para-cerrar")}>Completar en Para cerrar</button>
+        </div>
+      )}
       {detalle.length > 0 ? (
         <details className="group">
           <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-[6px] border border-line-strong px-3 py-1.5 text-[13px] font-medium select-none hover:bg-bg [&::-webkit-details-marker]:hidden">
