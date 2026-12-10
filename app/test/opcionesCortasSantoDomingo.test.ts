@@ -173,15 +173,46 @@ describe("5 · en el turno siguiente los precios no se dictan otra vez en prosa 
   ].join("\n");
 
   it("la pregunta con los c/u de la lista se cambia por la del menú; lo que agrega algo se queda", () => {
-    const r = sinPreciosYaListados(turno, [lista]);
+    const r = sinPreciosYaListados(turno, [lista], 2); // 2 = las opciones de la pieza guardada
     expect(r.texto).not.toContain("$64.40");
     expect(r.texto).not.toContain("$158.00");
     expect(r.texto).toContain("Falken lleva seguro contra impacto con la factura de compra.");
     expect(r.texto.trim().endsWith("¿Con cuál se queda, la 1 o la 2?")).toBe(true);
   });
 
+  it("sin el número de opciones de la pieza (o con viñetas, más de 3) la pregunta no se toca", () => {
+    expect(sinPreciosYaListados(turno, [lista]).texto).toContain("$64.40");
+    expect(sinPreciosYaListados(turno, [lista], 4).texto).toContain("$64.40");
+  });
+
   it("una pregunta por UNA opción contesta algo y no se toca", () => {
     const una = "¿Le cotizo la Durun a $64.40 c/u en efectivo?";
-    expect(sinPreciosYaListados(una, [lista]).texto).toBe(una);
+    expect(sinPreciosYaListados(una, [lista], 2).texto).toBe(una);
+  });
+});
+
+describe("6 · estructurarTurno: la línea de lista PARECIDA se queda, la IDÉNTICA se va", () => {
+  it("dos WINRUN R330 de distinta medida: quedan las dos", () => {
+    const lista = armarLista([
+      { nombre: "WINRUN R330", precio: 59.8, codigo: "W55", efectivo: 54.05, medida: "185/55R15" },
+      { nombre: "WINRUN R330", precio: 65.55, codigo: "W60", efectivo: 59.8, medida: "185/60R15" },
+    ], 4)!;
+    const { texto, repetidosQuitados } = estructurarTurno(textoDeLaLista(lista, 4));
+    expect(repetidosQuitados).toEqual([]);
+    expect(texto).toContain("1 · WINRUN R330 185/55R15");
+    expect(texto).toContain("2 · WINRUN R330 185/60R15");
+  });
+
+  it("la misma lista de Depot calcada dos veces en el turno: sale una vez", () => {
+    // Caso sano Depot 60278 (formato de una línea con c/u): el modelo la escribe y la herramienta la pega.
+    const listaDepot = [
+      "1 · WINRUN R330 — $60.68 c/u · 4 = $242.72",
+      "2 · KENDA KR20 — $94.20 c/u · 4 = $376.80",
+      "3 · FALKEN ZE310 — $106.36 c/u · 4 = $425.44",
+    ].join("\n");
+    const { texto, repetidosQuitados } = estructurarTurno(`${listaDepot}\n---\n${listaDepot.replace(/ · /g, "  ·  ")}\n---\n¿Le cotizo la 1, la 2 o la 3?`);
+    expect(repetidosQuitados).toHaveLength(3);
+    expect(texto.match(/2 · KENDA KR20/g)).toHaveLength(1);
+    expect(texto.endsWith("¿Le cotizo la 1, la 2 o la 3?")).toBe(true);
   });
 });

@@ -189,7 +189,7 @@ function lineaConDosPrecios(l: LineaDeLista, cantidad: number, cabeza: string): 
  * se pueda repetir, y no se poda nunca por parecerse a otra.
  */
 export function esLineaDeLaLista(linea: string): boolean {
-  return /^\s*(?:\d+\s·|•)\s\S.*\$\d/.test(linea);
+  return /^\s*(?:\d+\s*·|•)\s*\S.*\$\d/.test(linea);
 }
 
 /**

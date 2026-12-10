@@ -35,7 +35,7 @@
  * la única pregunta. Depot (sin `ventaConDosPrecios`) queda como estaba.
  */
 import { politica } from "../negocio/politica.js";
-import { preguntaDeLaLista } from "./listaDeOpciones.js";
+import { MAX_NUMERADA, preguntaDeLaLista } from "./listaDeOpciones.js";
 
 
 /** Una línea de la lista escrita: «1 · …», «*2.* …» o con viñeta, con un precio. */
@@ -85,15 +85,6 @@ function unitariosDeLaLinea(linea: string): number[] {
   return montos(linea).map((c) => Math.round(c / llantas));
 }
 
-/** Cuántas opciones numeradas tenía la última lista enviada (para la pregunta del menú). */
-function opcionesDeLaUltimaLista(salientes: readonly string[]): number {
-  for (const mensaje of [...salientes].reverse()) {
-    const numeradas = mensaje.split("\n").filter((l) => /^\s*\d+\s*·/.test(l) && l.includes("$")).length;
-    if (numeradas) return numeradas;
-  }
-  return 0;
-}
-
 /** Palabras que acompañan a un precio sin decir nada nuevo. */
 const RELLENO = new Set((
   "la el los las lo un una unos unas de del en y o e a al por para con sin su sus le les se es son está esta están estan "
@@ -130,6 +121,12 @@ function soloDictaPrecios(unidad: string, nombres: ReadonlySet<string>): boolean
 export function sinPreciosYaListados(
   texto: string,
   salientes: readonly string[],
+  /**
+   * Cuántas opciones NUMERADAS tiene la lista de la última lámina, leído del
+   * hecho guardado (`listaDeLaPieza(metadata)`), nunca contando líneas del texto.
+   * 0 (o una lista con viñetas, de más de 3) = no se cambia ninguna pregunta.
+   */
+  opcionesDelMenu = 0,
 ): { texto: string; quitadas: string[] } {
   const enLista = montosDeLasListas(salientes);
   if (!enLista.size) return { texto, quitadas: [] };
@@ -143,7 +140,7 @@ export function sinPreciosYaListados(
   // Bloque → línea → unidades (una línea de lista es UNA unidad; si no, frases).
   type Unidad = { texto: string; montos: number[]; candidata: boolean; anuncio: boolean; preguntaConPrecios?: boolean };
   // Con dos precios, la pregunta que dicta la lista se cambia por la del menú (chat 3733).
-  const opcionesDelMenu = politica.ventaConDosPrecios === true ? opcionesDeLaUltimaLista(salientes) : 0;
+  const menuDeLaPieza = politica.ventaConDosPrecios === true && opcionesDelMenu >= 2 && opcionesDelMenu <= MAX_NUMERADA ? opcionesDelMenu : 0;
   const bloques = texto.split(/\n\s*-{3,}\s*\n/).map((bloque) =>
     bloque.split("\n").map((linea) => {
       const partes = LINEA_DE_LISTA.test(linea) ? [linea] : linea.split(/(?<=[.!?])\s+/);
@@ -156,7 +153,7 @@ export function sinPreciosYaListados(
           montos: suyos,
           candidata: limpia && suyos.length > 0 && suyos.every((c) => enLista.has(c)),
           anuncio: limpia && suyos.length === 0 && /[:：]\s*\**\s*$/.test(parte),
-          preguntaConPrecios: opcionesDelMenu >= 2 && pregunta && nombraVariasOpciones(suyos, enLista),
+          preguntaConPrecios: menuDeLaPieza > 0 && pregunta && nombraVariasOpciones(suyos, enLista),
         };
       });
     }));
@@ -171,7 +168,7 @@ export function sinPreciosYaListados(
   }
 
   const quitadas: string[] = [];
-  const menu = preguntaDeLaLista(opcionesDelMenu);
+  const menu = preguntaDeLaLista(menuDeLaPieza);
   let menuPuesto = false;
   for (const lineas of bloques) {
     for (const unidades of lineas) {

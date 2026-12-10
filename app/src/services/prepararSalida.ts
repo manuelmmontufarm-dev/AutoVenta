@@ -83,6 +83,7 @@ import { soloQuitaOReordena } from "../domain/soloQuita.js";
 import { esFraseDelDescuento, hablaDelDescuento, preguntaElPrecioPorLlanta, respuestaDelDescuento, seExplicaComo4x3 } from "../domain/ahorro.js";
 import { ahorroVigente } from "./ahorroVigente.js";
 import { pideQueSeLaRepitan, sinPreciosYaListados } from "../domain/preciosYaListados.js";
+import { listaDeLaPieza } from "../domain/listaDeOpciones.js";
 import { DESCUENTO_LO_CONFIRMA_EL_ASESOR, hayDescuentoEnEfectivo, hayPrecioIgualConCualquierPago, sinDescuentoAfirmado, hayPoliticaDePagos, preguntaPorDescuentoEnEfectivo, sinFrasesDeDescuentoSinDato, mencionaDescuentoEnEfectivo, politicaDePagos, preguntaPorElPago, niegaDescuentoEnEfectivo, respondeElPagoCompleto, sinDescuentoNegado, sinPagoSinRespuesta } from "../domain/datosDelNegocio.js";
 import { sinNumerosDeCotizacion } from "../domain/numerosDeCotizacion.js";
 import { precioDeLaOpcionGuardada, precioDelProducto, promocionVigente, type SegundaLlanta } from "../domain/promocionDeTemporada.js";
@@ -1901,7 +1902,7 @@ export const PASOS: readonly PasoDeSalida[] = [
       const base = resultado.calcados.length ? resultado.texto : texto;
       const sinRepetir = base === null || pideQueSeLaRepitan(ctx.textoDelCliente)
         ? { texto: "", quitadas: [] as string[] }
-        : sinPreciosYaListados(base, despuesDeLaPieza.map((m) => m.content ?? ""));
+        : sinPreciosYaListados(base, despuesDeLaPieza.map((m) => m.content ?? ""), politica.ventaConDosPrecios ? await opcionesDelMenuDeLaPieza(ctx.conversation.id) : 0);
       if (sinRepetir.quitadas.length && sinRepetir.texto.trim()) {
         console.warn(`✂️ Conv ${ctx.conversation.id}: precios de la lista repetidos en prosa, quitados: ${sinRepetir.quitadas.join(" | ").slice(0, 200)}`);
         if (!resultado.calcados.length) return sinRepetir.texto;
@@ -2347,4 +2348,18 @@ async function turnoVacio(
     pasosCorridos: [...pasosCorridos, "respaldo_turno_vacio"],
     vaciadoPor: quien,
   };
+}
+
+/**
+ * Sprint 1 (auditoría 9-dic): cuántas opciones tiene la lista de la última
+ * lámina del ciclo, leído de su metadata (el hecho), para `sinPreciosYaListados`.
+ */
+async function opcionesDelMenuDeLaPieza(conversationId: number): Promise<number> {
+  const [lamina] = await sql<{ metadata: Record<string, unknown> | null }[]>`
+    select metadata from messages
+    where conversation_id=${conversationId} and direction='outbound' and metadata->>'piece'='options'
+      and cycle=(select current_cycle from conversations where id=${conversationId})
+    order by created_at desc limit 1
+  `;
+  return listaDeLaPieza(lamina?.metadata as Parameters<typeof listaDeLaPieza>[0])?.lista.length ?? 0;
 }

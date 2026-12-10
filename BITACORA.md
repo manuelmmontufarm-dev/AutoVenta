@@ -14,6 +14,14 @@
   aprobado mide ~320 letras: la coordinación decidió no acortarlo (el ≤300 era orientativo). Letras con la
   pregunta, antes → después: 3733 568→223 · Mundillantas 206 541→211 · 3625 (promo) 685→268 · 3640 680→323 ·
   2774 801 (4 opciones)→323 (3).
+- **Ronda 2 (revisión de la coordinación):** una línea de lista IDÉNTICA repetida en el turno se quita
+  (también en Depot, donde antes quedaba duplicada); las distintas se quedan. La cuenta de opciones del
+  menú sale de la pieza (`listaDeLaPieza`) y llega a `sinPreciosYaListados` desde `prepararSalida` (solo esa
+  llamada); ya no se lee el texto del bot. Simulador: 3625 promo 283+38, 3038 de 713+19 a 281+38,
+  Mundillantas 205/55R16 212+38, «la 2» y el botón 2 cotizan la línea 2, «muy caro» igual, Depot igual.
+  Pendiente para el Sprint 2: casi todas las cotizaciones de Santo Domingo van por `cotizarLoElegido`, que
+  no escribe el INCLUYE; hoy el INCLUYE escrito solo sale si el cliente pregunta o en la objeción (en la
+  imagen de la cotización sí va).
 - **Horas:** 3
 
 ## 10-dic-2026 · Competimotor/Mundillantas · Auditoría contra Depot y línea base para medir los arreglos (fix/auditoria-2026-12-09)
