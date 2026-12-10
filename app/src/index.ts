@@ -100,6 +100,7 @@ import { localPorLaZonaDicha } from "./domain/locations.js";
 import { tryDirectSalesRoute } from "./services/directSalesRoutes.js";
 import { tryRutaOtroDia } from "./services/rutaOtroDia.js";
 import { tryCotizarLoElegido } from "./services/cotizarLoElegido.js";
+import { enviarFotoDelProducto } from "./services/fotoDelProducto.js";
 import { tryMostrarPorAro } from "./services/mostrarPorAro.js";
 import { tryRecotizarPorCantidad } from "./services/recotizar.js";
 import { tryReenviarOpciones } from "./services/reenviarOpciones.js";
@@ -769,6 +770,11 @@ async function atenderTurno(
   // si había un incidente de envío o de turno abierto, se cierra y soporte
   // recibe el «volvió a responder» (services/avisosASoporte.ts).
   if (salioAlgo && !agentContext.turnoFallido) void reportarBotResponde("turno");
+  // La foto de la llanta que aceptó va DESPUÉS de la confirmación (chat 2979).
+  if (salioAlgo && agentContext.fotoDelProducto) {
+    await esperar(PAUSA_ENTRE_BLOQUES_MS);
+    await enviarFotoDelProducto(conversation.id, from, agentContext.fotoDelProducto);
+  }
   // El ticket del cupón va al final y aparte: es lo que el cliente va a buscar
   // días después en el chat. Cubre los dos sitios que emiten en este turno —el
   // compromiso de arriba y la herramienta `agendar_visita`— y no sale si el

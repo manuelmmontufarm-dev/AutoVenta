@@ -232,6 +232,8 @@ export interface AgentContext {
    * (Wildpeak A/T4W, 14-ago).
    */
   toolTrace?: Array<{ herramienta: string; argumentos: string; resultado: string }>;
+  /** Código de la llanta cuya foto propia sale después del texto del turno (chat 2979). */
+  fotoDelProducto?: string;
   /**
    * El último mensaje del bot preguntó el día (o el local) de la visita: la
    * misma señal que usa el pipeline (`respondeAlDiaDeLaVisita`). Sin ella, un

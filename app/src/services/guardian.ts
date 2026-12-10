@@ -68,6 +68,7 @@ import { medidaEnDisputaDelPedido, medidasDelPedido } from "./medidasDelPedido.j
 import { clienteDioSuMedida, hechoDeCamionetaVigente, medidasDelMensaje } from "../domain/medidaDelCliente.js";
 import { ensureCatalogReady, findByCode, searchBySize, searchByText } from "./catalog.js";
 import { flotacionIncompleta, parseTireSize } from "../domain/tireSize.js";
+import { fotoEnLaHuella } from "../domain/fotoDelProducto.js";
 import { respaldoCompleto } from "../domain/respaldoMarcas.js";
 import { conocimientoParaElTurno } from "../domain/conocimientoProducto.js";
 import { logAiRun } from "./conversations.js";
@@ -817,7 +818,9 @@ export async function armarContexto(
   const opcionesEnLaLamina = (Array.isArray(laminaDelCiclo?.codes) ? laminaDelCiclo.codes.map(String) : [])
     .map((c) => findByCode(c)).filter((p): p is NonNullable<typeof p> => Boolean(p))
     .map((p) => `${p.brand ?? ""} ${p.design ?? ""} ${p.sizeLabel ?? ""}`.trim());
-  const hechosDeLaPregunta = hechosDePreguntaDirecta(turnoDelCliente, { marcaPedidaSinStock, opcionesEnLaLamina });
+  const hechosDeLaPregunta = hechosDePreguntaDirecta(turnoDelCliente, {
+    marcaPedidaSinStock, opcionesEnLaLamina, fotoDelProducto: fotoEnLaHuella(huella),
+  });
   return [
     "== HECHOS REGISTRADOS ==",
     ...hechosDeLaPregunta,
