@@ -1,3 +1,13 @@
+## 10-dic-2026 · Competimotor/Mundillantas · Sprint 3: fuera de cobertura sin visita inventada (claude/s3-foto-y-seguimientos-8df5c8 → fix/auditoria-2026-12-09)
+
+- **Qué:** «Sector norte de Quito» cuenta como decir dónde está (fuera de cobertura para Santo Domingo); el
+  seguimiento de un cliente fuera de cobertura habla de la llanta, sin dirección ni cita, y sin compromiso
+  ni día no recibe «Sobre su visita».
+- **Por qué:** Competimotor 3225: el simulador redactaba «Sobre su visita, ¿qué día le queda mejor para
+  pasar?» a un cliente de Quito; el Guardián lo tumbaba. Ahora se lo reconoce fuera de cobertura y, sin
+  cotización, la regla de siempre (27292) no le manda seguimiento.
+- **Horas:** 1
+
 ## 10-dic-2026 · Competimotor/Mundillantas · Sprint 3: la foto del cliente y los seguimientos que no leen el chat (claude/s3-foto-y-seguimientos-8df5c8 → fix/auditoria-2026-12-09)
 
 - **Qué:** (A) Mandar una foto es un hecho, no un pedido: los marcadores «[El cliente mandó una foto…]» se

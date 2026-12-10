@@ -353,6 +353,12 @@ function seguimientoConPreguntaDeSiNo(
   }
 
   if (kind === "in_window_second") {
+    if (cotizada && context.sinVisita === "fuera_de_cobertura") {
+      // Fuera de cobertura (3225, Quito): ni cita, ni dirección, ni el INCLUYE de taller.
+      return llanta
+        ? `😊 Sigo pendiente de su cotización de la *${conMedida(llanta, medida)}*. ¿Seguimos con ella?`
+        : "😊 Sigo pendiente de su cotización. ¿Seguimos con ella?";
+    }
     if (cotizada) {
       const incluido = datos.incluido.trim().replace(/[.\s]+$/, "");
       // La dirección, UNA vez: si el bloque de mapas va pegado, la frase sobra.
@@ -450,7 +456,7 @@ function redactarSeguimiento(
   // (108, 2979, 2210 recibieron «Sobre su visita, ¿qué día…?» sin haber dicho
   // nunca que venían). Con la política de dos seguimientos se habla de la llanta.
   if (
-    context.seguimientoConPregunta && !context.sinVisita
+    context.seguimientoConPregunta && context.sinVisita !== "compra_a_distancia"
     && context.stage === "seguimiento_venta" && !context.customerCommitment && !context.visitDate
     && (kind === "in_window_first" || kind === "in_window_second")
   ) {
@@ -461,7 +467,9 @@ function redactarSeguimiento(
     }
   }
 
-  if (context.customerCommitment || context.stage === "seguimiento_venta") {
+  // Fuera de cobertura sin compromiso ni día: no hay visita que recordar (3225).
+  const visitaQueNoExiste = context.sinVisita === "fuera_de_cobertura" && !context.customerCommitment && !context.visitDate;
+  if ((context.customerCommitment || context.stage === "seguimiento_venta") && !visitaQueNoExiste) {
     // Lo que dijo se le repite solo si es una frase suya y corta. Un audio o una
     // foto se guardan como «[El cliente mandó un audio…» y eso salió tal cual,
     // entre comillas y cortado (convs 20847 y 20686, 15-sep).
@@ -551,7 +559,7 @@ function redactarSeguimiento(
   // Sprint 4: Competimotor, con lámina o cotización a la vista y sin visita
   // registrada (esa rama va arriba y confirma). Lo demás —pedir la medida— queda igual.
   if (
-    context.seguimientoConPregunta && !context.sinVisita
+    context.seguimientoConPregunta && context.sinVisita !== "compra_a_distancia"
     && (kind === "in_window_first" || kind === "in_window_second")
     && (context.stage === "cotizacion_enviada" || Boolean(context.quoteNumber)
       || (context.optionsCount ?? 0) > 0 || Boolean(context.selectedProductCode))

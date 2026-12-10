@@ -187,6 +187,47 @@ describe("B5 · cliente de otra ciudad", () => {
   it("2210: «Disculpe vivo en Olon» es otra ciudad (sin mapa ni cita; sin cotización no hay seguimiento)", () => {
     expect(dondeEstaElCliente("Disculpe vivo en Olon")).toMatchObject({ estado: "fuera", ciudad: "Olón" });
   });
+
+  it("3225: «2 necesito de 110.40 dónde es ? Sector norte de Quito» dice dónde está (fuera, Quito)", () => {
+    expect(dondeEstaElCliente("2 necesito de  110.40  dónde es ? Sector norte de Quito")).toMatchObject({ estado: "fuera", ciudad: "Quito" });
+    // Sano: nombrar un sector sin ciudad lejana no saca a nadie de cobertura.
+    expect(dondeEstaElCliente("necesito 2 llantas para el carro, vivo en el sector norte de la ciudad")?.estado).not.toBe("fuera");
+    expect(dondeEstaElCliente("dónde es ? sector norte de Santo Domingo")?.estado).not.toBe("fuera");
+  });
+
+  // Competimotor 3225 (4-dic): «2 necesito de 110.40 dónde es ? Sector norte de Quito».
+  // Fuera de cobertura y etapa seguimiento_venta (llegó por el mapa del turno): el
+  // simulador redactó «😊 Sobre su visita, ¿qué día le queda mejor para pasar a
+  // Competimotor?» y «🚗 Me quedé pendiente de su visita…»; el Guardián los tumbó.
+  const ctx3225: Ctx = {
+    stage: "seguimiento_venta", tireSize: "235/70R16", optionsCount: 4, storeNames: ["Competimotor"], storeLinks: MAPA,
+    sinVisita: "fuera_de_cobertura", seguimientoConPregunta: conPregunta,
+    recomendada: { nombre: "WINRUN MAXCLAW A/T", efectivo: 100.05, cantidad: 2, origen: "elegida", medida: "235/70R16", medidaConfirmada: true, objecion: null },
+  };
+  it.each(["in_window_first", "in_window_second"] as const)("3225 %s: fuera de cobertura habla de la que eligió, sin visita, dirección ni cita", (kind) => {
+    const texto = buildContextualFollowUpMessage(ctx3225, kind);
+    expect(texto).toMatch(/WINRUN MAXCLAW A\/T 235\/70R16/);
+    expect(texto).not.toMatch(/visita|Estamos en|📍|cita|pasar/i);
+  });
+  it("3225 con cotización: el 2.º no ofrece cita ni dirección", () => {
+    const ctx = { ...ctx3225, stage: "cotizacion_enviada" as const, quoteNumber: "COT-3225", recomendada: { ...ctx3225.recomendada!, origen: "cotizada" as const } };
+    const dos = buildContextualFollowUpMessage(ctx, "in_window_second");
+    expect(dos).toMatch(/WINRUN MAXCLAW A\/T/);
+    expect(dos).not.toMatch(/visita|Estamos en|📍|cita|INCLUYE|le incluye/i);
+  });
+  it("fuera de cobertura SIN llanta nombrada no recibe «Sobre su visita»", () => {
+    const ctx: Ctx = { stage: "seguimiento_venta", tireSize: "235/70R16", storeNames: ["Competimotor"], sinVisita: "fuera_de_cobertura", seguimientoConPregunta: conPregunta };
+    for (const kind of ["in_window_first", "in_window_second"] as const) {
+      expect(buildContextualFollowUpMessage(ctx, kind)).not.toMatch(/visita|pasar|📍|Estamos en/i);
+    }
+  });
+  it("sano: el mismo chat EN cobertura sigue igual", () => {
+    const ctx = { ...ctx3225, sinVisita: null };
+    expect(buildContextualFollowUpMessage(ctx, "in_window_first")).toBe(
+      "🛞 Sobre la que eligió, la *WINRUN MAXCLAW A/T 235/70R16*: pagando en efectivo o transferencia le queda en *$100.05* c/u (*$200.10* las 2). Si le sirve, ¿se la cotizo?",
+    );
+    expect(buildContextualFollowUpMessage(ctx, "in_window_second")).toBe("😊 Sigo pendiente de la que eligió, la *WINRUN MAXCLAW A/T 235/70R16*. ¿Se la cotizo?");
+  });
 });
 
 describe("B6 · la dirección va una sola vez", () => {
