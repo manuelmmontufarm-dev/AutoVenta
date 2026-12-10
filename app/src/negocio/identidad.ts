@@ -202,6 +202,7 @@ const NOMBRES_DE_CAMPO: Record<string, string> = {
   precioSinDescuento: "frase del precio sin descuento",
   notaDePrecios: "nota de precios",
   notaDePrecioUnitario: "nota de precio unitario",
+  validezDeCotizacion: "validez de la cotización",
 };
 
 /**
