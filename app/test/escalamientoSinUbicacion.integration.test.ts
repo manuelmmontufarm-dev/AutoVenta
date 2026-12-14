@@ -76,6 +76,8 @@ function herramienta(conversation: Record<string, unknown>, phone: string) {
 
 beforeAll(async () => {
   await ensureSchema();
+  // Ventana de 24 h abierta: el aviso sale como texto (frenoDeAvisos.ts).
+  await sql`update advisors set ventana_hasta = now() + interval '12 hours'`;
 });
 
 describe("escalar sin ubicación", () => {

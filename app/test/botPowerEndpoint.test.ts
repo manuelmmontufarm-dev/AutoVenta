@@ -127,6 +127,7 @@ beforeAll(async () => {
   // real en vez de caer al respaldo por entorno.
   await sql`delete from advisors`;
   await sql`insert into advisors (nombre, telefono, prioridad) values ('Asesor prueba', '593900000201', 1)`;
+  await sql`update advisors set ventana_hasta = now() + interval '12 hours'`; // ventana de 24 h abierta: el aviso sale como texto (frenoDeAvisos.ts)
   // Sin fila en settings el estado nace ENCENDIDO (default de la instalación),
   // que es de donde parte la secuencia de abajo.
   await sql`delete from settings where key = 'bot_power'`;

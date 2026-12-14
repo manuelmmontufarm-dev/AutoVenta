@@ -74,6 +74,7 @@ beforeAll(async () => {
     values ('Asesor de prueba', '593999999999', 0, true)
     on conflict (telefono) do nothing
   `;
+  await sql`update advisors set ventana_hasta = now() + interval '12 hours'`; // ventana de 24 h abierta: el aviso sale como texto (frenoDeAvisos.ts)
 });
 
 describe("La ventana de envío", () => {
@@ -262,6 +263,7 @@ describe("A quién le llega, según la tabla advisors", () => {
       values ('Jocelyn (local)', '593988888888', 1, true, 'asesor')
       on conflict (telefono) do update set rol = 'asesor', active = true
     `;
+    await sql`update advisors set ventana_hasta = now() + interval '12 hours'`; // ventana de 24 h abierta: el aviso sale como texto (frenoDeAvisos.ts)
     try {
       const telefonos = async (filtro: Parameters<typeof asesoresActivos>[0]) =>
         (await asesoresActivos(filtro)).map((a) => a.telefono);

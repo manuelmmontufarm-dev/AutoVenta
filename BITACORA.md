@@ -1,3 +1,22 @@
+## 14-dic-2026 · Todos · WhatsApp: tope en las pre-facturas y freno en los avisos a asesores (Meta bloqueó la cuenta de Depot)
+
+- **Qué:** (1) Las pre-facturas del mes ya no se reintentan cada 15 min sin tope: máximo 4 intentos por mes,
+  separados 6 h (`puedeIntentarPrefactura`); después queda el botón del hub. (2) Los avisos a asesores deciden ANTES
+  de llamar a Meta (`services/frenoDeAvisos.ts`): ventana de 24 h abierta → texto; cerrada → directo la plantilla;
+  plantilla frenada (131049) hace menos de 12 h o número sin WhatsApp (131026) → no se manda por WhatsApp, queda
+  «Omitido» en el aviso y una alerta por número. Lo que Meta rechazó no se reintenta. El reporte del día y los
+  avisos globales tampoco salen a quien tiene la ventana cerrada. La app del teléfono no cambia.
+- **Por qué:** El 10/12-dic Meta bloqueó la cuenta de WhatsApp de Depot (131031 «Business Account locked»; el
+  celular muestra «Esta cuenta no puede usar WhatsApp»). La causa exacta no está comprobada, pero al medir salieron
+  dos bucles de envíos rechazados: en Depot 1.105 pre-facturas rebotadas en 14 días a un mismo número, y en
+  Competimotor ~190 rechazos al día (cada aviso con la ventana cerrada eran un 131047 y un 131049). Manuel pidió
+  corregirlo para que no pase con Competimotor.
+- **Pruebas:** `test/frenoDeAvisos.test.ts` y dos casos nuevos en `avisoNoEntregado.integration.test.ts`; en
+  producción, 7 días de Competimotor: 0 de 163 textos llegaron con la ventana cerrada (la ventana guardada predice
+  el rechazo). Suite: los mismos 8 fallos que tiene `main` (ninguno de avisos); `tsc` limpio; `sim:humo` en verde.
+- **Pendiente:** tope de seguimientos por chat y detectar «no me escriban» (0 bajas registradas en 30 días).
+- **Horas:** 2
+
 ## 13-dic-2026 · Competimotor/Mundillantas · el saludo anuncia el sorteo navideño y pide avisar «ventas digitales»
 
 - **Qué:** detrás de la presentación sale un segundo mensaje («¡Felicitaciones! Por escribirnos por WhatsApp en

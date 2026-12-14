@@ -6,6 +6,7 @@ import { sql } from "../db/client.js";
 import { localPorNombre, negocio } from "../negocio/index.js";
 import { sendAdvisorText } from "../wa/client.js";
 import { asesoresDelLocal, getAsesoresPorLocal } from "./asesoresPorLocal.js";
+import { MARCA_OMITIDO, textoLlegaA, viaParaAsesor } from "./frenoDeAvisos.js";
 import { emitLiveEvent } from "./liveEvents.js";
 
 /**
@@ -570,6 +571,13 @@ export async function avisarAsesoresGlobal(texto: string, general: AvisoGeneral 
         });
         if (salio > 0) { enviados += 1; continue; }
       }
+      // Con la ventana de 24 h cerrada Meta lo rechaza seguro (131047): no se
+      // manda. Ver frenoDeAvisos.ts.
+      if (!(await textoLlegaA(destino.telefono))) {
+        ultimoError = "ventana de 24 h cerrada; no se envió";
+        console.log(`📵 Aviso global no enviado a ${destino.nombre}: su ventana de WhatsApp está cerrada`);
+        continue;
+      }
       try {
         await sendAdvisorText(texto, destino.telefono);
         enviados += 1;
@@ -763,6 +771,13 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
     pendientes = await sql<{ id: number; recipient_phone: string; recipient_name: string }[]>`
       update advisor_notifications set status='queued', updated_at=now()
       where dedupe_key=${input.dedupeKey} and status='failed' and attempt_count < 3
+        -- Lo que Meta rechazó (o lo que ni se mandó por el freno) no se
+        -- reintenta: insistir es justo lo que Meta cuenta como abuso. Solo se
+        -- reintenta un fallo nuestro (red, base, token).
+        and (error is null or (
+          error not like 'Meta %' and error not like ${`${MARCA_OMITIDO}%`}
+          and error not like '%ventana de 24 h%'
+        ))
       returning id, recipient_phone, recipient_name
     `;
     pendientes = pendientes.filter((d) => !esSoloApp(solo, d.recipient_phone));
@@ -775,6 +790,57 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
   let ultimoError: string | undefined;
   for (const destino of pendientes) {
   try {
+    // Antes de tocar a Meta: ¿este número puede recibir un texto ahora? Si su
+    // ventana está cerrada va directo la plantilla; si Meta ya le frenó la
+    // plantilla, no se manda nada (ver frenoDeAvisos.ts).
+    let decision = await viaParaAsesor(destino.recipient_phone);
+    if (decision.via === "plantilla") {
+      const { MARCA_PLANTILLA, avisoEnUnaLinea, getConfigAvisoPorPlantilla } = await import("./avisoPorPlantilla.js");
+      const cfg = await getConfigAvisoPorPlantilla();
+      if (!cfg.activo) {
+        decision = { via: "omitir", motivo: "ventana de 24 h cerrada y la plantilla de respaldo está apagada" };
+      } else {
+        const { sendAdvisorTemplate } = await import("../wa/client.js");
+        const { primerNombre } = await import("./avisoDeLaManana.js");
+        const wamid = await sendAdvisorTemplate({
+          to: destino.recipient_phone,
+          templateName: cfg.plantilla,
+          language: cfg.idioma,
+          variables: [primerNombre(destino.recipient_name), avisoEnUnaLinea(message)],
+        });
+        await sql`
+          update advisor_notifications set status='sent', attempt_count=attempt_count+1,
+            provider_message_id=${wamid ?? null}, sent_at=now(), delivered_at=null, updated_at=now(),
+            error=${`Ventana cerrada · ${MARCA_PLANTILLA}`}
+          where id=${destino.id}
+        `;
+        algunoSalio = true;
+        continue;
+      }
+    }
+    if (decision.via === "omitir") {
+      const motivo = `${MARCA_OMITIDO}: ${decision.motivo}`;
+      ultimoError = motivo;
+      await sql`
+        update advisor_notifications set status='failed', error=${motivo}, updated_at=now()
+        where id=${destino.id}
+      `;
+      // Una alerta por número, no una por aviso (misma clave que el rechazo de Meta).
+      await sql`
+        insert into bot_alerts (
+          conversation_id, cycle, type, priority, summary, exact_reason,
+          suggested_action, dedupe_key
+        ) values (
+          ${input.conversationId}, ${input.cycle}, 'advisor_notification_undelivered', 'high',
+          ${`${destino.recipient_name} no está recibiendo los avisos del bot`},
+          ${`${decision.motivo}. Número configurado: +${destino.recipient_phone}.`},
+          'Pídele que escriba cualquier mensaje al número del bot, o que active los avisos en la app del teléfono.',
+          ${`asesor_no_entregable:${destino.recipient_phone}`}
+        ) on conflict do nothing
+      `;
+      console.log(`📵 Aviso a ${destino.recipient_name} no enviado por WhatsApp: ${decision.motivo}`);
+      continue;
+    }
     const providerId = await sendAdvisorText(message, destino.recipient_phone);
     await sql`
       update advisor_notifications set status='sent', attempt_count=attempt_count+1,
