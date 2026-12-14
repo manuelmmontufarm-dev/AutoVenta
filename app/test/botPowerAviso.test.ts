@@ -123,6 +123,7 @@ describe("avisarAsesoresGlobal", () => {
       insert into advisors (nombre, telefono, prioridad)
       values ('Uno', '593900000101', 1), ('Dos', '593900000102', 2)
     `;
+    await sql`update advisors set ventana_hasta = now() + interval '12 hours'`; // ventana de 24 h abierta: el aviso sale como texto (frenoDeAvisos.ts)
     vi.mocked(sendAdvisorText).mockClear();
 
     const salida = await avisarAsesoresGlobal("texto de prueba");
@@ -135,6 +136,7 @@ describe("avisarAsesoresGlobal", () => {
   it("si WhatsApp falla NO lanza: apagar el bot no puede depender de Meta", async () => {
     await sql`delete from advisors`;
     await sql`insert into advisors (nombre, telefono) values ('Uno', '593900000101')`;
+    await sql`update advisors set ventana_hasta = now() + interval '12 hours'`; // ventana de 24 h abierta: el aviso sale como texto (frenoDeAvisos.ts)
     vi.mocked(sendAdvisorText).mockRejectedValueOnce(new Error("ventana cerrada"));
 
     const salida = await avisarAsesoresGlobal("texto de prueba");

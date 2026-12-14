@@ -1118,7 +1118,11 @@ async function reconciliarAvisoAsesor(
   if (error?.code === 131047) {
     const { MARCA_PLANTILLA, reenviarAvisoConPlantilla } = await import("./avisoPorPlantilla.js");
     const yaFuePlantilla = aviso.error_previo?.includes(MARCA_PLANTILLA) ?? false;
-    if (!yaFuePlantilla && (await reenviarAvisoConPlantilla({ ...aviso, detalle }))) {
+    // Si Meta ya le frenó una plantilla a este número hace poco (131049), otra
+    // más es otro rechazo seguro: no se manda (ver frenoDeAvisos.ts).
+    const { plantillaFrenada } = await import("./frenoDeAvisos.js");
+    const frenada = !yaFuePlantilla && (await plantillaFrenada(aviso.recipient_phone));
+    if (!yaFuePlantilla && !frenada && (await reenviarAvisoConPlantilla({ ...aviso, detalle }))) {
       console.warn(`↪️ Aviso a ${aviso.recipient_name} reenviado como plantilla (ventana cerrada).`);
       return;
     }

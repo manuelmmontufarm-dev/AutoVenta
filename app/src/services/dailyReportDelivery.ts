@@ -29,6 +29,7 @@
 import { sql } from "../db/client.js";
 import { sendAdvisorPdf, sendAdvisorText } from "../wa/client.js";
 import { asesoresActivos } from "./advisorNotifications.js";
+import { textoLlegaA } from "./frenoDeAvisos.js";
 import { enviarPushAAsesores, esSoloApp, soloPorLaApp } from "./avisosEnLaApp.js";
 import { buildDailyReport, HORA_DE_CORTE, type ReporteDiario } from "./dailyReport.js";
 import { nombreArchivoReporte, renderDailyReportPdf } from "../render/dailyReportPdf.js";
@@ -267,6 +268,12 @@ export async function enviarReporteDiario(input: { ahora?: Date; forzar?: boolea
         etiqueta: `reporte-${nombreArchivoReporte(reporte)}`,
       });
       if (salio > 0) { entregados += 1; continue; }
+    }
+    // Ventana de 24 h cerrada = rechazo seguro de Meta (131047): no se manda.
+    // El aviso de la mañana (plantilla) es lo que la reabre. Ver frenoDeAvisos.ts.
+    if (!(await textoLlegaA(asesor.telefono))) {
+      console.log(`📵 Reporte del día no enviado a ${asesor.nombre}: su ventana de WhatsApp está cerrada`);
+      continue;
     }
     try {
       const wamid = await sendAdvisorText(texto, asesor.telefono);

@@ -62,6 +62,7 @@ beforeAll(async () => {
   await ensureSchema();
   await sql`delete from advisors`;
   await sql`insert into advisors (nombre, telefono, rol, active, prioridad) values ('Ana', ${CON_APP}, 'admin', true, 1), ('Beto', ${SIN_APP}, 'admin', true, 2)`;
+  await sql`update advisors set ventana_hasta = now() + interval '12 hours'`; // ventana de 24 h abierta: el aviso sale como texto (frenoDeAvisos.ts)
   await app.guardarSuscripcion({
     userId: "ana", userName: "Ana", advisorPhone: `+${CON_APP}`,
     suscripcion: { endpoint: "https://push.example.test/ana-telefono", keys: { p256dh: "p".repeat(40), auth: "a".repeat(16) } },
@@ -177,6 +178,7 @@ describe("avisos en la app", () => {
       ('Carlos André Pazmiño', '593991244698', 'admin', true, 3),
       ('Carlos Andrés Ventas', '593984872144', 'admin', true, 4),
       ('Carlos Romero', ${CARLOS}, 'admin', true, 5)`;
+    await sql`update advisors set ventana_hasta = now() + interval '12 hours'`; // ventana de 24 h abierta: el aviso sale como texto (frenoDeAvisos.ts)
     await app.guardarSuscripcion({
       userId: "carlos.romero", userName: "Carlos Romero", advisorPhone: null,
       suscripcion: { endpoint: "https://fcm.example.test/carlos-android", keys: { p256dh: "p".repeat(40), auth: "a".repeat(16) } },
@@ -240,6 +242,7 @@ describe("solo por la app (avisos_solo_app, 28-nov-2026)", () => {
   it("al que recibe solo por la app el panel no le dice «No te están llegando los avisos»", async () => {
     const { miVentana } = await import("../src/services/ventanaDelAsesor.js");
     const usuario = { id: "carlos.romero", nombre: "Carlos Romero" };
+    await sql`update advisors set ventana_hasta = null where telefono = ${CARLOS}`;
     expect((await miVentana(usuario)).estado).toBe("nunca");
     await ponerSolo([CARLOS]);
     try {

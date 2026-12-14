@@ -13,17 +13,68 @@
  *    que un reinicio a las 00:01 no manda dos juegos.
  *  · **Aceptar no es entregar.** Si Meta rechaza el texto (casi siempre la
  *    ventana de 24 h: el número de Manuel no le escribió al bot) se suelta la
- *    marca y el bucle reintenta cada 15 min, todo el mes si hace falta: llega
- *    en cuanto él le escriba al número del negocio. Los PDF se suben recién
- *    cuando el texto pasó, para no subir dos archivos cada cuarto de hora.
+ *    marca para reintentar. Los PDF se suben recién cuando el texto pasó.
+ *  · **El reintento tiene tope (14-dic-2026).** Antes el bucle reintentaba cada
+ *    15 min todo el mes: en Depot fueron 1.105 envíos rechazados en 14 días a
+ *    un mismo número, justo antes de que Meta bloqueara la cuenta. Ahora son
+ *    como mucho `MAX_INTENTOS_PREFACTURA` por mes, separados por
+ *    `ESPERA_ENTRE_INTENTOS_MS`. Agotados, queda el botón del hub (`forzar`).
  */
 import { negocio } from "../negocio/index.js";
+import { sql } from "../db/client.js";
 import { sendAdvisorPdf, sendAdvisorText } from "../wa/client.js";
 import { BILLING_START, ISD, IVA, mesesFacturados, type MesFacturado } from "./billing.js";
 import { candadoPeriodico, rechazadosPorMeta } from "./dailyReportDelivery.js";
 import { renderPrefacturaPdf } from "../render/prefacturaPdf.js";
 
 const candado = candadoPeriodico("prefactura_last_sent");
+
+/** Cuántas veces, como mucho, se le manda a Meta la pre-factura de un mes. */
+export const MAX_INTENTOS_PREFACTURA = 4;
+/** Mínimo entre dos intentos del mismo mes. */
+export const ESPERA_ENTRE_INTENTOS_MS = 6 * 60 * 60 * 1000;
+const CLAVE_REINTENTO = "prefactura_reintento";
+
+export interface ReintentoPrefactura {
+  period: string;
+  intentos: number;
+  /** ISO del último intento que Meta rechazó. */
+  ultimo: string;
+}
+
+/**
+ * Decisión pura: ¿se puede volver a intentar este mes ahora? Un mes distinto
+ * del anotado empieza de cero.
+ */
+export function puedeIntentarPrefactura(
+  estado: ReintentoPrefactura | null,
+  period: string,
+  ahora: Date,
+): boolean {
+  if (!estado || estado.period !== period) return true;
+  if (estado.intentos >= MAX_INTENTOS_PREFACTURA) return false;
+  const ultimo = Date.parse(estado.ultimo);
+  return !Number.isFinite(ultimo) || ahora.getTime() - ultimo >= ESPERA_ENTRE_INTENTOS_MS;
+}
+
+async function leerReintento(): Promise<ReintentoPrefactura | null> {
+  const [fila] = await sql<{ value: unknown }[]>`select value from settings where key = ${CLAVE_REINTENTO}`;
+  const v = fila?.value as Partial<ReintentoPrefactura> | undefined;
+  return v && typeof v.period === "string" && typeof v.intentos === "number" && typeof v.ultimo === "string"
+    ? { period: v.period, intentos: v.intentos, ultimo: v.ultimo }
+    : null;
+}
+
+async function anotarIntentoFallido(period: string, ahora: Date): Promise<number> {
+  const previo = await leerReintento();
+  const intentos = (previo?.period === period ? previo.intentos : 0) + 1;
+  const valor: ReintentoPrefactura = { period, intentos, ultimo: ahora.toISOString() };
+  await sql`
+    insert into settings (key, value) values (${CLAVE_REINTENTO}, ${sql.json(valor as never)})
+    on conflict (key) do update set value = excluded.value, updated_at = now()
+  `;
+  return intentos;
+}
 const TZ = "America/Guayaquil";
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -154,15 +205,30 @@ export async function enviarPrefacturas(
   if (!destino) return { enviado: false, motivo: "BILLING_OWNER_PHONE no está configurado" };
   if (!negocio.facturacion) return { enviado: false, motivo: "El negocio no tiene datos de facturación" };
 
-  const period = input.period ?? periodoACobrar(input.ahora ?? new Date());
+  const ahora = input.ahora ?? new Date();
+  const period = input.period ?? periodoACobrar(ahora);
   if (!input.forzar) {
     if (period < BILLING_START.slice(0, 7)) return { enviado: false, motivo: "El servicio todavía no facturaba ese mes", period };
     if (await candado.ultimo() === period) return { enviado: false, motivo: "Las pre-facturas de ese mes ya salieron", period };
+    // Antes de tocar a Meta: ¿ya se intentó hace poco, o ya se agotaron los intentos?
+    if (!puedeIntentarPrefactura(await leerReintento(), period, ahora)) {
+      return { enviado: false, motivo: "Meta ya rechazó este envío; en pausa (tope de reintentos)", period };
+    }
     if (!await candado.reclamar(period)) return { enviado: false, motivo: "Otro proceso ya tomó las pre-facturas", period };
   }
 
-  const soltar = async (motivo: string): Promise<ResultadoPrefacturas> => {
-    if (!input.forzar) await candado.soltar(period);
+  const soltar = async (motivo: string, intentoFallido = false): Promise<ResultadoPrefacturas> => {
+    if (!input.forzar) {
+      await candado.soltar(period);
+      if (intentoFallido) {
+        const n = await anotarIntentoFallido(period, ahora).catch(() => 0);
+        console.warn(
+          n >= MAX_INTENTOS_PREFACTURA
+            ? `🧾 Pre-facturas de ${period}: ${n} intentos rechazados. No se reintenta más este mes; usa «mandar ahora» en el hub.`
+            : `🧾 Pre-facturas de ${period}: intento ${n} de ${MAX_INTENTOS_PREFACTURA} rechazado. Próximo en ${ESPERA_ENTRE_INTENTOS_MS / 3_600_000} h.`,
+        );
+      }
+    }
     return { enviado: false, motivo, period };
   };
 
@@ -173,13 +239,13 @@ export async function enviarPrefacturas(
     const impagos = meses.filter((m) => !m.pagado && !m.enCurso && m.period < period);
 
     const wamid = await sendAdvisorText(textoDePrefacturas(mes, impagos), destino);
-    if (!wamid) return await soltar("Meta no devolvió id del mensaje");
+    if (!wamid) return await soltar("Meta no devolvió id del mensaje", true);
     if ((await rechazadosPorMeta([wamid])).size) {
       console.warn(
         `⚠️ Pre-facturas de ${period}: Meta rechazó el mensaje. Causa habitual: la ventana de 24 h — ` +
-        "el número del dueño tiene que escribirle al número del negocio. Se reintenta en 15 min.",
+        "el número del dueño tiene que escribirle al número del negocio.",
       );
-      return await soltar("Meta lo rechazó (ventana de 24 h); se reintenta");
+      return await soltar("Meta lo rechazó (ventana de 24 h); se reintenta con tope", true);
     }
 
     for (const { p, pdf, filename } of await prefacturasEnPdf(mes)) {
@@ -189,6 +255,6 @@ export async function enviarPrefacturas(
     return { enviado: true, period };
   } catch (error) {
     console.error("⚠️ Pre-facturas no salieron:", error instanceof Error ? error.message : error);
-    return await soltar(error instanceof Error ? error.message : "Error al enviar");
+    return await soltar(error instanceof Error ? error.message : "Error al enviar", true);
   }
 }

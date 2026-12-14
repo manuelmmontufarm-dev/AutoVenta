@@ -331,8 +331,8 @@ async function supervisarReporteDiario(signal: AbortSignal): Promise<void> {
  * Pre-facturas del mes (IA + mantenimiento) al dueño, apenas cierra el mes en
  * Quito. Mismo ritmo que el reporte: la condición «ya es otro mes» dura todo el
  * mes, y lo que impide duplicados es el candado por mes dentro de
- * `enviarPrefacturas`. Si Meta rechaza por la ventana de 24 h, este giro de
- * cada 15 min es el reintento.
+ * `enviarPrefacturas`. Si Meta rechaza, el reintento tiene tope y espera
+ * (ver `puedeIntentarPrefactura`): este giro solo pregunta, no insiste.
  */
 async function supervisarPrefacturas(signal: AbortSignal): Promise<void> {
   while (!signal.aborted) {

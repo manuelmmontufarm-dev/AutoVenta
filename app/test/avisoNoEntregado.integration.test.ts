@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import postgres from "postgres";
 
 /**
@@ -77,6 +77,17 @@ beforeAll(async () => {
     values ('Joaquín Tamayo', ${NUMERO_MALO}, 1, true)
     on conflict (telefono) do nothing
   `;
+  await sql`update advisors set ventana_hasta = now() + interval '12 hours'`; // ventana de 24 h abierta: el aviso sale como texto (frenoDeAvisos.ts)
+});
+
+/**
+ * Cada prueba arranca sin rechazos previos y con la ventana abierta: desde el
+ * 14-dic-2026 un rechazo de Meta deja al número en pausa (frenoDeAvisos.ts) y,
+ * sin esto, el rebote de una prueba callaría los avisos de la siguiente.
+ */
+beforeEach(async () => {
+  await sql`delete from advisor_notifications where recipient_phone = ${NUMERO_MALO}`;
+  await sql`update advisors set ventana_hasta = now() + interval '12 hours'`;
 });
 
 describe("avisos al asesor que Meta no entrega", () => {
@@ -109,14 +120,24 @@ describe("avisos al asesor que Meta no entrega", () => {
     expect(alerta.exact_reason).toMatch(new RegExp(`\\+${NUMERO_MALO}`));
   });
 
-  it("62 avisos rebotados generan UNA alerta, no 62", async () => {
+  it("62 avisos rebotados generan UNA alerta, no 62 — y tras el primer rebote ya no se le manda nada a Meta", async () => {
+    vi.mocked(wa.sendAdvisorText).mockClear();
     for (let i = 0; i < 5; i += 1) {
       const conv = await conversacion(`59398000200${i}`);
       const wamid = await avisar(conv.id, `${conv.id}:1:quote_created`);
-      await recordMessageStatus(wamid, "failed", {
-        error: { code: 131026, title: "Message undeliverable" },
-      });
+      // Solo el primero llega a Meta; los demás quedan «Omitido» sin wamid.
+      if (wamid) {
+        await recordMessageStatus(wamid, "failed", {
+          error: { code: 131026, title: "Message undeliverable" },
+        });
+      }
     }
+    expect(wa.sendAdvisorText).toHaveBeenCalledTimes(1);
+    const omitidos = await sql<{ error: string }[]>`
+      select error from advisor_notifications
+      where recipient_phone = ${NUMERO_MALO} and error like 'Omitido%'
+    `;
+    expect(omitidos).toHaveLength(4);
     const [{ n }] = await sql<{ n: number }[]>`
       select count(*)::int as n from bot_alerts
       where type = 'advisor_notification_undelivered' and status in ('open','snoozed')
@@ -171,6 +192,46 @@ describe("avisos al asesor que Meta no entrega", () => {
     expect(final.status).toBe("failed");
     const [{ m }] = await sql<{ m: number }[]>`select count(*)::int as m from bot_alerts where type = 'advisor_notification_undelivered'`;
     expect(m).toBe(1);
+  });
+
+  it("ventana cerrada sabida de antemano: va directo la plantilla, sin gastar un texto que Meta rechaza", async () => {
+    await sql`update advisors set ventana_hasta = now() - interval '1 hour'`;
+    vi.mocked(wa.sendAdvisorText).mockClear();
+    vi.mocked(wa.sendAdvisorTemplate).mockClear();
+    const conv = await conversacion("593980006001");
+    const wamid = await avisar(conv.id, `${conv.id}:1:quote_created`);
+
+    expect(wa.sendAdvisorText).not.toHaveBeenCalled();
+    expect(wa.sendAdvisorTemplate).toHaveBeenCalledTimes(1);
+    expect(wamid).toMatch(/^wamid\.PLANTILLA_/);
+    const [fila] = await sql<{ status: string; error: string }[]>`
+      select status, error from advisor_notifications where provider_message_id = ${wamid}
+    `;
+    expect(fila.status).toBe("sent");
+    expect(fila.error).toMatch(/reenviado con plantilla/);
+  });
+
+  it("Meta frenó la plantilla (131049): los avisos siguientes no salen por WhatsApp ni se reintentan", async () => {
+    await sql`update advisors set ventana_hasta = null`;
+    vi.mocked(wa.sendAdvisorText).mockClear();
+    vi.mocked(wa.sendAdvisorTemplate).mockClear();
+    const primera = await conversacion("593980007001");
+    const wamid = await avisar(primera.id, `${primera.id}:1:quote_created`);
+    await recordMessageStatus(wamid, "failed", {
+      error: { code: 131049, title: "This message was not delivered to maintain healthy ecosystem engagement." },
+    });
+
+    // Lo que pasaba en Competimotor: cada aviso nuevo eran dos rechazos más.
+    for (let i = 0; i < 4; i += 1) {
+      const conv = await conversacion(`59398000710${i}`);
+      await avisar(conv.id, `${conv.id}:1:quote_created`);
+      // El mismo aviso otra vez (segundo procesamiento): tampoco se reintenta.
+      await avisar(conv.id, `${conv.id}:1:quote_created`);
+    }
+    await avisar(primera.id, `${primera.id}:1:quote_created`);
+
+    expect(wa.sendAdvisorText).not.toHaveBeenCalled();
+    expect(wa.sendAdvisorTemplate).toHaveBeenCalledTimes(1);
   });
 
   it("otros rechazos (131026, número malo) no intentan la plantilla", async () => {
