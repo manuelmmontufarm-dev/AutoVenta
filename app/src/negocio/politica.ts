@@ -254,6 +254,13 @@ export interface PoliticaComercial {
    * Sin el campo (Depot): nada cambia.
    */
   aperturaCorta?: boolean;
+  /**
+   * Un segundo mensaje detrás de la presentación, mientras el negocio tenga
+   * vigente en su panel un beneficio que nombre `beneficioQueLoPrende`
+   * (Competimotor, dic-2026: el sorteo navideño y «dígale al vendedor que viene
+   * de ventas digitales»). Ver `domain/anuncioDelSaludo.ts`. Sin el campo: nada.
+   */
+  anuncioDelSaludo?: import("../domain/anuncioDelSaludo.js").AnuncioDelSaludo;
 }
 
 // Sprint 4 — familia F-05 (seguimientos).

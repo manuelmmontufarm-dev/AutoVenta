@@ -8,6 +8,8 @@ import { business, config } from "./config.js";
 import { validarCanaryAlArrancar } from "./agent/canary.js";
 import { conElTelefonoDelTurno, instalarCompuertaDeTemporada } from "./services/temporadaDelTurno.js";
 import { mensajeDeTemporadaParaElSaludo } from "./services/hechosDeTemporada.js";
+import { anuncioDelSaludo } from "./domain/anuncioDelSaludo.js";
+import { getActiveBenefits } from "./services/benefits.js";
 import { createServer } from "./server/webhook.js";
 
 // Las rutas async del panel (admin.ts) corren sin try/catch y Express 4 no
@@ -481,6 +483,12 @@ async function atenderTurno(
   // turno solo pide la medida.
   const promoDelSaludo = saludoPermitido && (apertura.previousOutbound === null || apertura.previousOutbound === MENSAJE_DE_REINICIO)
     ? mensajeDeTemporadaParaElSaludo()
+      // Sin promo de temporada: el anuncio del saludo del negocio, si su
+      // beneficio sigue vigente en el panel (Competimotor, sorteo navideño,
+      // 13-dic). Si la base no contesta, el saludo sale sin anuncio.
+      ?? (politica.anuncioDelSaludo
+        ? anuncioDelSaludo(await getActiveBenefits().catch(() => []), politica.anuncioDelSaludo)
+        : null)
     : null;
   const presentadoAntes = saludoPermitido && !clienteQueVuelve
     && ((!isFirstGenericMessage && apertura.previousOutbound === null) || (isFirstGenericMessage && Boolean(promoDelSaludo)));
@@ -501,7 +509,7 @@ async function atenderTurno(
       if (promoDelSaludo) {
         const promoId = await sendCustomerText(conversation.id, from, promoDelSaludo);
         await appendMessage(conversation.id, "assistant", promoDelSaludo, promoId, {
-          authorKind: "bot", status: "sent", metadata: { oferta: null, piece: "promo_de_temporada" },
+          authorKind: "bot", status: "sent", metadata: { oferta: null, piece: mensajeDeTemporadaParaElSaludo() ? "promo_de_temporada" : "anuncio_del_saludo" },
         });
         await esperar(PAUSA_ENTRE_BLOQUES_MS);
       }
