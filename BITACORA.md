@@ -1,3 +1,15 @@
+## 13-dic-2026 · Competimotor/Mundillantas · el saludo anuncia el sorteo navideño y pide avisar «ventas digitales»
+
+- **Qué:** detrás de la presentación sale un segundo mensaje («¡Felicitaciones! Por escribirnos por WhatsApp en
+  diciembre… sorteo navideño de 2 llantas… dígale al vendedor en el local que viene de *ventas digitales*»). Sale
+  solo mientras haya un beneficio vigente del panel que nombre «sorteo» (`politica.anuncioDelSaludo`,
+  `domain/anuncioDelSaludo.ts`); apagado o vencido (hoy 19-dic en las dos marcas), deja de salir sin deploy. Un
+  hecho confirmado condicionado le dice al vendedor y al Guardián cómo se recibe el boleto. Depot igual.
+- **Por qué:** Manuel, 13-dic: que la venta quede atribuida al canal sin depender de que el vendedor pregunte.
+- **Pruebas:** `test/anuncioDelSaludo.test.ts`, saludo y perfil ajeno en verde; `tsc` limpio. El simulador NO se
+  corrió (decisión de Manuel); los escenarios quedan en `app/scripts/sim/escenarios-anuncio-del-saludo.mjs`.
+- **Horas:** 1
+
 ## 10-dic-2026 · Competimotor/Mundillantas · «Si y foto de la llanta» cotiza y manda la foto de esa llanta
 
 - **Qué:** El sí a la oferta de UNA llanta con pedido de foto (`siConPedidoDeFoto`) ya no se lo pasa al agente: la

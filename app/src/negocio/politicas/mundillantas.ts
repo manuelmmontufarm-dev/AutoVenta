@@ -91,6 +91,9 @@ export const POLITICA_MUNDILLANTAS: PoliticaComercial = {
     "El seguro contra impacto se hace válido solo con la factura de la compra y solo en Kenda y Falken. Winrun, Maxxis y las demás marcas NO llevan seguro contra impacto: solo garantía de fábrica.",
     // Jenny, 18-nov (noche): incluye «rotación de llantas, revisión mecánica y nitrógeno gratis».
     "El mantenimiento cada 10.000 km va incluido comprando 2 o 4 llantas: rotación de llantas, revisión mecánica y nitrógeno, sin costo.",
+    // Manuel, 13-dic-2026. Condicionada a propósito: el sorteo vive en los
+    // beneficios del panel y se apaga allí; esta frase no lo promete sola.
+    "Sorteo navideño: solo si entre los beneficios vigentes figura un boleto o cupón para el sorteo. En ese caso, para recibirlo el cliente le dice al vendedor en el local que viene de ventas digitales. Si no figura entre los beneficios, no hay sorteo.",
   ],
   // Lo que dicen los letreros de sus locales (fotos de Jenny, 6-nov). El bot
   // los nombra pero no los cotiza: van al asesor (`productosQueDerivaAlAsesor`).
@@ -151,4 +154,18 @@ export const POLITICA_MUNDILLANTAS: PoliticaComercial = {
   // Sprint 3 — auditoría 26-nov-2026 (F-04): la apertura larga (guía + «sin ese
   // dato no le puedo asegurar…») dio medida en 58 % de los chats; la corta, 73 %.
   aperturaCorta: true,
+  // Manuel, 13-dic-2026: detrás de la presentación, el sorteo navideño y el
+  // pedido de avisar que viene de ventas digitales. Sale solo mientras el
+  // beneficio del sorteo esté vigente en el panel (Carlos lo cargó el 7-dic,
+  // hasta el 19-dic, en las dos marcas). Las condiciones del boleto las dice el
+  // beneficio del panel en la cotización: acá no se repiten, porque no son las
+  // mismas en Competimotor (cupón por $100) y Mundillantas (boleto con 2 llantas).
+  anuncioDelSaludo: {
+    beneficioQueLoPrende: "sorteo",
+    texto: [
+      "🎄 *¡Felicitaciones!* Por escribirnos por WhatsApp en diciembre tiene una promoción especial: con su compra participa en nuestro *sorteo navideño de 2 llantas*. 🎁",
+      "",
+      "Para recibir su boleto, solo dígale al vendedor en el local que viene de *ventas digitales*.",
+    ].join("\n"),
+  },
 };
