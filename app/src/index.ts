@@ -487,7 +487,7 @@ async function atenderTurno(
       // beneficio sigue vigente en el panel (Competimotor, sorteo navideño,
       // 13-dic). Si la base no contesta, el saludo sale sin anuncio.
       ?? (politica.anuncioDelSaludo
-        ? anuncioDelSaludo(await getActiveBenefits().catch(() => []), politica.anuncioDelSaludo)
+        ? anuncioDelSaludo(await getActiveBenefits().catch(() => []), politica.anuncioDelSaludo, negocio.identidadPorDefecto)
         : null)
     : null;
   const presentadoAntes = saludoPermitido && !clienteQueVuelve

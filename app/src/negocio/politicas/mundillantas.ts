@@ -162,6 +162,8 @@ export const POLITICA_MUNDILLANTAS: PoliticaComercial = {
   // mismas en Competimotor (cupón por $100) y Mundillantas (boleto con 2 llantas).
   anuncioDelSaludo: {
     beneficioQueLoPrende: "sorteo",
+    // Manuel, 15-dic-2026: solo Mundillantas. En Competimotor no sale.
+    soloEnIdentidades: ["mundillantas"],
     texto: [
       "🎄 *¡Felicitaciones!* Por escribirnos por WhatsApp en diciembre tiene una promoción especial: con su compra participa en nuestro *sorteo navideño de 2 llantas*. 🎁",
       "",

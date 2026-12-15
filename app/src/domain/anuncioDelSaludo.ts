@@ -20,6 +20,12 @@ export interface AnuncioDelSaludo {
   beneficioQueLoPrende: string;
   /** El mensaje, palabra por palabra. */
   texto: string;
+  /**
+   * Las marcas (id de identidad) cuyo servicio lo manda. Sin el campo, todas.
+   * Manuel, 15-dic-2026: el anuncio es SOLO de Mundillantas; en Competimotor
+   * salía igual y Carlos no lo había configurado.
+   */
+  soloEnIdentidades?: readonly string[];
 }
 
 const normalizar = (valor: string) =>
@@ -28,8 +34,10 @@ const normalizar = (valor: string) =>
 export function anuncioDelSaludo(
   beneficiosVigentes: readonly { text: string }[],
   config: AnuncioDelSaludo | null | undefined,
+  identidadDelServicio?: string | null,
 ): string | null {
   if (!config?.texto.trim()) return null;
+  if (config.soloEnIdentidades && !config.soloEnIdentidades.includes(identidadDelServicio ?? "")) return null;
   const palabra = normalizar(config.beneficioQueLoPrende).trim();
   if (!palabra) return null;
   return beneficiosVigentes.some((b) => normalizar(b.text ?? "").includes(palabra))

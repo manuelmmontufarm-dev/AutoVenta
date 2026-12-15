@@ -1,3 +1,11 @@
+## 15-dic-2026 · Competimotor · el anuncio del sorteo del saludo ya no sale (solo Mundillantas)
+
+- **Qué:** `anuncioDelSaludo.soloEnIdentidades: ["mundillantas"]`: el servicio de Competimotor no manda el segundo
+  mensaje del sorteo aunque su panel tenga el cupón. El beneficio del panel de Competimotor no se tocó.
+- **Por qué:** Manuel, 15-dic, tras el reclamo de Carlos («yo no le configuré eso»): el anuncio es solo de Mundillantas.
+- **Pruebas:** `test/anuncioDelSaludo.test.ts` (5) en verde; `tsc` limpio. Sin simulador.
+- **Horas:** 0,5
+
 ## 14-dic-2026 · Todos · WhatsApp: tope en las pre-facturas y freno en los avisos a asesores (Meta bloqueó la cuenta de Depot)
 
 - **Qué:** (1) Las pre-facturas del mes ya no se reintentan cada 15 min sin tope: máximo 4 intentos por mes,
