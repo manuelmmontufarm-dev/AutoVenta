@@ -32,9 +32,14 @@ const MUNDILLANTAS = [
 const SIN_SORTEO = [{ text: "Enllantaje, balanceo y nitrógeno" }, { text: "Alineación (comprando las 4 llantas)" }];
 
 describe("el anuncio del saludo de Competimotor / Mundillantas", () => {
-  it("sale con el beneficio del sorteo vigente, en las dos marcas", () => {
-    for (const beneficios of [COMPETIMOTOR, MUNDILLANTAS]) {
-      const texto = anuncioDelSaludo(beneficios, politica.anuncioDelSaludo)!;
+  it("en Competimotor NO sale, aunque su panel tenga el cupón del sorteo (Manuel, 15-dic)", () => {
+    expect(anuncioDelSaludo(COMPETIMOTOR, politica.anuncioDelSaludo, "competimotor")).toBeNull();
+    expect(anuncioDelSaludo(COMPETIMOTOR, politica.anuncioDelSaludo, undefined)).toBeNull();
+  });
+
+  it("sale con el beneficio del sorteo vigente, solo en Mundillantas", () => {
+    for (const beneficios of [MUNDILLANTAS]) {
+      const texto = anuncioDelSaludo(beneficios, politica.anuncioDelSaludo, "mundillantas")!;
       expect(texto).toMatch(/Felicitaciones/);
       expect(texto).toMatch(/WhatsApp en diciembre/);
       expect(texto).toMatch(/sorteo navideño de 2 llantas/);
@@ -43,12 +48,12 @@ describe("el anuncio del saludo de Competimotor / Mundillantas", () => {
   });
 
   it("no sale cuando el negocio apagó el beneficio o se venció (ya no está entre los vigentes)", () => {
-    expect(anuncioDelSaludo(SIN_SORTEO, politica.anuncioDelSaludo)).toBeNull();
-    expect(anuncioDelSaludo([], politica.anuncioDelSaludo)).toBeNull();
+    expect(anuncioDelSaludo(SIN_SORTEO, politica.anuncioDelSaludo, "mundillantas")).toBeNull();
+    expect(anuncioDelSaludo([], politica.anuncioDelSaludo, "mundillantas")).toBeNull();
   });
 
   it("no promete condiciones que cambian de una marca a otra ($100, 2 llantas compradas)", () => {
-    const texto = anuncioDelSaludo(COMPETIMOTOR, politica.anuncioDelSaludo)!;
+    const texto = anuncioDelSaludo(MUNDILLANTAS, politica.anuncioDelSaludo, "mundillantas")!;
     expect(texto).not.toMatch(/\$\s*100|comprando 2/);
   });
 
