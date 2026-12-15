@@ -93,7 +93,7 @@ export const POLITICA_MUNDILLANTAS: PoliticaComercial = {
     "El mantenimiento cada 10.000 km va incluido comprando 2 o 4 llantas: rotación de llantas, revisión mecánica y nitrógeno, sin costo.",
     // Manuel, 13-dic-2026. Condicionada a propósito: el sorteo vive en los
     // beneficios del panel y se apaga allí; esta frase no lo promete sola.
-    "Sorteo navideño: solo si entre los beneficios vigentes figura un boleto o cupón para el sorteo. En ese caso, para recibirlo el cliente le dice al vendedor en el local que viene de ventas digitales. Si no figura entre los beneficios, no hay sorteo.",
+    "Sorteo navideño: solo si entre los beneficios vigentes figura un boleto o cupón para el sorteo. En ese caso, para recibirlo el cliente le dice al vendedor en el local que viene de ventas digitales. El premio NO son llantas: son premios navideños y cuáles son se confirma en el local; no inventar el premio. Si no figura entre los beneficios, no hay sorteo.",
   ],
   // Lo que dicen los letreros de sus locales (fotos de Jenny, 6-nov). El bot
   // los nombra pero no los cotiza: van al asesor (`productosQueDerivaAlAsesor`).
@@ -162,12 +162,19 @@ export const POLITICA_MUNDILLANTAS: PoliticaComercial = {
   // mismas en Competimotor (cupón por $100) y Mundillantas (boleto con 2 llantas).
   anuncioDelSaludo: {
     beneficioQueLoPrende: "sorteo",
-    // Manuel, 15-dic-2026: solo Mundillantas. En Competimotor no sale.
-    soloEnIdentidades: ["mundillantas"],
-    texto: [
-      "🎄 *¡Felicitaciones!* Por escribirnos por WhatsApp en diciembre tiene una promoción especial: con su compra participa en nuestro *sorteo navideño de 2 llantas*. 🎁",
-      "",
-      "Para recibir su boleto, solo dígale al vendedor en el local que viene de *ventas digitales*.",
-    ].join("\n"),
+    // Manuel, 15-dic-2026: el premio NO son llantas (son premios navideños que
+    // se confirman en el local). Lo que cambia por marca es cómo se gana el boleto.
+    textoPorIdentidad: {
+      mundillantas: [
+        "🎄 *¡Felicitaciones!* Por escribirnos por WhatsApp en diciembre tiene una promoción especial: por la compra de *2 llantas* recibe *1 boleto* para nuestro *sorteo navideño*. 🎁",
+        "",
+        "Para recibir su boleto, solo dígale al vendedor en el local que viene de *ventas digitales*.",
+      ].join("\n"),
+      competimotor: [
+        "🎄 *¡Felicitaciones!* Por escribirnos por WhatsApp en diciembre tiene una promoción especial: por cada *$100 en compras* recibe *1 cupón* para nuestro *sorteo navideño*. 🎁",
+        "",
+        "Para recibir su cupón, solo dígale al vendedor en el local que viene de *ventas digitales*.",
+      ].join("\n"),
+    },
   },
 };

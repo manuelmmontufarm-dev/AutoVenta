@@ -1,3 +1,13 @@
+## 15-dic-2026 · Competimotor/Mundillantas · el anuncio del sorteo dice la regla de cada marca
+
+- **Qué:** `anuncioDelSaludo.textoPorIdentidad`: Mundillantas «por la compra de 2 llantas recibe 1 boleto»,
+  Competimotor «por cada $100 en compras recibe 1 cupón». Ya no dice «sorteo de 2 llantas» (el premio no son
+  llantas: premios navideños que se confirman en el local; hecho confirmado para el vendedor y el Guardián).
+  Reemplaza el `soloEnIdentidades` de la mañana: vuelve a salir en Competimotor, con su texto.
+- **Por qué:** reclamo de Carlos y aclaración de Manuel, 15-dic.
+- **Pruebas:** `test/anuncioDelSaludo.test.ts` en verde; `tsc` limpio. Sin simulador.
+- **Horas:** 0,5
+
 ## 15-dic-2026 · Competimotor · el anuncio del sorteo del saludo ya no sale (solo Mundillantas)
 
 - **Qué:** `anuncioDelSaludo.soloEnIdentidades: ["mundillantas"]`: el servicio de Competimotor no manda el segundo

@@ -32,29 +32,24 @@ const MUNDILLANTAS = [
 const SIN_SORTEO = [{ text: "Enllantaje, balanceo y nitrógeno" }, { text: "Alineación (comprando las 4 llantas)" }];
 
 describe("el anuncio del saludo de Competimotor / Mundillantas", () => {
-  it("en Competimotor NO sale, aunque su panel tenga el cupón del sorteo (Manuel, 15-dic)", () => {
-    expect(anuncioDelSaludo(COMPETIMOTOR, politica.anuncioDelSaludo, "competimotor")).toBeNull();
-    expect(anuncioDelSaludo(COMPETIMOTOR, politica.anuncioDelSaludo, undefined)).toBeNull();
-  });
-
-  it("sale con el beneficio del sorteo vigente, solo en Mundillantas", () => {
-    for (const beneficios of [MUNDILLANTAS]) {
-      const texto = anuncioDelSaludo(beneficios, politica.anuncioDelSaludo, "mundillantas")!;
-      expect(texto).toMatch(/Felicitaciones/);
-      expect(texto).toMatch(/WhatsApp en diciembre/);
-      expect(texto).toMatch(/sorteo navideño de 2 llantas/);
-      expect(texto).toMatch(/dígale al vendedor en el local que viene de \*ventas digitales\*/);
-    }
-  });
-
-  it("no sale cuando el negocio apagó el beneficio o se venció (ya no está entre los vigentes)", () => {
-    expect(anuncioDelSaludo(SIN_SORTEO, politica.anuncioDelSaludo, "mundillantas")).toBeNull();
-    expect(anuncioDelSaludo([], politica.anuncioDelSaludo, "mundillantas")).toBeNull();
-  });
-
-  it("no promete condiciones que cambian de una marca a otra ($100, 2 llantas compradas)", () => {
+  it("Mundillantas: 2 llantas dan 1 boleto; no dice que se sortean llantas", () => {
     const texto = anuncioDelSaludo(MUNDILLANTAS, politica.anuncioDelSaludo, "mundillantas")!;
-    expect(texto).not.toMatch(/\$\s*100|comprando 2/);
+    expect(texto).toMatch(/por la compra de \*2 llantas\* recibe \*1 boleto\*/);
+    expect(texto).not.toMatch(/sorteo navideño de 2 llantas|\$\s*100/);
+    expect(texto).toMatch(/dígale al vendedor en el local que viene de \*ventas digitales\*/);
+  });
+
+  it("Competimotor: cada $100 da 1 cupón; no nombra las 2 llantas", () => {
+    const texto = anuncioDelSaludo(COMPETIMOTOR, politica.anuncioDelSaludo, "competimotor")!;
+    expect(texto).toMatch(/por cada \*\$100 en compras\* recibe \*1 cupón\*/);
+    expect(texto).not.toMatch(/2 llantas/);
+    expect(texto).toMatch(/viene de \*ventas digitales\*/);
+  });
+
+  it("no sale cuando el negocio apagó el beneficio, se venció o la marca no tiene texto", () => {
+    expect(anuncioDelSaludo(SIN_SORTEO, politica.anuncioDelSaludo, "mundillantas")).toBeNull();
+    expect(anuncioDelSaludo([], politica.anuncioDelSaludo, "competimotor")).toBeNull();
+    expect(anuncioDelSaludo(COMPETIMOTOR, politica.anuncioDelSaludo, undefined)).toBeNull();
   });
 
   it("Depot no tiene anuncio: aunque cargara un sorteo, su saludo no cambia", () => {
