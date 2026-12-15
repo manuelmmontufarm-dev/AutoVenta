@@ -18,14 +18,13 @@
 export interface AnuncioDelSaludo {
   /** Palabra que tiene que aparecer en un beneficio vigente del panel («sorteo»). */
   beneficioQueLoPrende: string;
-  /** El mensaje, palabra por palabra. */
-  texto: string;
   /**
-   * Las marcas (id de identidad) cuyo servicio lo manda. Sin el campo, todas.
-   * Manuel, 15-dic-2026: el anuncio es SOLO de Mundillantas; en Competimotor
-   * salía igual y Carlos no lo había configurado.
+   * El mensaje, palabra por palabra, de CADA marca (id de identidad). Las
+   * condiciones no son las mismas (Manuel, 15-dic-2026): en Competimotor cada
+   * $100 de compra da un cupón; en Mundillantas la compra de 2 llantas da un
+   * boleto. Una marca sin texto no anuncia nada.
    */
-  soloEnIdentidades?: readonly string[];
+  textoPorIdentidad: Readonly<Record<string, string>>;
 }
 
 const normalizar = (valor: string) =>
@@ -36,11 +35,11 @@ export function anuncioDelSaludo(
   config: AnuncioDelSaludo | null | undefined,
   identidadDelServicio?: string | null,
 ): string | null {
-  if (!config?.texto.trim()) return null;
-  if (config.soloEnIdentidades && !config.soloEnIdentidades.includes(identidadDelServicio ?? "")) return null;
+  const texto = config?.textoPorIdentidad[identidadDelServicio ?? ""]?.trim();
+  if (!config || !texto) return null;
   const palabra = normalizar(config.beneficioQueLoPrende).trim();
   if (!palabra) return null;
   return beneficiosVigentes.some((b) => normalizar(b.text ?? "").includes(palabra))
-    ? config.texto.trim()
+    ? texto
     : null;
 }
