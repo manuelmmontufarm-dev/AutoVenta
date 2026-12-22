@@ -1,3 +1,13 @@
+## 22-dic-2026 · Todos · los avisos de Meta que no son mensajes ya no devuelven 500
+
+- **Qué:** un aviso sin conversación (plantilla aprobada, calidad del número, alerta de cuenta) se recibe con 200 y queda
+  en el log (`esAvisoSinConversacion`). La firma se sigue comprobando antes. Además, en Meta quedó lista nuestra app para
+  el enlace de alta: configuración sin vencimiento `1033918019784227`, dominios de los tres clientes y `smb_message_echoes`.
+- **Por qué:** la librería lanzaba al no encontrar `metadata`, respondíamos 500 y Meta repetía el lote. Se conocía desde
+  el 17-nov y se tapaba apagando campos; nuestra app los tiene prendidos y es la que usará el enlace.
+- **Pruebas:** `webhookLote.test.ts`: 3 casos que fallan sin el arreglo y uno de firma inválida. Sin probar con un número real.
+- **Horas:** 0.5
+
 ## 22-dic-2026 · Todos · enlace para que el cliente conecte su WhatsApp solo
 
 - **Qué:** `/conectar-whatsapp#<clave>`: página con los pasos uno por uno que abre la ventana de Meta (nuestra app,

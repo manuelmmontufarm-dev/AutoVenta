@@ -162,6 +162,28 @@ describe("POST /webhook", () => {
     espia.mockRestore();
   });
 
+  // 22-dic-2026: nuestra app de Meta avisa también de plantillas y calidad. Sin
+  // `metadata`, la librería lanzaba, respondíamos 500 y Meta repetía sin fin.
+  it.each(["message_template_status_update", "account_alerts", "phone_number_quality_update"])(
+    "un aviso de Meta que no es mensaje (%s) se recibe con 200 y no frena los mensajes del lote",
+    async (field) => {
+      const p = lote([mensaje("593967249449", `wamid.${field}`, "hola")], [contacto("593967249449", "A")]);
+      p.entry[0].changes.unshift({ field, value: { event: "APPROVED" } } as never);
+      const res = await post(p);
+      expect(res.status).toBe(200);
+      expect(recibidos).toEqual([`wamid.${field}`]);
+    },
+  );
+
+  it("un aviso que no es mensaje con firma inválida se rechaza", async () => {
+    const res = await fetch(`${base}/webhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-hub-signature-256": "sha256=00" },
+      body: JSON.stringify({ object: "whatsapp_business_account", entry: [{ id: "1", changes: [{ field: "account_alerts", value: {} }] }] }),
+    });
+    expect(res.status).toBe(401);
+  });
+
   it("firma inválida sigue rechazándose", async () => {
     const body = JSON.stringify(lote([mensaje("593967249449", "wamid.x", "hola")], [contacto("593967249449", "A")]));
     const res = await fetch(`${base}/webhook`, {

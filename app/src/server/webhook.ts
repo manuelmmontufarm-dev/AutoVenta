@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WhatsAppAPIError } from "whatsapp-api-js/errors";
 import { getWa } from "../wa/client.js";
-import { idDeNovedad, resumenDeNovedad, separarLote } from "../domain/loteDelWebhook.js";
+import { esAvisoSinConversacion, idDeNovedad, resumenDeNovedad, separarLote } from "../domain/loteDelWebhook.js";
 import { handleEchoWebhook } from "../wa/echoes.js";
 import { CABECERA_REENVIADO, handleCuentaWebhook } from "../services/avisosDeCuentaMeta.js";
 import { rescatarEntrante } from "../services/entrantesMudos.js";
@@ -81,6 +81,12 @@ async function despacharLote(wa: NonNullable<ReturnType<typeof getWa>>, raw: str
         }
         console.error(`❌ Webhook rechazado (${error.httpStatus}): ${error.message} — ${resumenDeNovedad(parte)}`);
         return error.httpStatus;
+      }
+      // La firma ya se comprobó (si fallara, sería el 401 de arriba). Pedir
+      // reintento no sirve: Meta mandaría lo mismo para siempre.
+      if (esAvisoSinConversacion(parte)) {
+        console.log(`ℹ️ Novedad del webhook sin manejador: ${resumenDeNovedad(parte)}`);
+        continue;
       }
       const id = idDeNovedad(parte);
       const veces = id ? (fallasPorNovedad.get(id) ?? 0) + 1 : 1;

@@ -105,3 +105,16 @@ export function idDeNovedad(parte: unknown): string | null {
   const r = resumenDeNovedad(parte).match(/\(([^)]+)\)$/);
   return r && r[1] !== "sin id" ? r[1] : null;
 }
+
+/**
+ * Aviso de Meta que no es de una conversación (plantilla aprobada, calidad del
+ * número, alerta de cuenta): viene sin `metadata` y la librería no lo sabe leer.
+ */
+export function esAvisoSinConversacion(parte: unknown): boolean {
+  if (!esObjeto(parte)) return false;
+  const entry = lista(parte.entry)[0];
+  const change = esObjeto(entry) ? lista(entry.changes)[0] : null;
+  if (!esObjeto(change)) return false;
+  const value = esObjeto(change.value) ? change.value : {};
+  return !esObjeto(value.metadata) && !lista(value.messages).length && !lista(value.statuses).length;
+}
