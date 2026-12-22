@@ -280,8 +280,23 @@ export async function shareQuotePdf(
     body: JSON.stringify({ item: { id: product.id, quantity }, customerName }),
   });
   if (!response.ok) throw await responseError(response);
-  const blob = await response.blob();
-  const nombre = filenameFromDisposition(response.headers.get("Content-Disposition"));
+  return entregarPdf({
+    blob: await response.blob(),
+    nombre: filenameFromDisposition(response.headers.get("Content-Disposition")),
+  });
+}
+
+export interface PdfListo { blob: Blob; nombre: string }
+
+/** El reporte del día, ya armado por el servidor. Se entrega con `entregarPdf` en un toque aparte. */
+export async function traerReporteDelDia(): Promise<PdfListo> {
+  const response = await fetch(apiUrl("/api/hub/reporte-diario.pdf"), { headers: requestHeaders() });
+  if (!response.ok) throw await responseError(response);
+  return { blob: await response.blob(), nombre: filenameFromDisposition(response.headers.get("Content-Disposition")) };
+}
+
+/** Hoja de compartir del teléfono (ahí también se abre y se guarda); en la computadora, se descarga. */
+export async function entregarPdf({ blob, nombre }: PdfListo): Promise<"compartido" | "descargado" | "cancelado"> {
   const archivo = new File([blob], nombre, { type: "application/pdf" });
   if (typeof navigator.canShare === "function" && navigator.canShare({ files: [archivo] })) {
     try {

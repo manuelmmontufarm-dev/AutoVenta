@@ -12,6 +12,7 @@ import { WhatsAppAPIError } from "whatsapp-api-js/errors";
 import { getWa } from "../wa/client.js";
 import { idDeNovedad, resumenDeNovedad, separarLote } from "../domain/loteDelWebhook.js";
 import { handleEchoWebhook } from "../wa/echoes.js";
+import { CABECERA_REENVIADO, handleCuentaWebhook } from "../services/avisosDeCuentaMeta.js";
 import { rescatarEntrante } from "../services/entrantesMudos.js";
 import { emitLiveEvent } from "../services/liveEvents.js";
 import { sql } from "../db/client.js";
@@ -123,6 +124,15 @@ export function createServer(): express.Express {
     // esperando su ventana de 5 s no se contestan nunca, sin reintento ni
     // rastro. Un 500 hace que Meta reintregue el lote, que es justo lo correcto.
     try {
+      // Las advertencias de Meta sobre la cuenta (`account_update`) van primero
+      // y NO cierran el lote: si venía algo más en el mismo envío, sigue abajo.
+      // Lo que reenvía la marca hermana termina acá: el resto es de ella.
+      const reenviado = Boolean(req.header(CABECERA_REENVIADO));
+      const cuenta = await handleCuentaWebhook(String(req.body ?? ""), req.header("x-hub-signature-256"), { reenviado });
+      if (reenviado || cuenta.status !== 200) {
+        res.sendStatus(cuenta.status);
+        return;
+      }
       // Los ecos van antes: whatsapp-api-js solo despacha `messages` y `calls`, y
       // tiraba a la basura lo que el asesor escribía desde WhatsApp (ticket 1286).
       const eco = await handleEchoWebhook(String(req.body ?? ""), req.header("x-hub-signature-256"));

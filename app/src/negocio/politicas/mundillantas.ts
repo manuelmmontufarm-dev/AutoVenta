@@ -150,6 +150,9 @@ export const POLITICA_MUNDILLANTAS: PoliticaComercial = {
     retomadaSinSeparador: true,
     preguntaConDiaNoAgenda: true,
     recordatorioSoloConCotizacion: true,
+    // Manuel, 22-dic-2026: uno por silencio y máximo dos por cliente.
+    maximoPorSilencio: 1,
+    maximoPorCliente: 2,
   },
   // Sprint 3 — auditoría 26-nov-2026 (F-04): la apertura larga (guía + «sin ese
   // dato no le puedo asegurar…») dio medida en 58 % de los chats; la corta, 73 %.
