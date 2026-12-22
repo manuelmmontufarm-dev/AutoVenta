@@ -1,7 +1,7 @@
 # AutoVenta — notas para quien trabaje acá
 
 Bot de ventas de llantas por WhatsApp. Clientes: **Depot Tire** (Quito) y
-**Mundillantas/Competimotor** (Santo Domingo, en prueba). **Un solo código**:
+**Mundillantas/Competimotor** (Santo Domingo). **Un solo código**:
 cada cliente es su servicio de Railway y `NEGOCIO` elige su perfil
 (`app/src/negocio/index.ts`); lo que cambia por cliente vive en
 `negocio/negocios/<id>.ts`, `negocio/politicas/<id>.ts` y `assets/<id>/`.
@@ -10,6 +10,19 @@ ENCENDIDO, confirmado por Manuel el 4-nov-2026): **un push a `main` sale a
 todos los clientes en el mismo deploy**. Se sube cuando Manuel lo pide, a
 cualquier hora: no hay que esperar a que cierre Depot (regla quitada por
 Manuel el 4-dic-2026).
+
+## Cómo trabajar acá
+
+- **Terminado** significa: la falla se reprodujo, hay una prueba que falla sin el arreglo, pasan las
+  comprobaciones de abajo que tocan a ese cambio y el resumen dice qué no se pudo probar.
+- Lee, edita, prueba y usa el simulador sin pedir permiso. Si el pedido es explicar o revisar, no cambies código.
+- Pide el visto bueno de Manuel antes de publicar en `main`, cambiar variables de Railway, escribir en una
+  base de producción o mandar un WhatsApp real, salvo que ya lo haya pedido en esa tarea. Cuando lo pide,
+  se hace en el momento.
+- Suele haber varias sesiones a la vez: trabaja en tu propio worktree desde `origin/main` y no toques
+  cambios sin commitear que no hiciste.
+- **Número de Depot (+593 98 280 1766):** bloqueado por Meta desde el 12-dic-2026. No intentes registrarlo
+  ni borrarlo de nuevo sin respuesta de soporte de Meta y el visto bueno de Manuel.
 
 ## Cliente nuevo: una sola carpeta
 
@@ -36,8 +49,9 @@ mentira y una foto del catálogo, con la **configuración de producción copiada
 (se leen del servicio en Railway). Es la forma de reproducir un caso las veces
 que haga falta, con el stock congelado en el número del reporte.
 
-Necesita clave propia de OpenAI en `app/.env.sim` — **no la del bot**: esos
-tokens se los cobramos a Depot. El simulador se niega a arrancar sin ella.
+Necesita en `app/.env.sim` una clave propia de OpenAI (**no la del bot**: esos
+tokens se los cobramos a Depot; sin ella no arranca) y `ANTHROPIC_API_KEY` para
+probar con los modelos Claude que atienden hoy.
 
 Detalles, banderas y qué NO prueba: [`app/scripts/sim/README.md`](app/scripts/sim/README.md).
 
@@ -61,38 +75,54 @@ bot, y lo que se pruebe ahí deja de decir algo del que atiende a los clientes.
 - La política comercial tiene una sola fuente: `app/src/agent/compactPlaybook.ts`.
   `prompts.ts` solo agrega negocio, estilo administrable y objetivo de etapa;
   no vuelvas a copiar reglas allí.
-- La suite completa es `npm test` (unas 825 pruebas). Las de integración
-  necesitan un Postgres local escuchando.
+- La suite completa es `cd app && npm test`. Las de integración necesitan un
+  Postgres local escuchando. Si algo falla, compáralo con `main` antes de
+  culpar a tu cambio: el 14-dic-2026 `main` ya traía 8 fallos (PR #160).
 
-## Canary de modelos (en producción desde el 24-oct-2026)
+## Qué modelo hace qué (leído de Railway el 22-dic-2026)
 
-Teléfonos que terminan en dígito **par** atienden con vendedor `gpt-5.4` + Guardián
-`gpt-5.4-mini`; los **impares** siguen con `gpt-5.5`. **Desde el 2-nov-2026 los grupos están
-cruzados** (`AI_CANARY_DIGITS=1,3,5,7,9`): el canary son los impares, el control los pares. **Desde el
-6-nov-2026 (17:47 UTC) es «solo Guardián»** (`AI_CANARY_SCOPE=guardian`, fase III hasta el 20-nov): el
-vendedor 5.4 cotizaba 16 puntos menos, así que el vendedor volvió a `gpt-5.5` para todos y solo el
-Guardián de los impares sigue en `gpt-5.4-mini`. Lo decide `src/agent/canary.ts` con las
-variables `OPENAI_CANARY_MODEL`, `OPENAI_CANARY_MODEL_VENDEDOR`, `OPENAI_CANARY_MODEL_GUARDIAN`,
-`AI_CANARY_DIGITS` y `AI_CANARY_SCOPE` del servicio Depot_Tire en Railway. Las corridas del
-grupo llevan `+canary` en `ai_runs.route`. Todo lo que llame al Guardián tiene que pasarle el
-`phone` de la conversación, o ese camino se queda fuera del canary sin avisar (pasó con los
-seguimientos).
+| Pieza | Depot (`AutoVenta`) | Competimotor (`Competimotors`) y `Mundillantas` |
+|---|---|---|
+| Vendedor | A/B: teléfono impar `claude-haiku-5-5` (esfuerzo medium), par `claude-sonnet-5-5` | `claude-sonnet-5-5` |
+| Guardián, visión y clasificador | `claude-haiku-5-5` | `claude-haiku-5-5` |
+| Respaldo si Claude falla | `gpt-5.5` | `gpt-5.5` |
+| Audios | `gpt-4o-transcribe` | `gpt-4o-transcribe` |
 
-**A/B del vendedor (desde el 28-nov-2026, solo Depot):** con `AI_AB_VENDEDOR_MODEL=claude-haiku-5-5`,
-`AI_AB_VENDEDOR_DIGITS=1,3,5,7,9` y `AI_AB_VENDEDOR_EFFORT=medium`, los teléfonos impares atienden el
-vendedor con Haiku 5.5 y los pares con Sonnet 5.5 (`OPENAI_CANARY_MODEL_VENDEDOR`). Solo el vendedor; el
-Guardián es Haiku para todos. Se mide por paridad del teléfono y `ai_runs.model`.
+La tabla envejece; la verdad está en las variables de cada servicio (`railway variables --service AutoVenta`;
+no pegues la salida entera, trae claves). Pasa siempre `--service`: el enlazado por defecto puede ser el
+de otro cliente.
 
-## Claude como proveedor alterno (rama `feat/proveedor-fable`, 22-nov-2026)
+- El vendedor y el Guardián Claude entran por las variables del canary (`OPENAI_CANARY_MODEL`,
+  `OPENAI_CANARY_MODEL_VENDEDOR`, `OPENAI_CANARY_MODEL_GUARDIAN`, `AI_CANARY_DIGITS`, `AI_CANARY_SCOPE`),
+  que hoy cubren a todos los teléfonos. Por eso `OPENAI_MODEL=gpt-5.5` no es el modelo que atiende. Lo
+  decide `app/src/agent/canary.ts`; el A/B de Depot sale de `AI_AB_VENDEDOR_*`.
+- Todo modelo de chat pasa por `completarChat` (`app/src/agent/chat.ts`): un nombre que empieza con
+  `claude-` va a Anthropic y el resto a OpenAI. No llames a `openai.chat.completions.create` directo: ese
+  camino queda fuera de las pruebas sin avisar.
+- Todo lo que llame al Guardián le pasa el `phone` de la conversación; sin él, ese camino queda fuera del
+  grupo sin avisar (pasó con los seguimientos).
+- Antes de un lote con Claude: `cd app && npm run claude:humo`. La clave de Anthropic de `app/.env.sim` es
+  la misma de producción (mismo saldo). Historia y costos:
+  [`docs/planning/PLAN-CAMBIO-A-CLAUDE.md`](docs/planning/PLAN-CAMBIO-A-CLAUDE.md).
 
-Todo modelo de chat pasa por `app/src/agent/chat.ts` (`completarChat`). Si el nombre empieza
-con `claude-` lo atiende Anthropic (`chatClaude.ts` traduce de ida y vuelta); si no, OpenAI
-como siempre. No hay variable de proveedor: se pone el modelo en la variable de siempre
-(`OPENAI_CANARY_MODEL_VENDEDOR=claude-fable-5-2`) y hace falta `ANTHROPIC_API_KEY`. Audios y
-fitment siguen en OpenAI. **No llames a `openai.chat.completions.create` directo**: ese camino
-se queda fuera de la prueba sin avisar. Antes de un lote: `cd app && npm run claude:humo`
-(centavos; clave de pruebas en `app/.env.sim`). Plan, costos reales y orden de las pruebas:
-[`docs/planning/PLAN-CAMBIO-A-CLAUDE.md`](docs/planning/PLAN-CAMBIO-A-CLAUDE.md).
+## Cambiar un prompt del bot o su modelo
+
+Lee primero la guía oficial del modelo que atiende esa pieza, porque lo que ayuda a uno puede estorbar a otro:
+
+- [Sonnet 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5) y
+  [Haiku 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5), los de hoy.
+- [Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) y
+  [GPT-5.6](https://developers.openai.com/api/docs/guides/prompt-guidance-gpt-5p6), si se prueba alguno.
+
+Las guías de Opus 5.6 y GPT-5.6 coinciden en no reescribir un prompt que ya funciona. El orden:
+
+1. Parte de una falla vista en conversaciones reales y mide el prompt actual con esos casos.
+2. Haz un solo cambio: quita la regla repetida o contradictoria, o agrega la instrucción más corta que la
+   arregle. Si cambias de modelo, deja prompt y esfuerzo iguales en la primera medición.
+3. Repite los mismos casos (al menos 2 vueltas) y compara calidad, costo y tiempo.
+
+Explica el porqué de cada regla y guarda «NUNCA» y «PROHIBIDO» para lo que de verdad no puede pasar. Lo
+que tiene que cumplirse siempre va en código después del Guardián, no en el prompt.
 
 ## Cómo se reportan los resultados: gráficos de control
 

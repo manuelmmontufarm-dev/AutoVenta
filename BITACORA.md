@@ -1,3 +1,12 @@
+## 22-dic-2026 · Todos · instrucciones del repo al día con los modelos reales (solo documentación)
+
+- **Qué:** `CLAUDE.md` trae la tabla de modelos por cliente leída de Railway, qué es «terminado», qué necesita
+  el visto bueno de Manuel y cómo cambiar un prompt según la guía oficial de cada modelo. `AGENTS.md` es un
+  enlace a `CLAUDE.md` para que Codex lea lo mismo. Los prompts del bot no se tocaron.
+- **Por qué:** Manuel, 22-dic. El archivo decía que vendía GPT y hoy atienden Sonnet 5.5 y Haiku 5.5.
+- **Pruebas:** enlaces comprobados. Sin suite ni simulador: no cambia código.
+- **Horas:** 0,1
+
 ## 15-dic-2026 · Competimotor/Mundillantas · el anuncio del sorteo dice la regla de cada marca
 
 - **Qué:** `anuncioDelSaludo.textoPorIdentidad`: Mundillantas «por la compra de 2 llantas recibe 1 boleto»,
