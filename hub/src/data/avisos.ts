@@ -60,6 +60,8 @@ interface EstadoAvisos {
   soloMios: boolean;
   /** El servidor sabe qué asesor es quien mira: se puede filtrar «Míos». */
   hayMios: boolean;
+  /** A quien mira le toca el reporte del día: se le muestra el botón del PDF. */
+  verReporte: boolean;
   cargado: boolean;
   /** El id más alto que ya se vio: lo de arriba es «nuevo» y enciende el punto de la campana. */
   visto: number;
@@ -71,11 +73,12 @@ export const useAvisos = create<EstadoAvisos>((set, get) => ({
   avisos: [],
   soloMios: false,
   hayMios: false,
+  verReporte: false,
   cargado: false,
   visto: leerVisto(),
   async cargar() {
     try {
-      const r = await pedir<{ avisos: Aviso[]; soloMios: boolean; hayMios?: boolean }>("avisos");
+      const r = await pedir<{ avisos: Aviso[]; soloMios: boolean; hayMios?: boolean; verReporte?: boolean }>("avisos");
       const hayMios = r.hayMios === true;
       // Lo que llegó desde la carga anterior se muestra en pantalla, con el
       // mismo texto que la campana y la app del teléfono (25-nov: reemplaza a
@@ -89,7 +92,7 @@ export const useAvisos = create<EstadoAvisos>((set, get) => ({
         const llegaron = r.avisos.filter((a) => a.id > tope && (!hayMios || a.mio)).sort((a, b) => a.id - b.id).slice(-2);
         for (const a of llegaron) useHub.getState().avisar(tarjetaDe(a));
       }
-      set({ avisos: r.avisos, soloMios: r.soloMios, hayMios, cargado: true });
+      set({ avisos: r.avisos, soloMios: r.soloMios, hayMios, verReporte: r.verReporte === true, cargado: true });
     } catch {
       set({ cargado: true });
     }

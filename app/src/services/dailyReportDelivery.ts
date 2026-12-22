@@ -27,10 +27,11 @@
  *    contar a alguien como entregado.
  */
 import { sql } from "../db/client.js";
+import { negocio } from "../negocio/index.js";
 import { sendAdvisorPdf, sendAdvisorText } from "../wa/client.js";
 import { asesoresActivos } from "./advisorNotifications.js";
 import { textoLlegaA } from "./frenoDeAvisos.js";
-import { enviarPushAAsesores, esSoloApp, soloPorLaApp } from "./avisosEnLaApp.js";
+import { enviarPushAAsesores, enviarPushALaHermana } from "./avisosEnLaApp.js";
 import { buildDailyReport, HORA_DE_CORTE, type ReporteDiario } from "./dailyReport.js";
 import { nombreArchivoReporte, renderDailyReportPdf } from "../render/dailyReportPdf.js";
 import { renderReporteSimplePdf } from "../render/reporteSimplePdf.js";
@@ -206,6 +207,46 @@ export async function rechazadosPorMeta(wamids: readonly string[]): Promise<Set<
 }
 
 /**
+ * EL REPORTE VA POR LA APP (22-dic-2026, pedido de Manuel para los tres
+ * clientes). A quien tiene las notificaciones activadas le llega ahí, con el
+ * botón para abrir el PDF, y ya no por WhatsApp. Se prueba primero la app de
+ * este panel y después la del panel de la otra marca: Mundillantas no mandó
+ * ningún reporte desde que se prendió porque quien lo recibe tiene la app
+ * activada en Competimotor y su ventana de WhatsApp con Mundillantas está
+ * cerrada. Quien no tiene la app en ninguno lo sigue recibiendo por WhatsApp.
+ */
+async function reportePorLaApp(telefono: string, texto: string, dia: string): Promise<boolean> {
+  const aviso = {
+    cuerpo: cuerpoDelPush(texto),
+    ruta: "#/avisos",
+    etiqueta: `reporte-${dia}`,
+  };
+  if (await enviarPushAAsesores([telefono], { ...aviso, titulo: `Reporte del día · ${negocio.nombre}` }) > 0) return true;
+  // La otra marca ya antepone el nombre de esta al título.
+  return (await enviarPushALaHermana({ telefonos: [telefono] }, { ...aviso, titulo: "Reporte del día" })).enviados > 0;
+}
+
+/** Las cifras del reporte en una notificación: sin el título, el enlace ni la nota del PDF. */
+export function cuerpoDelPush(texto: string): string {
+  return texto.replace(/[*_]/g, "").split("\n").map((l) => l.trim())
+    .filter((l, i) => l && i > 0 && !/^(?:🔗|📎)/u.test(l))
+    .slice(0, 4).join(" · ").slice(0, 180);
+}
+
+/** ¿A quien mira el panel le toca el reporte del día? Sin usuario (clave cruda) o soporte: sí. */
+export async function recibeElReporte(usuario: { id: string; nombre: string } | null): Promise<boolean> {
+  if (!usuario) return true;
+  // Importados acá: `avisosASoporte` llega a `avisoDeLaManana`, que usa
+  // `candadoPeriodico` de este archivo al cargarse (sería un ciclo).
+  const { esUsuarioDeSoporte } = await import("./avisosASoporte.js");
+  if (esUsuarioDeSoporte(usuario.id)) return true;
+  const { asesorDelUsuario } = await import("./ventanaDelAsesor.js");
+  const asesor = await asesorDelUsuario(usuario);
+  if (!asesor) return false;
+  return (await asesoresActivos({ general: "reporte_diario" })).some((a) => a.telefono === asesor.telefono);
+}
+
+/**
  * Manda el reporte a todos los asesores activos.
  *
  * `forzar` salta el candado del día: es lo que usa el botón «mandar ahora» del
@@ -256,19 +297,8 @@ export async function enviarReporteDiario(input: { ahora?: Date; forzar?: boolea
   // PDF se cae solo, el asesor tiene lo que necesita.
   const aceptados: { asesor: string; wamid: string }[] = [];
   let entregados = 0;
-  // Quien pidió todo por la app (`avisos_solo_app`) recibe un push que abre el
-  // panel; el reporte completo está ahí.
-  const solo = await soloPorLaApp();
   for (const asesor of destinatarios) {
-    if (esSoloApp(solo, asesor.telefono)) {
-      const salio = await enviarPushAAsesores([asesor.telefono], {
-        titulo: "Reporte del día",
-        cuerpo: texto.replace(/\*/g, "").split("\n").filter(Boolean).slice(0, 4).join(" · ").slice(0, 180),
-        ruta: "#/",
-        etiqueta: `reporte-${nombreArchivoReporte(reporte)}`,
-      });
-      if (salio > 0) { entregados += 1; continue; }
-    }
+    if (await reportePorLaApp(asesor.telefono, texto, reporte.diaClave)) { entregados += 1; continue; }
     // Ventana de 24 h cerrada = rechazo seguro de Meta (131047): no se manda.
     // El aviso de la mañana (plantilla) es lo que la reabre. Ver frenoDeAvisos.ts.
     if (!(await textoLlegaA(asesor.telefono))) {

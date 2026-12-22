@@ -18,7 +18,10 @@ import { sql } from "../db/client.js";
  *   · ventana abierta            → texto, como siempre;
  *   · ventana cerrada            → directo la plantilla (un envío, no dos);
  *   · Meta frenó la plantilla    → nada por WhatsApp durante `ENFRIAR_PLANTILLA_MS`;
- *   · el número no tiene WhatsApp (131026) → nada hasta el día siguiente.
+ *   · el número no tiene WhatsApp (131026) → nada hasta el día siguiente;
+ *   · la CUENTA no tiene método de pago (131042) → ninguna plantilla a ningún
+ *     asesor durante `ENFRIAR_PAGO_MS` (22-dic-2026: en Mundillantas rebotaban
+ *     unas 60 plantillas al día por esto, y no depende de a quién se le mande).
  *
  * Lo que no sale por WhatsApp queda anotado en el aviso («Omitido: …») y en
  * Alertas del bot; la app del teléfono no depende de nada de esto.
@@ -28,6 +31,15 @@ import { sql } from "../db/client.js";
 export const ENFRIAR_PLANTILLA_MS = 12 * 60 * 60 * 1000;
 /** Tras un 131026, cuánto se espera antes de volver a probar ese número. */
 export const ENFRIAR_NUMERO_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Tras un 131042 (la cuenta no puede pagar), cuánto se espera antes de volver a
+ * probar UNA plantilla. Cuando se pone la tarjeta, la siguiente prueba pasa sola.
+ */
+export const ENFRIAR_PAGO_MS = 12 * 60 * 60 * 1000;
+/** El último 131042 de la cuenta: `settings.freno_pago_meta = { ultimo }`. */
+const CLAVE_PAGO = "freno_pago_meta";
+const MOTIVO_SIN_PAGO = "la cuenta de WhatsApp no tiene método de pago en Meta (131042); las plantillas se vuelven a probar en unas horas";
 
 /** Con lo que empieza el `error` de un aviso que no se llegó a mandar a Meta. */
 export const MARCA_OMITIDO = "Omitido";
@@ -39,6 +51,8 @@ export interface EstadoDeEnvio {
   ultimoFrenoDePlantilla: Date | null;
   /** Último 131026 de Meta para este número. */
   ultimoNumeroInvalido: Date | null;
+  /** Último 131042 de la CUENTA (no de este número). Sin el dato: nunca. */
+  ultimoFrenoDePago?: Date | null;
 }
 
 export type ViaDeAviso =
@@ -56,6 +70,9 @@ export function decidirViaDeAviso(estado: EstadoDeEnvio, ahora: Date): ViaDeAvis
   // Sin fila en `advisors` no hay ventana que mirar: se manda como siempre.
   if (estado.ventanaHasta === undefined) return { via: "texto" };
   if (estado.ventanaHasta && estado.ventanaHasta.getTime() > ahora.getTime()) return { via: "texto" };
+  if (hace(estado.ultimoFrenoDePago ?? null, ahora) < ENFRIAR_PAGO_MS) {
+    return { via: "omitir", motivo: `ventana de 24 h cerrada y ${MOTIVO_SIN_PAGO}` };
+  }
   if (hace(estado.ultimoFrenoDePlantilla, ahora) < ENFRIAR_PLANTILLA_MS) {
     return {
       via: "omitir",
@@ -94,6 +111,7 @@ export async function estadoDeEnvioA(telefono: string): Promise<EstadoDeEnvio> {
       ventanaHasta: asesor ? asesor.ventana_hasta : undefined,
       ultimoFrenoDePlantilla: rechazos?.freno ?? null,
       ultimoNumeroInvalido: rechazos?.invalido ?? null,
+      ultimoFrenoDePago: await ultimoFrenoDePago(),
     };
   } catch (error) {
     console.warn("⚠️ No se pudo leer el freno de avisos:", error instanceof Error ? error.message : error);
@@ -110,8 +128,40 @@ export async function textoLlegaA(telefono: string, ahora = new Date()): Promise
   return (await viaParaAsesor(telefono, ahora)).via === "texto";
 }
 
+/** El último 131042 de la cuenta, o null. Un fallo de lectura es «no hay freno». */
+async function ultimoFrenoDePago(): Promise<Date | null> {
+  try {
+    const [fila] = await sql<{ value: { ultimo?: string } | null }[]>`select value from settings where key = ${CLAVE_PAGO}`;
+    const cuando = fila?.value?.ultimo ? new Date(fila.value.ultimo) : null;
+    return cuando && !Number.isNaN(cuando.getTime()) ? cuando : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Meta rechazó algo con 131042: desde ahora no salen plantillas a asesores. Nunca lanza. */
+export async function anotarFaltaDePago(cuando = new Date()): Promise<void> {
+  try {
+    await sql`
+      insert into settings (key, value) values (${CLAVE_PAGO}, ${sql.json({ ultimo: cuando.toISOString() })})
+      on conflict (key) do update set value = excluded.value, updated_at = now()
+    `;
+  } catch (error) {
+    console.warn("⚠️ No se pudo anotar la falta de pago de Meta:", error instanceof Error ? error.message : error);
+  }
+}
+
+/**
+ * La puerta de TODAS las plantillas a asesores (`sendAdvisorTemplate`): el
+ * motivo por el que no vale la pena mandarla ahora, o null si puede salir.
+ */
+export async function plantillasSinPago(ahora = new Date()): Promise<string | null> {
+  return hace(await ultimoFrenoDePago(), ahora) < ENFRIAR_PAGO_MS ? `${MARCA_OMITIDO}: ${MOTIVO_SIN_PAGO}` : null;
+}
+
 /** ¿Meta le frenó una plantilla a este número hace poco? */
 export async function plantillaFrenada(telefono: string, ahora = new Date()): Promise<boolean> {
   const estado = await estadoDeEnvioA(telefono);
-  return hace(estado.ultimoFrenoDePlantilla, ahora) < ENFRIAR_PLANTILLA_MS;
+  return hace(estado.ultimoFrenoDePlantilla, ahora) < ENFRIAR_PLANTILLA_MS
+    || hace(estado.ultimoFrenoDePago ?? null, ahora) < ENFRIAR_PAGO_MS;
 }

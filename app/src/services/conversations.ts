@@ -1042,6 +1042,13 @@ export async function recordMessageStatus(
         failed_at = case when ${normalized} = 'failed' then coalesce(failed_at, ${occurredAt}) else failed_at end
     where provider_message_id = ${providerId}
   `;
+  // La cuenta sin método de pago (131042) se anota venga de donde venga el
+  // rechazo (aviso, plantilla de la mañana, recordatorio): es de la cuenta, no
+  // del número, y frena las plantillas a todos los asesores (frenoDeAvisos.ts).
+  if (normalized === "failed" && (payload.error as { code?: number } | null | undefined)?.code === 131042) {
+    const { anotarFaltaDePago } = await import("./frenoDeAvisos.js");
+    await anotarFaltaDePago(occurredAt);
+  }
   await reconciliarAvisoAsesor(providerId, normalized, payload, occurredAt);
   return message ? Number(message.conversation_id) : null;
 }
@@ -1087,6 +1094,8 @@ async function reconciliarAvisoAsesor(
       ? "Pásate más de 24 h sin que el asesor escriba al bot y WhatsApp cierra el canal. Pídele que mande cualquier mensaje al número del bot para reabrirlo."
       : error?.code === 131026
         ? "El número no tiene WhatsApp. Revísalo en Ajustes › Quién recibe los avisos: un dígito de más en el código de país acepta el envío y nunca entrega."
+        : error?.code === 131042
+        ? "La cuenta de WhatsApp no tiene método de pago en Meta. Hay que agregarlo en el Administrador de WhatsApp › Configuración de pago; mientras tanto, los avisos llegan por la app."
         : "Revisar el número en Ajustes › Quién recibe los avisos y el estado del canal.";
 
   const [aviso] = await sql<{
