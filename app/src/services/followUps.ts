@@ -803,6 +803,31 @@ async function insertJob(input: {
   `;
 }
 
+/**
+ * ¿Este cliente ya recibió todos los seguimientos automáticos que permite la
+ * política del negocio? (22-dic-2026). Lo usan el que programa y el que manda:
+ * un plan armado antes, o con otra configuración, no se salta el tope. No
+ * cuentan las campañas que autoriza un asesor ni los recordatorios de visita.
+ */
+export async function topeDeSeguimientos(conversationId: number): Promise<"tope_por_silencio" | "tope_por_cliente" | null> {
+  const porSilencio = politica.seguimientos?.maximoPorSilencio;
+  const porCliente = politica.seguimientos?.maximoPorCliente;
+  if (porSilencio === undefined && porCliente === undefined) return null;
+  const [fila] = await sql<{ total: number; silencio: number }[]>`
+    select count(*)::int as total,
+      count(*) filter (where a.created_at > coalesce(c.last_customer_message_at, '-infinity'::timestamptz))::int as silencio
+    from follow_up_attempts a
+    join follow_up_jobs j on j.id = a.job_id
+    join conversations c on c.id = a.conversation_id
+    where a.conversation_id = ${conversationId}
+      and a.status in ('sent', 'delivered', 'read')
+      and (j.type like 'in_window_%' or j.type like 'post_window_%')
+  `;
+  if (porCliente !== undefined && (fila?.total ?? 0) >= porCliente) return "tope_por_cliente";
+  if (porSilencio !== undefined && (fila?.silencio ?? 0) >= porSilencio) return "tope_por_silencio";
+  return null;
+}
+
 export async function scheduleConversationFollowUps(
   conversationId: number,
   now = new Date(),
@@ -930,13 +955,17 @@ export async function scheduleConversationFollowUps(
     return;
   }
 
+  // El tope solo quita los mensajes al cliente: la revisión del asesor de más
+  // abajo se agenda igual, y es él quien decide si le escribe.
+  const tope = await topeDeSeguimientos(conversationId);
+  const maximoPorSilencio = politica.seguimientos?.maximoPorSilencio ?? Infinity;
   const schedule = computeInWindowSchedule({
     lastCustomerMessageAt: conversation.last_customer_message_at,
     lastRelevantBotMessageAt: conversation.last_assistant_message_at,
-    policy,
+    policy: { ...policy, maxInWindowAttempts: Math.min(policy.maxInWindowAttempts, maximoPorSilencio) },
     now,
   });
-  if (schedule.firstDueAt) {
+  if (schedule.firstDueAt && !tope) {
     await insertJob({
       conversationId,
       cycle: conversation.current_cycle,
@@ -949,7 +978,7 @@ export async function scheduleConversationFollowUps(
       payload: { preview: buildFollowUpPreview(conversation, "in_window_first", contextoOpciones), stage: conversation.stage, aiPending: true },
     });
   }
-  if (schedule.secondDueAt) {
+  if (schedule.secondDueAt && !tope) {
     await insertJob({
       conversationId,
       cycle: conversation.current_cycle,

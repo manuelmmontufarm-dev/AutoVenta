@@ -295,6 +295,14 @@ export interface PoliticaDeSeguimientos {
    * (Depot) sale como siempre, con la medida de la ficha.
    */
   recordatorioSoloConCotizacion: boolean;
+  /**
+   * Cuántos seguimientos automáticos salen, como mucho, mientras el cliente no
+   * conteste (22-dic-2026, para no arriesgar el número tras el bloqueo de
+   * Depot). Sin el campo: lo que diga la política del panel.
+   */
+  maximoPorSilencio?: number;
+  /** Cuántos seguimientos automáticos recibe un mismo cliente en total. Sin el campo: sin tope. */
+  maximoPorCliente?: number;
 }
 
 /** Una lista de precios de promoción por código, con su fin. */

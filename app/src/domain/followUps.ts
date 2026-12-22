@@ -194,6 +194,22 @@ const OPT_OUT_PATTERNS = [
   // más». Pedir silencio, como lo dice la gente, es la baja.
   /\bc[aá]ll(?:ate|ese|ense|ate ya)\b/i,
   /\bno\s+(?:me\s+)?molest(?:e|es|en)\s+m[aá]s\b/i,
+  // Conv 60413 (dic-2026): «Por favor yo veré cuando pueda ir No insista». El
+  // bot contestó «no le escribo más» y la baja no quedó guardada: le habrían
+  // vuelto a escribir. Un cliente que lo pide y sigue recibiendo mensajes es el
+  // que bloquea o reporta el número.
+  // «No insista con esa marca» habla de la llanta, no de los mensajes.
+  /\bno\s+(?:me\s+|nos\s+)?insist(?:as?|an)\b(?!\s+(?:en|con)\s+(?!(?:los\s+|sus\s+|m[aá]s\s+)?mensajes))/i,
+  /\bno\s+(?:me\s+|nos\s+)?(?:siga[ns]?|sigas)\s+(?:escribiendo|mandando|enviando|insistiendo|molestando)/i,
+  /\bno\s+(?:me\s+|nos\s+)?(?:vuelva[ns]?|vuelvas)\s+a\s+(?:escribir|mandar|enviar|contactar|molestar|insistir)/i,
+  /\bno\s+(?:me\s+|nos\s+)?(?:escriban?|escribas|escribirme)\s+m[aá]s\b/i,
+  /\bno\s+(?:me\s+|nos\s+)(?:mande[ns]?|env[ií]e[ns]?)\s+(?:m[aá]s\s+)?(?:mensajes?|publicidad|propaganda|promociones|whats?app?s?)\b/i,
+  /\bno\s+(?:me\s+|nos\s+)(?:mande[ns]?|env[ií]e[ns]?)\s+(?:nada\s+)?m[aá]s\s*(?:por\s+favor|gracias)?\s*(?:$|[.,;!])/i,
+  /\bno\s+(?:quiero|deseo)\s+(?:recibir\s+|que\s+me\s+(?:manden|env[ií]en|escriban)\s*)(?:m[aá]s|mensajes?|publicidad|promociones|nada|$|[.,;!])/i,
+  /\bno\s+(?:quiero|deseo)\s+m[aá]s\s+(?:mensajes?|publicidad|promociones)\b/i,
+  /\bdej[ae]n?\s+de\s+(?:mandar|enviar)(?:me|nos)?\s+(?:m[aá]s\s+)?(?:mensajes?|publicidad|promociones|cosas)\b/i,
+  /\b(?:borr[ea]n?|b[oó]rr[ea]n?me|elimin[ea]n?|elim[ií]n[ea]n?me|quit[ea]n?|qu[ií]t[ea]n?me|s[aá]qu[ea]n?me)\s+(?:de\s+)?(?:mi\s+(?:n[uú]mero|contacto)|(?:su|la|sus)\s+(?:lista|base|contactos))/i,
+  /\b(?:basta|suficiente)\s+(?:de\s+|con\s+)(?:los\s+|tantos\s+)?mensajes\b/i,
 ];
 
 const NEGATIVE_PATTERNS = [

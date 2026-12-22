@@ -3,6 +3,7 @@ import { IconCampana, IconChevronR } from "../components/icons";
 import { EmptyState, PageHeader } from "../components/ui";
 import { NombreCliente } from "../components/cliente";
 import { activarPush, configPush, desactivarPush, esIos, estadoPush, instalada, useAvisos, type Aviso, type ConfigPush, type EstadoPush } from "../data/avisos";
+import { entregarPdf, traerReporteDelDia, type PdfListo } from "../data/catalog";
 import { diaDelChat, horaCorta } from "../lib/format";
 import { navigate } from "../router";
 import { useHub } from "../store";
@@ -17,7 +18,7 @@ import { useHub } from "../store";
 export function Avisos() {
   const dataMode = useHub((s) => s.dataMode);
   const usuario = useHub((s) => s.usuario);
-  const { avisos: todos, hayMios, cargado, cargar, marcarVistos } = useAvisos();
+  const { avisos: todos, hayMios, verReporte, cargado, cargar, marcarVistos } = useAvisos();
   // Se ven los de TODO el equipo (5-dic-2026: lo que no era del nivel de uno no
   // aparecía en la app); «Míos» deja solo los que le salieron a quien mira.
   const [soloLosMios, setSoloLosMios] = useState(false);
@@ -52,6 +53,7 @@ export function Avisos() {
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6 md:px-8">
         <div className="mx-auto flex max-w-[560px] flex-col gap-4">
           <Activacion nombre={usuario?.nombre ?? null} conUsuario={Boolean(usuario)} />
+          {verReporte && <ReporteDelDia />}
 
           {!cargado ? (
             <div className="skeleton h-[220px] w-full" aria-busy="true" />
@@ -147,6 +149,45 @@ function Fila({ aviso }: { aviso: Aviso }) {
   );
 }
 
+/**
+ * El reporte del día (22-dic-2026: llega por la app, no por WhatsApp). Son dos
+ * toques a propósito: armar el PDF tarda unos segundos y el iPhone solo deja
+ * abrir la hoja de compartir justo después de un toque.
+ */
+function ReporteDelDia() {
+  const [pdf, setPdf] = useState<PdfListo | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState("");
+
+  async function tocar() {
+    setOcupado(true);
+    setError("");
+    try {
+      if (pdf) await entregarPdf(pdf);
+      else setPdf(await traerReporteDelDia());
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <div className="rounded-[12px] border border-line bg-surface p-4" data-testid="reporte-del-dia">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold">Reporte del día</p>
+          <p className="text-[13px] text-text2">{pdf ? "Listo: toca Abrir para verlo o compartirlo." : "Sale todos los días a las 8 de la noche."}</p>
+        </div>
+        <button type="button" onClick={() => void tocar()} disabled={ocupado} className={`${pdf ? "btn-signal" : "btn-quiet"} h-11 shrink-0 rounded-[8px] px-4 text-[14px]`}>
+          {ocupado ? "Preparando…" : pdf ? "Abrir PDF" : "Ver reporte"}
+        </button>
+      </div>
+      {error && <p role="alert" className="mt-2 text-[13px] text-signal">{error}</p>}
+    </div>
+  );
+}
+
 /** La tarjeta de arriba: activar (o apagar) las notificaciones en este teléfono. */
 function Activacion({ nombre, conUsuario }: { nombre: string | null; conUsuario: boolean }) {
   const [estado, setEstado] = useState<EstadoPush | null>(null);
@@ -205,7 +246,7 @@ function Activacion({ nombre, conUsuario }: { nombre: string | null; conUsuario:
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold">Notificaciones activadas</p>
           <Detalle>
-            Las cotizaciones enviadas y las ventas confirmadas te llegan por aquí y ya no por WhatsApp. Lo urgente
+            Las cotizaciones enviadas, las ventas confirmadas y el reporte del día te llegan por aquí y ya no por WhatsApp. Lo urgente
             (un cliente pide un asesor, está listo para pagar, una cita) te sigue llegando por WhatsApp y además aquí.
           </Detalle>
         </div>
@@ -240,7 +281,7 @@ function Activacion({ nombre, conUsuario }: { nombre: string | null; conUsuario:
     <div className={caja} data-testid="push-apagado">
       <p className="text-[15px] font-semibold">Recibe los avisos en este teléfono</p>
       <Detalle>
-        Al activarlas, las cotizaciones enviadas y las ventas confirmadas te llegan por la app y dejan de llegarte
+        Al activarlas, las cotizaciones enviadas, las ventas confirmadas y el reporte del día te llegan por la app y dejan de llegarte
         por WhatsApp. Lo urgente sigue por WhatsApp y además llega aquí.
       </Detalle>
       {!conUsuario ? (

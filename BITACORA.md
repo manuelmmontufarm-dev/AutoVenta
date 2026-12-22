@@ -11,6 +11,24 @@
   falla en 11 archivos, los mismos que `main` (`promociones` cayó una vez con la máquina cargada y sola pasa). **Sin probar con un número real** ni configurado en Meta/Railway.
 - **Horas:** 3
 
+## 22-dic-2026 · Todos · proteger el número de WhatsApp y el reporte del día por la app
+
+- **Qué:** (1) Un rechazo de Meta por falta de método de pago (131042) frena 12 h las plantillas a TODOS los asesores,
+  también la de la mañana (`frenoDeAvisos.ts`, puerta única en `sendAdvisorTemplate`); quien tiene la ventana abierta
+  sigue recibiendo texto. (2) Competimotor/Mundillantas: un seguimiento por silencio y dos por cliente en total
+  (`maximoPorSilencio`, `maximoPorCliente`); lo revisa el que programa y el que manda. Las campañas autorizadas y los
+  recordatorios de visita no cuentan. Depot igual. (3) «No insista», «no me manden más», «bórreme de la lista» y otras
+  formas guardan la baja (`OPT_OUT_PATTERNS`). (4) Se atiende `account_update`: avisa a soporte al instante y, si es
+  infracción (3 días), restricción (hasta que venza) o bloqueo, pausa los seguimientos y las campañas; se vence sola, con
+  REINSTATE o con `DELETE /hub/soporte/pausa-meta`. Si la cuenta es de la otra marca se le reenvía el lote firmado.
+  (5) El reporte del día va por la app a quien la tiene, en este panel o en el de la marca hermana, y en Avisos hay un
+  botón para abrir el PDF. Mundillantas no había mandado ninguno: quien lo recibe tiene la app en Competimotor.
+- **Por qué:** Manuel, 22-dic: que no le pase a Mundillantas lo de Depot. En 7 días Mundillantas tuvo 423 avisos rechazados
+  por 131042; en Depot el chat 60413 dijo «No insista» y la baja no quedó guardada.
+- **Pruebas:** `bajaTodasLasFormas.test.ts` (35) y `protegerElNumero.integration.test.ts` (14), que fallan sin el arreglo.
+  No se pudo probar una advertencia real de Meta: solo con el formato de su documentación.
+- **Horas:** 3
+
 ## 22-dic-2026 · Todos · instrucciones del repo al día con los modelos reales (solo documentación)
 
 - **Qué:** `CLAUDE.md` trae la tabla de modelos por cliente leída de Railway, qué es «terminado», qué necesita

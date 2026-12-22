@@ -55,7 +55,7 @@ export const USUARIOS_DE_SOPORTE: readonly string[] = ["manuel"];
 export const esUsuarioDeSoporte = (id: string | null | undefined): boolean =>
   Boolean(id && USUARIOS_DE_SOPORTE.includes(id));
 
-export type ClaseDeAviso = "caida" | "recordatorio" | "vuelta" | "saldo_bajo" | "prueba" | "claude_respaldo";
+export type ClaseDeAviso = "caida" | "recordatorio" | "vuelta" | "saldo_bajo" | "prueba" | "claude_respaldo" | "cuenta_meta";
 
 export interface ResultadoDelAviso {
   /** A cuántos teléfonos salió por la app. */

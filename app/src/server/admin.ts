@@ -102,7 +102,7 @@ import { comprobablesVacios, resumenComprobables } from "../services/metricasCom
 import { CargaRechazada, estadoCatalogoArchivo, estadoFacturasImportadas, hayCatalogoArchivo, guardarMapeoCatalogo, guardarMapeoFacturas, importarCatalogoYSincronizar, importarFacturasYSincronizar, leerMapeoCatalogo, leerMapeoFacturas } from "../services/fuentes/archivo.js";
 import { cuentaParaCliente, marcarPagado, resumenBilling } from "../services/billing.js";
 import { buildDailyReport } from "../services/dailyReport.js";
-import { enviarReporteDiario } from "../services/dailyReportDelivery.js";
+import { enviarReporteDiario, recibeElReporte } from "../services/dailyReportDelivery.js";
 import { renderDailyReportHtml } from "../render/dailyReportHtml.js";
 import { nombreArchivoReporte, renderDailyReportPdf } from "../render/dailyReportPdf.js";
 import { nombreArchivoReporteSimple, renderReporteSimplePdf } from "../render/reporteSimplePdf.js";
@@ -180,6 +180,7 @@ import {
 import {
   USUARIOS_DE_SOPORTE, avisarASoporte, esUsuarioDeSoporte, estadoDeSoporte,
 } from "../services/avisosASoporte.js";
+import { pausaPorMeta, quitarPausaPorMeta } from "../services/avisosDeCuentaMeta.js";
 import { UMBRAL_POR_DEFECTO_USD, anotarSaldo, estadoDelSaldo, revisarSaldo } from "../services/saldoDeIA.js";
 import {
   EVENTOS_POR_LA_APP, borrarSuscripcion, clavesPush, enviarPushAAsesores, guardarSuscripcion,
@@ -2915,6 +2916,8 @@ export function createAdminRouter(): express.Router {
         soloMios: false,
         hayMios: Boolean(telefono),
         porLaApp: EVENTOS_POR_LA_APP,
+        // El botón del reporte del día, solo para quien lo recibe (o soporte).
+        verReporte: await recibeElReporte(req.usuario ?? null).catch(() => false),
         avisos: avisos.map((a) => ({
           ...a,
           titulo: a.titulo ?? cabeceraDeEvento(a.evento as AdvisorEventType).replace(/\*/g, "").trim(),
@@ -3058,6 +3061,19 @@ export function createAdminRouter(): express.Router {
       });
     } catch (error) {
       res.status(500).json({ ok: false, error: mensaje(error, "No se pudo cargar el estado de soporte") });
+    }
+  });
+
+  // La pausa de los seguimientos por una advertencia de Meta: verla y quitarla
+  // antes de que venza (services/avisosDeCuentaMeta.ts).
+  router.get("/hub/soporte/pausa-meta", exigirSoporte, async (_req, res) => {
+    res.json({ ok: true, pausa: await pausaPorMeta() });
+  });
+  router.delete("/hub/soporte/pausa-meta", exigirSoporte, async (_req, res) => {
+    try {
+      res.json({ ok: true, quitada: await quitarPausaPorMeta() });
+    } catch (error) {
+      res.status(500).json({ ok: false, error: mensaje(error, "No se pudo quitar la pausa") });
     }
   });
 

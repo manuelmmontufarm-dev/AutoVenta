@@ -15,7 +15,9 @@ import {
   markFollowUpJobCancelled,
   porQueNoQuiereSeguimiento,
   type FollowUpJob,
+  topeDeSeguimientos,
 } from "./followUps.js";
+import { pausaPorMeta } from "./avisosDeCuentaMeta.js";
 import { yaPasoElDiaDeLaVisita } from "../domain/fechaDeVisita.js";
 import { authorizeConversationOutbound } from "./whatsappPolicy.js";
 import { emitLiveEvent } from "./liveEvents.js";
@@ -215,6 +217,22 @@ export async function processFollowUpJob(
           dedupeKey: `seguimiento_rechazo:${context.id}:${context.current_cycle}`,
         }).catch(() => undefined);
       }
+      emitLiveEvent("follow_up", context.id);
+      return;
+    }
+  }
+
+  // META AVISÓ DE UN PROBLEMA CON LA CUENTA (22-dic-2026): mientras dure la
+  // pausa no sale ningún seguimiento, tampoco las campañas autorizadas.
+  if (await pausaPorMeta(now)) {
+    await markFollowUpJobCancelled(job.id, "pausa_por_aviso_de_meta");
+    emitLiveEvent("follow_up", context.id);
+    return;
+  }
+  if (!isAuthorizedCampaign) {
+    const tope = await topeDeSeguimientos(context.id);
+    if (tope) {
+      await markFollowUpJobCancelled(job.id, tope);
       emitLiveEvent("follow_up", context.id);
       return;
     }

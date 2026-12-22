@@ -574,6 +574,11 @@ export async function sendAdvisorTemplate(input: {
   language: string;
   variables: string[];
 }): Promise<string | undefined> {
+  // Con la cuenta sin método de pago Meta rechaza TODAS (131042): no se le
+  // manda ninguna hasta la próxima prueba. Ver frenoDeAvisos.ts.
+  const { plantillasSinPago } = await import("../services/frenoDeAvisos.js");
+  const freno = await plantillasSinPago();
+  if (freno) throw new Error(freno);
   return graphSend("la plantilla al asesor", (ch) => ({
     path: `${ch.phoneId}/messages`,
     body: {
