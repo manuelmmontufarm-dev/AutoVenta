@@ -1,0 +1,391 @@
+<!doctype html>
+<!--
+  CONECTAR EL WHATSAPP DEL NEGOCIO — la abre el cliente, solo, con el enlace que
+  le manda soporte: /conectar-whatsapp#<clave>.
+
+  Tres pantallas: preparar → conectar (con la guía al lado de la ventana de
+  Meta) → listo. Los pasos y los nombres de los botones del celular son los de
+  la guía oficial de Meta para usuarios de la app WhatsApp Business:
+  developers.facebook.com/documentation/business-messaging/whatsapp/
+  embedded-signup/onboarding-business-app-users
+  Si Meta los cambia, se corrigen acá.
+
+  La página no guarda ni muestra ningún dato técnico: manda el `code` al
+  servidor (services/altaWhatsapp.ts), que hace todo lo demás.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Conecta tu WhatsApp · AutoVenta</title>
+<style>
+  :root {
+    --tinta: #1b1d22; --suave: #5d626d; --linea: #dfe1e6; --fondo: #f4f5f7; --papel: #fff;
+    --rojo: #c8102e; --verde: #13795b; --verde-claro: #e6f4ee; --azul: #0b5fcc; --alerta: #fff4e0; --alerta-tinta: #6b4300;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 600px; margin: 0 auto; padding: 20px 18px 56px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; font-weight: 700; font-size: 15px; }
+  header .av { background: var(--rojo); color: #fff; font-style: italic; font-weight: 800; padding: 3px 9px; border-radius: 4px; letter-spacing: -.02em; }
+  h1 { font-size: 28px; line-height: 1.18; letter-spacing: -.02em; margin: 0 0 8px; text-wrap: balance; }
+  h1:focus { outline: none; }
+  h2 { font-size: 18px; margin: 0 0 4px; line-height: 1.3; }
+  p { margin: 0 0 12px; }
+  .suave { color: var(--suave); }
+  .numero { font-weight: 700; white-space: nowrap; }
+
+  .avance { display: flex; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
+  .avance li { flex: 1; font-size: 13px; color: var(--suave); border-top: 4px solid var(--linea); padding-top: 6px; }
+  .avance li.hecho { border-color: var(--verde); }
+  .avance li.actual { border-color: var(--rojo); color: var(--tinta); font-weight: 700; }
+
+  .lista { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; margin: 18px 0; overflow: hidden; }
+  .chequeo { display: flex; gap: 14px; padding: 16px; cursor: pointer; align-items: flex-start; }
+  .chequeo + .chequeo { border-top: 1px solid var(--linea); }
+  .chequeo input { width: 26px; height: 26px; margin: 0; flex: none; accent-color: var(--verde); }
+  .chequeo strong { display: block; }
+  .chequeo span span { color: var(--suave); font-size: 15px; display: block; }
+
+  button, .boton { font: inherit; font-weight: 700; border-radius: 10px; min-height: 52px; padding: 12px 20px; cursor: pointer; border: 0; width: 100%; }
+  .principal { background: var(--azul); color: #fff; }
+  .principal:hover { background: #094fa9; }
+  .principal:disabled { background: #cfd3da; color: #555b66; cursor: default; }
+  .secundario { background: transparent; color: var(--azul); border: 1px solid #b9c8dd; min-height: 46px; }
+  :focus-visible { outline: 3px solid #7db1ff; outline-offset: 2px; }
+
+  .nota { background: var(--alerta); color: var(--alerta-tinta); border-radius: 10px; padding: 13px 15px; margin: 16px 0; font-size: 16px; }
+  .nota p:last-child { margin: 0; }
+  .nota button { margin-top: 10px; background: #fff; }
+  .nota.verde { background: var(--verde-claro); color: #0c4a38; }
+
+  details { margin: 16px 0; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+  details + details { margin-top: -17px; }
+  summary { padding: 13px 0; cursor: pointer; font-weight: 600; font-size: 16px; }
+  details ul { margin: 0 0 14px; padding-left: 20px; color: var(--suave); font-size: 16px; }
+  details li { margin-bottom: 6px; }
+
+  .pasos { list-style: none; margin: 20px 0; padding: 0; counter-reset: paso; }
+  .pasos > li { counter-increment: paso; position: relative; padding: 0 0 24px 48px; }
+  .pasos > li::before { content: counter(paso); position: absolute; left: 0; top: -2px; width: 32px; height: 32px; border-radius: 50%; background: var(--tinta); color: #fff; font-weight: 700; font-size: 16px; display: grid; place-items: center; }
+  .pasos > li:not(:last-child)::after { content: ""; position: absolute; left: 15px; top: 36px; bottom: 8px; width: 2px; background: var(--linea); }
+  .pasos p { margin: 0; color: var(--suave); font-size: 16px; }
+  .pasos p + p { margin-top: 6px; }
+  .donde { display: inline-block; font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .donde.meta { color: var(--azul); } .donde.cel { color: var(--verde); }
+  .cita { color: var(--tinta); font-weight: 600; }
+  .dibujo { margin-top: 10px; max-width: 330px; border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; background: #efe7dd; font-size: 14px; }
+  .dibujo .barra { background: #0b6b58; color: #fff; padding: 8px 12px; font-weight: 600; }
+  .dibujo .globo { background: #fff; margin: 10px; border-radius: 8px; overflow: hidden; }
+  .dibujo .globo div { padding: 9px 11px; }
+  .dibujo .globo .tocar { border-top: 1px solid var(--linea); text-align: center; color: #0b6b58; font-weight: 700; }
+  .pie-dibujo { font-size: 13px !important; margin-top: 5px !important; }
+
+  .fijo { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--fondo) 18px); padding: 26px 0 14px; }
+  .fijo p { text-align: center; margin: 8px 0 0; font-size: 14px; }
+
+  .centro { text-align: center; padding: 34px 0; }
+  .rueda { width: 46px; height: 46px; border: 5px solid var(--linea); border-top-color: var(--azul); border-radius: 50%; margin: 0 auto 22px; animation: girar .9s linear infinite; }
+  @keyframes girar { to { transform: rotate(1turn); } }
+  .visto { width: 68px; height: 68px; border-radius: 50%; background: var(--verde); margin: 0 auto 20px; display: grid; place-items: center; }
+  .centro + .lista { margin-top: 0; }
+  .fila { padding: 14px 16px; } .fila + .fila { border-top: 1px solid var(--linea); }
+  .fila span { display: block; color: var(--suave); font-size: 16px; }
+  @media (prefers-reduced-motion: reduce) { .rueda { animation-duration: 4s; } }
+</style>
+</head>
+<body>
+<main>
+  <header><span class="av">AV</span><span id="negocio">AutoVenta</span></header>
+
+  <ol class="avance" id="avance" hidden>
+    <li>Preparar</li><li>Conectar</li><li>Listo</li>
+  </ol>
+
+  <section id="p-cargando" class="centro"><div class="rueda"></div><h1 tabindex="-1">Abriendo tu enlace…</h1></section>
+
+  <!-- 1 · Preparar -->
+  <section id="p-preparar" hidden>
+    <h1 tabindex="-1">Conecta el WhatsApp de tu negocio</h1>
+    <p class="suave">Vamos a conectar el <span class="numero" data-numero></span>. Son unos 10 minutos. Tus chats se quedan en el celular y lo sigues usando como siempre.</p>
+
+    <div class="nota" id="n-celular" hidden>
+      <p><strong>Es más cómodo desde una computadora</strong>, con el celular en la mano. Desde el celular también puedes, pero vas a ir y volver entre dos pantallas.</p>
+      <button type="button" class="secundario" data-copiar>Copiar enlace para la computadora</button>
+    </div>
+    <div class="nota" id="n-incrustado" hidden>
+      <p><strong>Abre este enlace en Chrome o Safari.</strong> Dentro de esta app la ventana de Facebook no funciona.</p>
+      <button type="button" class="secundario" data-copiar>Copiar enlace</button>
+    </div>
+
+    <h2>Marca lo que ya tienes</h2>
+    <div class="lista">
+      <label class="chequeo"><input type="checkbox"><span><strong>El celular con ese número, a la mano</strong>
+        <span>Con internet y con WhatsApp abierto.</span></span></label>
+      <label class="chequeo"><input type="checkbox"><span><strong>WhatsApp Business actualizado</strong>
+        <span>Es la app con una «B» en el ícono. Actualízala en Play Store o App Store. Si usas el WhatsApp normal, avísanos antes de seguir.</span></span></label>
+      <label class="chequeo"><input type="checkbox"><span><strong>El Facebook que administra tu negocio</strong>
+        <span>Con el usuario y la clave de quien tiene control total de la cuenta del negocio.</span></span></label>
+    </div>
+
+    <details><summary>Qué cambia en tu WhatsApp</summary><ul>
+      <li>Sigues leyendo y contestando desde el celular, igual que hoy.</li>
+      <li>Las listas de difusión se apagan: puedes leer las que tienes, pero no crear ni usar.</li>
+      <li>En los chats de una sola persona se apagan los mensajes temporales, los de «ver una vez» y la ubicación en tiempo real.</li>
+      <li>La app de WhatsApp para Windows deja de funcionar con este número. Usa WhatsApp Web.</li>
+      <li>Abre WhatsApp en ese celular al menos una vez por semana para que no se desconecte.</li>
+    </ul></details>
+    <details><summary>Es seguro</summary><ul>
+      <li>Tu clave de Facebook la escribes en la ventana de Facebook. Nosotros no la vemos.</li>
+      <li>Nadie va a escribirles a tus clientes todavía: las respuestas automáticas empiezan apagadas.</li>
+      <li>Puedes desconectarlo cuando quieras desde los ajustes de WhatsApp Business.</li>
+    </ul></details>
+
+    <div class="fijo"><button type="button" class="principal" id="b-seguir" disabled>Continuar</button>
+      <p class="suave" id="faltan" aria-live="polite">Marca las tres cosas para seguir.</p></div>
+  </section>
+
+  <!-- 2 · Conectar -->
+  <section id="p-conectar" hidden>
+    <h1 tabindex="-1">Sigue estos pasos</h1>
+    <p class="suave" id="intro">Léelos una vez y abre la ventana de Facebook. Esta página se queda aquí para que la consultes.</p>
+    <div class="nota" id="error" role="alert" hidden></div>
+    <div class="nota verde" id="abierta" role="status" hidden><p><strong>La ventana de Facebook está abierta.</strong> Haz los pasos ahí y vuelve aquí cuando termines.</p></div>
+
+    <ol class="pasos">
+      <li><span class="donde meta">En la ventana de Facebook</span><h2>Entra y elige tu negocio</h2>
+        <p>Entra con el Facebook que administra el negocio. Cuando pregunte qué cuenta usar, elige la de <strong>tu negocio</strong>.</p></li>
+      <li><span class="donde meta">En la ventana de Facebook</span><h2>Escribe el número de tu negocio</h2>
+        <p>Si te da a elegir, escoge conectar la <span class="cita">app de WhatsApp Business</span>. Escribe <span class="numero" data-numero></span>.</p>
+        <p>Te va a mostrar un <strong>código</strong>. Cópialo o anótalo.</p></li>
+      <li><span class="donde cel">En el celular</span><h2>Acepta la conexión</h2>
+        <p>Llega un mensaje de la cuenta oficial de Facebook. Toca <span class="cita">Conectar</span> y después <span class="cita">Conéctate a la plataforma para empresas</span>.</p>
+        <div class="dibujo" aria-hidden="true"><div class="barra">Facebook Business</div>
+          <div class="globo"><div>Conecta tu cuenta a la plataforma para empresas.</div><div class="tocar">Conectar</div></div></div>
+        <p class="pie-dibujo">Dibujo de ejemplo. El tuyo puede verse un poco distinto.</p></li>
+      <li><span class="donde cel">En el celular</span><h2>Confirma y pega el código</h2>
+        <p>Toca <span class="cita">Confirmar</span> y pega el código del paso 2. Si pregunta por compartir tus chats anteriores, puedes decir que no: no los necesitamos.</p></li>
+      <li><span class="donde meta">En la ventana de Facebook</span><h2>Termina con el botón «Finalizar»</h2>
+        <p>Vuelve a la ventana y sigue hasta el final. <strong>No la cierres con la X</strong>: si la cierras, hay que repetir.</p></li>
+    </ol>
+
+    <details><summary>No me llega el mensaje al celular</summary><ul>
+      <li>Revisa que el número esté bien escrito y que el celular tenga internet.</li>
+      <li>Actualiza WhatsApp Business, ciérralo y ábrelo otra vez.</li>
+      <li>Espera un par de minutos antes de pedir otro código.</li>
+    </ul></details>
+    <details><summary>Me sale otro error</summary><ul>
+      <li>Haz una captura de la pantalla y mándanosla por el chat donde te llegó este enlace.</li>
+      <li>No borres tu cuenta de WhatsApp ni desinstales la app.</li>
+    </ul></details>
+
+    <div class="fijo"><button type="button" class="principal" id="b-abrir" disabled>Cargando…</button></div>
+  </section>
+
+  <!-- Guardando -->
+  <section id="p-guardando" class="centro" hidden role="status"><div class="rueda"></div>
+    <h1 tabindex="-1">Conectando tu número…</h1><p class="suave">Tarda menos de un minuto. No cierres esta página.</p></section>
+
+  <!-- 3 · Listo -->
+  <section id="p-listo" hidden>
+    <div class="centro"><div class="visto"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7"/></svg></div>
+      <h1 tabindex="-1">Listo, tu WhatsApp está conectado</h1>
+      <p class="suave"><span class="numero" data-numero></span><span id="nombre"></span></p></div>
+    <div class="lista">
+      <div class="fila"><strong>Sigue usando tu WhatsApp normal</strong><span>Contesta a tus clientes desde el celular como siempre.</span></div>
+      <div class="fila"><strong>Las respuestas automáticas están apagadas</strong><span>Nosotros hacemos las pruebas y te avisamos antes de encenderlas.</span></div>
+      <div class="fila"><strong>No tienes que hacer nada más</strong><span>Ya puedes cerrar esta página.</span></div>
+    </div>
+  </section>
+
+  <!-- Enlace que no sirve -->
+  <section id="p-malo" class="centro" hidden><h1 tabindex="-1" id="malo-titulo"></h1>
+    <p class="suave" id="malo-texto"></p>
+    <button type="button" class="secundario" id="b-recargar" hidden>Intentar otra vez</button></section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var clave = location.hash.slice(1);
+  var datos = null, waba = null, ocupado = false, sdkListo = false, avisoDeMeta = "", bloqueado = false;
+  var ETAPA = { "p-preparar": 0, "p-conectar": 1, "p-guardando": 1, "p-listo": 2 };
+
+  function mostrar(id) {
+    document.querySelectorAll("main > section").forEach(function (s) { s.hidden = s.id !== id; });
+    var etapa = ETAPA[id];
+    $("avance").hidden = etapa === undefined;
+    [].forEach.call($("avance").children, function (li, i) {
+      li.className = i < etapa || id === "p-listo" ? "hecho" : i === etapa ? "actual" : "";
+      if (i === etapa) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    window.scrollTo(0, 0);
+    var titulo = $(id).querySelector("h1");
+    if (titulo) titulo.focus({ preventScroll: true });
+  }
+
+  function pedir(ruta, cuerpo) {
+    return fetch("/conectar-whatsapp/" + ruta, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.error || "Algo falló de nuestro lado. Intenta otra vez en un minuto."); e.http = r.status; throw e; }
+        return j;
+      });
+    }, function () { throw new Error("No hay conexión a internet. Revísala e intenta otra vez."); });
+  }
+
+  function numeroBonito(n) {
+    return n.indexOf("593") === 0 && n.length === 12
+      ? "0" + n.slice(3, 5) + " " + n.slice(5, 8) + " " + n.slice(8) : "+" + n;
+  }
+
+  function malo(titulo, texto, reintentar) {
+    $("malo-titulo").textContent = titulo; $("malo-texto").textContent = texto;
+    $("b-recargar").hidden = !reintentar; mostrar("p-malo");
+  }
+
+  function fallo(texto, sinReintento) {
+    ocupado = false; waba = null;
+    $("abierta").hidden = true;
+    $("error").textContent = texto; $("error").hidden = false;
+    listoParaAbrir("Intentar otra vez");
+    if (sinReintento) { $("b-abrir").disabled = true; $("b-abrir").textContent = "Escríbenos para seguir"; }
+    mostrar("p-conectar");
+  }
+
+  function listo(nombre) {
+    $("nombre").textContent = nombre ? " · " + nombre : "";
+    mostrar("p-listo");
+  }
+
+  function listoParaAbrir(texto) {
+    var b = $("b-abrir");
+    b.disabled = !sdkListo; b.textContent = sdkListo ? texto : "Cargando…";
+  }
+
+  // ── Lo que Meta avisa mientras la ventana está abierta ──
+  var POR_CODIGO = {
+    3441088: "WhatsApp tiene bloqueado este número. No lo intentes otra vez: avísanos y lo revisamos contigo.",
+    3441045: "Meta dice que este número todavía es muy nuevo. Úsalo unos días en WhatsApp Business y vuelve a intentarlo.",
+    3441077: "Meta dice que este número todavía es muy nuevo. Úsalo unos días en WhatsApp Business y vuelve a intentarlo.",
+    3441069: "Ese número está en el WhatsApp normal. Tiene que estar en WhatsApp Business. Avísanos y te ayudamos a pasarlo sin perder chats.",
+    3441135: "Ese Facebook no tiene control total del negocio. Entra con el de quien lo administra.",
+    3441152: "Ese Facebook no tiene control total del negocio. Entra con el de quien lo administra.",
+    3441128: "Elegiste la cuenta de AutoVenta. Vuelve a intentarlo y elige la de tu negocio.",
+    3441149: "Este número ya está conectado con otra cuenta de negocio. Avísanos antes de seguir.",
+    3441033: "Hubo demasiados intentos. Espera unas horas y vuelve a intentarlo.",
+    3441046: "Hubo demasiados intentos. Espera unas horas y vuelve a intentarlo."
+  };
+
+  window.addEventListener("message", function (ev) {
+    var host; try { host = new URL(ev.origin).hostname; } catch (_) { return; }
+    if (host !== "facebook.com" && !host.endsWith(".facebook.com")) return;
+    var d; try { d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data; } catch (_) { return; }
+    if (!d || d.type !== "WA_EMBEDDED_SIGNUP") return;
+    var info = d.data || {};
+    if (/^\d{5,30}$/.test(String(info.waba_id || ""))) waba = String(info.waba_id);
+    var codigo = info.error_code || info.error_id;
+    if (codigo || info.error_message) {
+      bloqueado = String(codigo) === "3441088";
+      avisoDeMeta = POR_CODIGO[codigo] || "Facebook mostró un error. Intenta otra vez; si se repite, mándanos una captura.";
+    }
+  });
+
+  function abrirMeta() {
+    if (ocupado || !sdkListo) return;
+    ocupado = true; waba = null; avisoDeMeta = "";
+    $("error").hidden = true; $("abierta").hidden = false;
+    var b = $("b-abrir"); b.disabled = true; b.textContent = "Esperando a que termines…";
+    // Si el navegador bloquea la ventana, Meta no avisa: a los 20 s se deja reintentar.
+    var rescate = setTimeout(function () { ocupado = false; listoParaAbrir("No veo la ventana: abrir de nuevo"); }, 20000);
+    // Tiene que ir directo en el toque: cualquier espera antes y el navegador bloquea la ventana.
+    window.FB.login(function (r) {
+      clearTimeout(rescate);
+      var code = r && r.authResponse && r.authResponse.code;
+      if (code) { guardar(code); return; }
+      // El aviso con el error puede llegar un instante después del cierre.
+      setTimeout(function () {
+        fallo(avisoDeMeta || (waba
+          ? "Casi: faltó tocar «Finalizar» en la última pantalla. Repite los pasos y termina con ese botón."
+          : "La ventana se cerró antes de terminar. No pasa nada: ábrela otra vez cuando quieras."), bloqueado);
+      }, 600);
+    }, {
+      config_id: datos.configId, response_type: "code", override_default_response_type: true,
+      extras: { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" }
+    });
+  }
+
+  function guardar(code) {
+    ocupado = true; mostrar("p-guardando");
+    // Un respiro para que llegue el aviso con la cuenta; sin él, la saca el servidor.
+    setTimeout(function () {
+      pedir("conectar", { clave: clave, code: code, wabaId: waba || undefined })
+        .then(function (r) { listo(r.nombre); })
+        .catch(function (e) {
+          // Si se cortó internet pudo haber quedado conectado: se pregunta antes de pedir que repita.
+          pedir("abrir", { clave: clave }).then(function (r) {
+            if (r.estado === "conectado") listo(r.nombre); else fallo(e.message);
+          }).catch(function () { fallo(e.message); });
+        });
+    }, waba ? 0 : 1500);
+  }
+
+  function cargarSdk() {
+    window.fbAsyncInit = function () {
+      window.FB.init({ appId: datos.appId, autoLogAppEvents: false, xfbml: false, version: "v25.0" });
+      sdkListo = true; listoParaAbrir("Abrir la ventana de Facebook");
+    };
+    var s = document.createElement("script");
+    s.src = "https://connect.facebook.net/es_LA/sdk.js"; s.async = true; s.crossOrigin = "anonymous";
+    s.onerror = function () {
+      $("error").textContent = "Tu navegador bloqueó Facebook. Apaga el bloqueador de anuncios o abre este enlace en otro navegador.";
+      $("error").hidden = false; $("b-abrir").textContent = "No se pudo cargar Facebook";
+    };
+    document.head.appendChild(s);
+  }
+
+  // ── Preparar ──
+  var casillas = [].slice.call(document.querySelectorAll("#p-preparar input"));
+  function revisarCasillas() {
+    var faltan = casillas.filter(function (c) { return !c.checked; }).length;
+    $("b-seguir").disabled = faltan > 0;
+    $("faltan").textContent = faltan === 0 ? "" : faltan === 3 ? "Marca las tres cosas para seguir." : faltan === 1 ? "Falta una." : "Faltan dos.";
+  }
+  casillas.forEach(function (c) { c.addEventListener("change", revisarCasillas); });
+  revisarCasillas();
+  $("b-seguir").addEventListener("click", function () { mostrar("p-conectar"); });
+  $("b-abrir").addEventListener("click", abrirMeta);
+  $("b-recargar").addEventListener("click", function () { location.reload(); });
+  document.querySelectorAll("[data-copiar]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      navigator.clipboard.writeText(location.href).then(function () { b.textContent = "Enlace copiado"; },
+        function () { window.prompt("Copia este enlace:", location.href); });
+    });
+  });
+
+  var ua = navigator.userAgent;
+  if (/FBAN|FBAV|Instagram|; wv\)/.test(ua)) $("n-incrustado").hidden = false;
+  else if (/Android|iPhone|iPad/.test(ua)) $("n-celular").hidden = false;
+
+  window.addEventListener("hashchange", function () { location.reload(); });
+
+  if (!clave) { malo("Falta parte del enlace", "Ábrelo otra vez desde el mensaje que te mandamos, o cópialo completo."); return; }
+  pedir("abrir", { clave: clave }).then(function (r) {
+    datos = r;
+    $("negocio").textContent = r.negocio;
+    document.querySelectorAll("[data-numero]").forEach(function (e) { e.textContent = numeroBonito(r.numero); });
+    if (r.estado === "conectado") { listo(r.nombre); return; }
+    cargarSdk(); mostrar("p-preparar");
+  }).catch(function (e) {
+    if (e.http === 404) malo("Este enlace ya no sirve", "Puede que te hayamos mandado uno más nuevo. Búscalo en el chat o pídenos otro.");
+    else if (e.http === 410) malo("Este enlace venció", "Escríbenos y te mandamos uno nuevo.");
+    else malo("No se pudo abrir", e.message, true);
+  });
+})();
+</script>
+</body>
+</html>

@@ -609,8 +609,10 @@ let wabaCache: { token: string; id: string } | null = null;
  * cliente nuevo no tiene un dato más que pegar en Ajustes.
  */
 async function wabaDelToken(token: string): Promise<string> {
-  const deEntorno = process.env.WHATSAPP_WABA_ID?.trim();
-  if (deEntorno) return deEntorno;
+  // La guardada por el alta gana sobre WHATSAPP_WABA_ID: tras reconectar un
+  // número, la variable de Railway puede seguir apuntando a la cuenta vieja.
+  const { wabaId } = await getChannelConfig();
+  if (wabaId) return wabaId;
   if (wabaCache?.token === token) return wabaCache.id;
   const r = await fetch(`${GRAPH}/debug_token?input_token=${encodeURIComponent(token)}`, {
     headers: { Authorization: `Bearer ${token}` },

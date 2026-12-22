@@ -3,6 +3,7 @@ import { Segmented } from "../components/ui";
 import { marked } from "marked";
 import { AdminKeyForm } from "../components/admin-key";
 import { WhatsAppSetup } from "../components/whatsapp-setup";
+import { EnlaceWhatsApp } from "../components/enlace-whatsapp";
 import { useNegocio } from "../data/negocio";
 import { useHub } from "../store";
 
@@ -36,6 +37,7 @@ export function Settings() {
           ]}
         />
 
+        {tab === "whatsapp" && <EnlaceWhatsApp />}
         {tab === "whatsapp" && <WhatsAppSetup />}
 
         {tab === "manual" && (

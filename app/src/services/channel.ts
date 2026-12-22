@@ -23,6 +23,8 @@ export const ChannelConfigSchema = z.object({
   appSecret: z.string().max(200).default(""),
   /** Número del vendedor que recibe alertas (internacional sin +). */
   sellerPhone: z.string().max(30).default(""),
+  /** Cuenta de WhatsApp (WABA) del número. La escribe el alta por enlace. */
+  wabaId: z.string().max(60).default(""),
 });
 
 export type ChannelConfig = z.infer<typeof ChannelConfigSchema>;
@@ -34,6 +36,7 @@ function envFallback(): ChannelConfig {
     verifyToken: config.whatsapp.verifyToken,
     appSecret: config.whatsapp.appSecret,
     sellerPhone: config.whatsapp.sellerPhone,
+    wabaId: process.env.WHATSAPP_WABA_ID?.trim() ?? "",
   };
 }
 
@@ -61,6 +64,7 @@ export async function getChannelConfig(): Promise<ChannelConfig> {
     verifyToken: pick(stored.verifyToken, env.verifyToken),
     appSecret: pick(stored.appSecret, env.appSecret),
     sellerPhone: pick(stored.sellerPhone, env.sellerPhone),
+    wabaId: pick(stored.wabaId, env.wabaId),
   };
   cache = { value: merged, at: Date.now() };
   return merged;
@@ -77,6 +81,8 @@ export async function saveChannelConfig(input: unknown): Promise<ChannelConfig> 
   for (const [key, val] of Object.entries(partial)) {
     if (typeof val === "string" && val.trim()) next[key] = val.trim();
   }
+  // Otro número pegado a mano: la cuenta guardada era la del anterior.
+  if (partial.phoneId?.trim() && !partial.wabaId?.trim() && next.phoneId !== stored.phoneId) next.wabaId = "";
   await sql`
     insert into settings (key, value)
     values ('channel_config', ${sql.json(next as never)})
@@ -84,6 +90,21 @@ export async function saveChannelConfig(input: unknown): Promise<ChannelConfig> 
   `;
   cache = null;
   return getChannelConfig();
+}
+
+/** Lo guardado tal cual (sin el respaldo del entorno), para poder deshacer un cambio. */
+export async function leerCanalGuardado(): Promise<Partial<ChannelConfig>> {
+  return readStored();
+}
+
+/** Deja el canal EXACTAMENTE como estaba: a diferencia de guardar, también vacía campos. */
+export async function restaurarCanal(anterior: Partial<ChannelConfig>): Promise<void> {
+  await sql`
+    insert into settings (key, value)
+    values ('channel_config', ${sql.json(anterior as never)})
+    on conflict (key) do update set value = excluded.value, updated_at = now()
+  `;
+  cache = null;
 }
 
 export interface PublicChannelConfig {

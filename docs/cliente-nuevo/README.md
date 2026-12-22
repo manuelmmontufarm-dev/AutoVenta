@@ -22,6 +22,7 @@ Las guías de detalle (pantalla por pantalla) siguen en su lugar y se enlazan de
 |---|---|
 | [../clientes/ALTA-DE-CLIENTE.md](../clientes/ALTA-DE-CLIENTE.md) | Railway, variables, semilla, simulador |
 | [../ALTA_META_CLIENTE_NUEVO.md](../ALTA_META_CLIENTE_NUEVO.md) | Meta: verificar el negocio y crear la cuenta de WhatsApp con Kommo |
+| [../ENLACE_WHATSAPP.md](../ENLACE_WHATSAPP.md) | Meta: el enlace para que el cliente conecte su número solo (falta la primera prueba real) |
 | [../CONECTAR_WHATSAPP_CLIENTE.md](../CONECTAR_WHATSAPP_CLIENTE.md) | Meta: app, token, webhook (cuando la cuenta ya existe) |
 | [../PLANTILLAS_META.md](../PLANTILLAS_META.md) | Comandos para crear plantillas desde la terminal |
 | [../TECH_PROVIDER.md](../TECH_PROVIDER.md) | Trámite para no depender de Kommo |

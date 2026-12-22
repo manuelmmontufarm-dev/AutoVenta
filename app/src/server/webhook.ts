@@ -27,6 +27,7 @@ import { createPuenteRouter } from "./marcaHermana.js";
 import { montarIconoDeLaApp } from "./iconoDeLaApp.js";
 import { paginaPrivacidad } from "./privacidad.js";
 import { createRegistroVentaRouter } from "./registroVenta.js";
+import { createAltaWhatsappRouter } from "./altaWhatsapp.js";
 import { negocio } from "../negocio/index.js";
 import { getBotPower } from "../services/botPower.js";
 import { shouldRunEmbeddedWorker } from "../workers/embeddedFollowUpWorker.js";
@@ -310,6 +311,9 @@ export function createServer(): express.Express {
 
   // La página donde el vendedor registra una venta (enlace con clave, sin login).
   app.use("/venta", createRegistroVentaRouter());
+
+  // La página donde el cliente enlaza su WhatsApp (enlace de un solo uso, sin login).
+  app.use("/conectar-whatsapp", createAltaWhatsappRouter(siteDir));
 
   // La política de privacidad lleva el nombre del negocio de ESTA instancia
   // (Meta la pide para publicar la app). Va antes del estático: si no, se
