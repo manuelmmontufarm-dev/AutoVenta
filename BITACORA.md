@@ -4,7 +4,7 @@
   coexistencia) y deja el número conectado: canjea el permiso, comprueba que sea el número esperado, guarda el
   canal, apunta los mensajes a ese servicio y **deja el bot apagado**. Si algo falla vuelve a la conexión anterior.
   El enlace lo crea soporte en Ajustes → Conexión de WhatsApp; un número, 72 h, un solo uso. El canal guarda
-  también `wabaId`, que gana sobre `WHATSAPP_WABA_ID`. Guía: `docs/ENLACE_WHATSAPP.md`.
+  también `wabaId`, que gana sobre `WHATSAPP_WABA_ID` (también para reconocer los avisos de cuenta de Meta). Guía: `docs/ENLACE_WHATSAPP.md`.
 - **Por qué:** Manuel, 22-dic: «que solo mandando el link él lo pueda conectar», como Kommo pero con nuestra app.
 - **Pruebas:** `test/altaWhatsapp.integration.test.ts` (16) contra un Meta de mentira; página y panel vistos en
   celular y computadora; `sim:humo`, humo con perfil ejemplo, fidelidad y perfil ajeno en verde. La suite completa
