@@ -143,6 +143,15 @@ export const config = {
      */
     graphBaseUrl: envOr("GRAPH_BASE_URL", "https://graph.facebook.com/v21.0")
       .replace(/\/$/, ""),
+    /**
+     * NUESTRA app de Meta (Tech Provider) para el enlace «Conectar WhatsApp»
+     * (services/altaWhatsapp.ts). Sin las tres, el enlace no se puede crear.
+     */
+    alta: {
+      appId: envOr("META_ALTA_APP_ID", ""),
+      configId: envOr("META_ALTA_CONFIG_ID", ""),
+      appSecret: envOr("META_ALTA_APP_SECRET", ""),
+    },
   },
 
   hub: {

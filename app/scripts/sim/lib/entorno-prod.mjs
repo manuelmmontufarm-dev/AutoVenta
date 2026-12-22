@@ -57,6 +57,8 @@ export const IGNORADAS = [
   /^HUB_PIN$/,
   /^WHATSAPP_/, /^RAILWAY_/, /^PORT$/, /^SELLER_PHONE$/, /^OWNER_KEY$/,
   /^INTERBOT_(USERNAME|PASSWORD|SYNC_[A-Z_]+)$/, /^NODE_ENV$/, /^PGSSL$/,
+  // Nuestra app de Meta para el enlace «Conectar WhatsApp»: el simulador no da altas.
+  /^META_ALTA_/,
   // Infraestructura del despliegue y del hub: no cambian lo que el bot dice.
   /^ADMIN_PANEL_ORIGIN$/, /^GIT_SHA$/, /^VITEST$/,
 ];

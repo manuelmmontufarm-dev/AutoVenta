@@ -109,7 +109,8 @@ export async function handleCuentaWebhook(
     return { handled: true, status: 401 };
   }
   const ahora = opciones.ahora ?? new Date();
-  const propiaWaba = process.env.WHATSAPP_WABA_ID?.trim() ?? "";
+  // La del canal: la del alta por enlace y, sin ella, WHATSAPP_WABA_ID.
+  const propiaWaba = canal.wabaId;
   const avisos = extraerAvisosDeCuenta(rawBody, ahora);
   const esPropia = (a: AvisoDeCuenta) => !propiaWaba || a.waba === propiaWaba;
 

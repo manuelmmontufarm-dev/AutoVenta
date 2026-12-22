@@ -157,6 +157,8 @@ import {
   saveChannelConfig,
 } from "../services/channel.js";
 import { diagnoseChannel } from "../services/channelDiagnostics.js";
+import { ErrorDeAlta, crearEnlace, estadoDelEnlace } from "../services/altaWhatsapp.js";
+import { dominioPropio } from "./altaWhatsapp.js";
 import { getBotPower, setBotPower } from "../services/botPower.js";
 import {
   avisarAsesoresGlobal,
@@ -728,6 +730,34 @@ export function createAdminRouter(): express.Router {
         ok: false,
         error: error instanceof Error ? error.message : "Canal inválido",
       });
+    }
+  });
+
+  // Enlace «Conectar WhatsApp» para el cliente. Solo soporte: reemplaza la
+  // conexión del negocio, y la clave se muestra una única vez.
+  const soloSoporte = (req: express.Request, res: express.Response, next: express.NextFunction): void => {
+    if (!req.usuario || esUsuarioDeSoporte(req.usuario.id)) return next();
+    res.status(403).json({ ok: false, error: "Este enlace lo crea soporte de AutoVenta." });
+  };
+
+  router.get("/channel/enlace", soloSoporte, async (_req, res) => {
+    try {
+      res.json({ ok: true, ...(await estadoDelEnlace()) });
+    } catch (error) {
+      res.status(500).json({ ok: false, error: mensaje(error, "No se pudo leer el enlace") });
+    }
+  });
+
+  router.post("/channel/enlace", soloSoporte, async (req, res) => {
+    try {
+      const base = dominioPropio(req);
+      const { clave, numero, venceAt } = await crearEnlace(
+        String((req.body as { numero?: unknown } | null)?.numero ?? ""), quienEnElPanel(req),
+      );
+      res.json({ ok: true, url: `${base}/conectar-whatsapp#${clave}`, numero, venceAt });
+    } catch (error) {
+      res.status(error instanceof ErrorDeAlta ? error.http : 500)
+        .json({ ok: false, error: mensaje(error, "No se pudo crear el enlace") });
     }
   });
 
