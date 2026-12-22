@@ -16,13 +16,15 @@ Pruebas: `cd app && npx vitest run test/altaWhatsapp.integration.test.ts`.
 
 ## Puesta en marcha (una vez)
 
-En nuestra app de Meta (AutoVenta, `1053180323906811`):
+En nuestra app de Meta (AutoVenta, `1053180323906811`). **Los tres pasos quedaron hechos el 22-dic-2026**; un
+cliente nuevo solo necesita el paso 2 con su dominio:
 
 1. *Facebook Login for Business → Configurations*: crear una de tipo **WhatsApp Embedded Signup** con token de
-   usuario del sistema que **no vence**. La que hay (`1533097835392297`) da permisos de 60 días: con ella todo
+   usuario del sistema que **no vence**. Es `1033918019784227` («AutoVenta alta sin vencimiento»). La vieja (`1533097835392297`) da permisos de 60 días: con ella todo
    conecta, pero el bot se queda mudo a los 60 días (el panel lo avisa en rojo).
 2. *Facebook Login for Business → Settings*: agregar el dominio de cada servicio en **Allowed domains for the
-   JavaScript SDK** y en **Valid OAuth redirect URIs**. Hoy solo está `https://mundillantas.up.railway.app/`.
+   JavaScript SDK** y en **Valid OAuth redirect URIs**. Están los de Depot, Competimotor y
+   Mundillantas (el segundo campo lleva la página entera: `https://<dominio>/conectar-whatsapp`).
 3. *WhatsApp → Configuration*: webhook propio de la app configurado, con `messages` y `smb_message_echoes`
    suscritos. El destino de cada cliente lo pone el alta (`override_callback_uri`), pero los campos se eligen acá.
 
@@ -31,7 +33,7 @@ En Railway, en cada servicio que vaya a dar altas (siempre con `--service`):
 | Variable | Valor |
 |---|---|
 | `META_ALTA_APP_ID` | `1053180323906811` |
-| `META_ALTA_CONFIG_ID` | el de la configuración del paso 1 |
+| `META_ALTA_CONFIG_ID` | `1033918019784227` |
 | `META_ALTA_APP_SECRET` | la clave secreta de la app (la pega Manuel; no va en el repo ni en un chat) |
 
 `RAILWAY_PUBLIC_DOMAIN` ya la pone Railway: de ahí sale el webhook, nunca de la petición.
