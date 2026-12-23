@@ -30,6 +30,7 @@ minutos hasta 24 horas en aprobarlas, así que se envían **antes** de probar el
 | `seguimiento_cotizacion_v1` | Cotizó y no contestó | nombre, número de cotización | |
 | `seguimiento_opciones_v1` | Vio opciones y no eligió | nombre, medida | |
 | `recordatorio_visita_v1` | Tiene visita mañana | nombre, día, local, medida | «Sí voy» · «Cambiar día» |
+| `recordatorio_visita_hoy_v1` | Tiene visita hoy (sale de 8:00 a 10:00) | nombre, local, medida | «Sí voy» · «Cambiar día» |
 | `visita_no_llego_v1` | Dijo que venía y no llegó | ver el archivo JSON usado | «Agendar otro día» · «Ya no las necesito» |
 | `retomar_venta_v1` | El asesor la manda a mano desde el chat cuando se cerró la ventana de 24 h | nombre, nombre del negocio | «Sí, continuar» · «Ya no las necesito» |
 
@@ -90,6 +91,16 @@ cliente con la tarjeta de su cuenta de WhatsApp. Sin tarjeta, Meta no envía pla
 | Competimotor | `847835534545450` | `visita_no_llego_v1` | `1679376043547704` | 18-nov-2026 | PENDING al enviar · falta confirmar |
 | Competimotor | `847835534545450` | `retomar_venta_v1` | `1860460948304638` | 22-nov-2026 | PENDING al enviar (UTILITY) · falta confirmar |
 | Depot Tire | `970823328872837` | `retomar_venta_v1` | `1616297076393510` | 22-nov-2026 | PENDING al enviar (UTILITY) · falta confirmar |
+| Depot Tire (cuenta nueva) | `1673223101178021` | `recordatorio_visita_v1` | `1742496427494577` | 22-dic-2026 | APPROVED · UTILITY |
+| Depot Tire (cuenta nueva) | `1673223101178021` | `visita_no_llego_v1` | `29461962506806979` | 22-dic-2026 | APPROVED · MARKETING |
+| Depot Tire (cuenta nueva) | `1673223101178021` | `retomar_venta_v1` | `1694948075439676` | 22-dic-2026 | APPROVED · MARKETING |
+| Depot Tire (cuenta nueva) | `1673223101178021` | `aviso_asesor_v1` | `3370734526444852` | 22-dic-2026 | APPROVED · MARKETING |
+| Depot Tire (cuenta nueva) | `1673223101178021` | `avisos_del_dia_v1` | `1002755649381300` | 22-dic-2026 | APPROVED · MARKETING |
+| Depot Tire (cuenta nueva) | `1673223101178021` | `seguimiento_cotizacion_v1` | `2247644512842638` | 22-dic-2026 | APPROVED · MARKETING |
+| Depot Tire (cuenta nueva) | `1673223101178021` | `seguimiento_opciones_v1` | `1480761416923214` | 22-dic-2026 | APPROVED · UTILITY |
+| Depot Tire (cuenta nueva) | `1673223101178021` | `recordatorio_visita_hoy_v1` | `2264447034504100` | 22-dic-2026 | PENDING al enviar (UTILITY) |
+
+La cuenta `970823328872837` de Depot fue borrada (dic-2026): sus plantillas ya no existen.
 
 Sin revisar todavía en ninguno de los dos clientes: si `seguimiento_cotizacion_v1` y
 `seguimiento_opciones_v1` existen y están aprobadas en Meta. Se comprueba con el paso 5.

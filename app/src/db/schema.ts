@@ -47,7 +47,8 @@ import { AVISOS_EN_LA_APP_MIGRATION_ID, runAvisosEnLaAppMigration } from "./migr
 import { runMediosDelChatMigration } from "./migrations/039_medios_del_chat.js";
 import { runPromocionesMigration } from "./migrations/040_promociones.js";
 import { runTokensEscritosEnCacheMigration } from "./migrations/041_tokens_escritos_en_cache.js";
-import { ESCRITURA_CACHE_1H_MIGRATION_ID, runEscrituraCache1hMigration } from "./migrations/043_escritura_cache_1h.js";
+import { runEscrituraCache1hMigration } from "./migrations/043_escritura_cache_1h.js";
+import { RECORDATORIO_DEL_DIA_MIGRATION_ID, runRecordatorioDelDiaMigration } from "./migrations/044_recordatorio_del_dia.js";
 import { runAvisosASoporteMigration } from "./migrations/042_avisos_a_soporte.js";
 
 export const SCHEMA = /* sql */ `
@@ -471,6 +472,7 @@ async function aplicarEsquema(db: Sql): Promise<void> {
   await runTokensEscritosEnCacheMigration(db);
   // La 043 va última: es la que `ULTIMA_MIGRACION_REGISTRADA` mira ahora.
   await runEscrituraCache1hMigration(db);
+  await runRecordatorioDelDiaMigration(db);
   // 030 NO va acá: crea índices con CONCURRENTLY y corre después de abrir el
   // puerto (`crearIndicesEnSegundoPlano`), para que un deploy con la base
   // cargada no se quede sin contestar /health (26-oct, deploy FAILED).
@@ -481,7 +483,7 @@ async function aplicarEsquema(db: Sql): Promise<void> {
  * `schema_migrations`, todo lo de arriba ya se aplicó alguna vez. Al agregar una
  * migración nueva a la lista, actualizar esta constante.
  */
-const ULTIMA_MIGRACION_REGISTRADA = ESCRITURA_CACHE_1H_MIGRATION_ID;
+const ULTIMA_MIGRACION_REGISTRADA = RECORDATORIO_DEL_DIA_MIGRATION_ID;
 
 /**
  * Aplica el esquema (idempotente). Se llama al arrancar el bot.

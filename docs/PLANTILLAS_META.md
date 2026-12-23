@@ -11,7 +11,7 @@ token que el bot ya usa. No hace falta abrir WhatsApp Manager ni el Facebook del
 | Dato | Dónde está |
 |---|---|
 | Token del cliente | Base Postgres del cliente, tabla `settings`, clave `channel_config`, campo `token` |
-| Id de la cuenta de WhatsApp (WABA) | Depot: `970823328872837` · Competimotor: `847835534545450` |
+| Id de la cuenta de WhatsApp (WABA) | Depot: `1673223101178021` (desde el 22-dic-2026) · Competimotor: `847835534545450` |
 | Railway CLI enlazado | `railway status` debe decir proyecto `AutoVentas`, ambiente `Depot_Tire` |
 
 Ojo: el `WHATSAPP_TOKEN` de las variables de Railway de Depot es de la app vieja y **no sirve**
