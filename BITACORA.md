@@ -1,3 +1,16 @@
+## 22-dic-2026 · Todos · el «sí» cotiza la llanta que el bot ofreció
+
+- **Qué:** (1) `domain/ofertaVigente.ts` lee la pregunta también con «cotice / coticemos», no solo «cotizo»; el diseño se busca
+  entero («KR203» ya no cuenta como «KR20») y un «¿Se la cotizo?» en un turno que nombra otra llanta de la medida no guarda
+  ninguna. (2) El candado de marca pedida de `generar_cotizacion` acepta el sí a la llanta que el hecho de la oferta guarda
+  con su código, aunque no haya salido en la lámina.
+- **Por qué:** Mundillantas, chat 2256, 21-dic 15:42: «¿Quiere que le cotice la Maxxis MAZ1 en 205/55R16?» → «Si» → salió
+  COT-MXXQRGNA de KENDA KR20. La pregunta con «cotice» parecía no nombrar llanta, se leía todo el turno y se guardaba la
+  única de la lámina que mencionaba. Con eso solo arreglado, el candado mandaba la Maxxis al asesor (había pedido Continental).
+- **Pruebas:** `siCotizaLaLlantaOfrecida.integration.test.ts` (10) y 3 casos en `marcaPedida.integration.test.ts`; fallan sin el
+  arreglo. Simulador con el chat real y los modelos de Mundillantas: antes A0230 (Kenda); después A0353 (Maxxis) 3 de 3.
+- **Horas:** 0.7
+
 ## 22-dic-2026 · Todos · recordatorio la mañana de la visita
 
 - **Qué:** tipo `hoy` en `recordatoriosDeVisita.ts`: de 8:00 a 10:00 del día de la visita sale `recordatorio_visita_hoy_v1`
