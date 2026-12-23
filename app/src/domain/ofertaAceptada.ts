@@ -504,6 +504,17 @@ export function hechoDeMenuSinElegir(mensajeDelCliente: string, opciones: number
   );
 }
 
+/** ¿El texto nombra este diseño, entero? «KR203» no nombra la «KR20». */
+export function nombraElDiseno(texto: string | null | undefined, diseno: string): boolean {
+  const turno = normalizar(texto ?? "");
+  const buscado = normalizar(diseno);
+  if (buscado.length < 3) return false;
+  for (let i = turno.indexOf(buscado); i >= 0; i = turno.indexOf(buscado, i + 1)) {
+    if (!/[a-z0-9]/.test(turno[i - 1] ?? "") && !/[a-z0-9]/.test(turno[i + buscado.length] ?? "")) return true;
+  }
+  return false;
+}
+
 /**
  * QUÉ LLANTA NOMBRÓ LA OFERTA que el cliente acaba de aceptar, entre las de la
  * última lámina. Devuelve su código, o null si la oferta no señala una sola.
@@ -522,10 +533,7 @@ export function codigoDeLoOfrecido(
   if (!turno || !vitrina.length || esMenuDeOpciones(turnoDelBot)) return null;
   const nombradas = [...new Map(
     vitrina
-      .filter((o) => {
-        const diseno = normalizar(o.diseno);
-        return diseno.length >= 3 && turno.includes(diseno);
-      })
+      .filter((o) => nombraElDiseno(turnoDelBot, o.diseno))
       .map((o) => [o.codigo, o]),
   ).values()];
   if (nombradas.length === 1) return nombradas[0].codigo;

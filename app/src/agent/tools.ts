@@ -3824,7 +3824,13 @@ export function buildTools(ctx: AgentContext) {
           && turnoNormalizado.includes(disenoNormalizado)
           && ofreceCotizarEn(turnoPrevioDelBot);
         const acepta = respondeQueSi(ctx.currentUserText ?? "");
-        const eligioDeLaPantalla = presentados.some((p) => p.code === product.code) && (
+        // EL SÍ A LA LLANTA QUE EL BOT OFRECIÓ POR TEXTO, aunque no saliera en la
+        // lámina (Mundillantas, chat 2256, 21-dic-2026): pidió Continental, el bot
+        // ofreció «¿Quiere que le cotice la Maxxis MAZ1 en 205/55R16?», él dijo
+        // «Si» y este candado lo mandaba al asesor. Solo con el código exacto en el hecho.
+        const aceptoLaOfrecida = ofertaLeida.fuente === "hecho" && ofertaLeida.oferta?.codigo === product.code
+          && consienteEsta(ofertaLeida, { codigo: product.code, medida: product.sizeLabel }, ctx.currentUserText ?? "");
+        const eligioDeLaPantalla = aceptoLaOfrecida || presentados.some((p) => p.code === product.code) && (
           respuestaDePreferencia(ctx.currentUserText ?? "") !== null
           || (senalada?.tipo === "una" && senalada.opcion.codigo === product.code)
           || (ofertaLeida.fuente === "hecho"
