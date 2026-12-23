@@ -25,8 +25,10 @@
   opción y es la correcta. Lo de la lista y la frase nueva, no.
 - **Pruebas:** `listaPorMarcaYPulgadas.test.ts` (26) con los textos reales. Simulador (`escenarios-lista-marca-pulgadas.mjs`, 10
   casos): última vuelta con el código final, 20 de 20 (2 por chat), con la configuración de Railway. La primera vuelta falló en 5 de 10 y mostró dos puertas que faltaban (el modelo no
-  buscaba la marca, y «5,50r13» se pasaba como 140R13); otra mostró que la 5.50R13 salía como «de otro tipo». Suite: 5.613
-  pasan y 8 fallan; los 8 fallan igual en 65ea527, sin este cambio.
+  buscaba la marca, y «5,50r13» se pasaba como 140R13); otra mostró que la 5.50R13 salía como «de otro tipo». Con los PR 169 y 170 ya
+  integrados (23-dic), otra vez 20 de 20; en tandas con la conexión ocupada por una subida hubo caídas por falta de respuesta de Claude.
+  El chat de Continental/Maxxis (Mundillantas 2256) cotiza la Maxxis, pero el Guardián no alcanza a revisar el mensaje de «Continental /
+  Cordial / O maximum» en 20 s; ya pasaba en producción el 21-dic. Suite: 5.630 pasan y 8 fallan; los 8 fallan igual sin este cambio.
 - **Sin arreglar aquí:** los casos de envío o lonas que también esperan al asesor, el pago pendiente en Meta de Mundillantas y
   la app en los teléfonos de los asesores.
 - **Horas:** 4
