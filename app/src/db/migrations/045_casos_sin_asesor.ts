@@ -1,6 +1,6 @@
 import type { Sql } from "../client.js";
 
-export const CASOS_SIN_ASESOR_MIGRATION_ID = "044_casos_sin_asesor";
+export const CASOS_SIN_ASESOR_MIGRATION_ID = "045_casos_sin_asesor";
 
 /**
  * CASOS QUE NINGÚN ASESOR CONTESTÓ (22-dic-2026): de cuáles ya se le avisó a
@@ -19,7 +19,7 @@ export async function runCasosSinAsesorMigration(sql: Sql): Promise<void> {
       );
 
       insert into schema_migrations (id)
-      values ('044_casos_sin_asesor')
+      values ('045_casos_sin_asesor')
       on conflict (id) do nothing;
     `);
   });

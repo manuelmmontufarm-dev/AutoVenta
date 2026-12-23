@@ -47,8 +47,9 @@ import { AVISOS_EN_LA_APP_MIGRATION_ID, runAvisosEnLaAppMigration } from "./migr
 import { runMediosDelChatMigration } from "./migrations/039_medios_del_chat.js";
 import { runPromocionesMigration } from "./migrations/040_promociones.js";
 import { runTokensEscritosEnCacheMigration } from "./migrations/041_tokens_escritos_en_cache.js";
-import { CASOS_SIN_ASESOR_MIGRATION_ID, runCasosSinAsesorMigration } from "./migrations/044_casos_sin_asesor.js";
 import { runEscrituraCache1hMigration } from "./migrations/043_escritura_cache_1h.js";
+import { runRecordatorioDelDiaMigration } from "./migrations/044_recordatorio_del_dia.js";
+import { CASOS_SIN_ASESOR_MIGRATION_ID, runCasosSinAsesorMigration } from "./migrations/045_casos_sin_asesor.js";
 import { runAvisosASoporteMigration } from "./migrations/042_avisos_a_soporte.js";
 
 export const SCHEMA = /* sql */ `
@@ -471,7 +472,8 @@ async function aplicarEsquema(db: Sql): Promise<void> {
   // `ai_runs.cache_write_tokens`.
   await runTokensEscritosEnCacheMigration(db);
   await runEscrituraCache1hMigration(db);
-  // La 044 va última: es la que `ULTIMA_MIGRACION_REGISTRADA` mira ahora.
+  await runRecordatorioDelDiaMigration(db);
+  // La 045 va última: es la que `ULTIMA_MIGRACION_REGISTRADA` mira ahora.
   await runCasosSinAsesorMigration(db);
   // 030 NO va acá: crea índices con CONCURRENTLY y corre después de abrir el
   // puerto (`crearIndicesEnSegundoPlano`), para que un deploy con la base

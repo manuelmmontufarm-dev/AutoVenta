@@ -297,18 +297,18 @@ async function supervisarAvisoDeLaManana(signal: AbortSignal): Promise<void> {
 
 /**
  * Los mensajes al cliente alrededor de su visita (19-nov-2026): el recordatorio
- * de la víspera y el «no llegó» del día siguiente. Cada barrido mira su propia
+ * de la víspera, el de la mañana de la visita y el «no llegó» del día siguiente. Cada barrido mira su propia
  * ventana horaria y la tabla `recordatorios_visita` evita duplicados aunque el
  * bucle pase cada cuarto de hora o el proceso se reinicie.
  */
 async function supervisarRecordatoriosDeVisita(signal: AbortSignal): Promise<void> {
   while (!signal.aborted) {
-    for (const tipo of ["recordatorio", "no_llego"] as const) {
+    for (const tipo of ["recordatorio", "hoy", "no_llego"] as const) {
       try {
         const { barrerRecordatorios } = await import("../services/recordatoriosDeVisita.js");
         const r = await barrerRecordatorios(tipo);
         if (r && (r.enviados || r.fallos)) {
-          console.log(`📨 ${tipo === "recordatorio" ? "Recordatorio de visita" : "No llegó"}: ${r.enviados} enviado(s), ${r.omitidos} omitido(s), ${r.fallos} fallo(s)`);
+          console.log(`📨 ${{ recordatorio: "Recordatorio de visita", hoy: "Recordatorio del día de la visita", no_llego: "No llegó" }[tipo]}: ${r.enviados} enviado(s), ${r.omitidos} omitido(s), ${r.fallos} fallo(s)`);
         }
       } catch (error) {
         console.warn(`⚠️ Recordatorios de visita (${tipo}) fallaron:`, error instanceof Error ? error.message : error);

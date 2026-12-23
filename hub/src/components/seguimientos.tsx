@@ -66,6 +66,7 @@ const NEUTRA = "bg-line text-text2";
 /** Qué hace cada plantilla cuando se prende «Se envía sola». */
 const CUANDO_SALE: Record<string, string> = {
   recordatorio_visita_v1: "Sale la víspera de la visita, entre 17:00 y 20:00, salvo que el cliente haya escrito en las últimas 6 horas.",
+  recordatorio_visita_hoy_v1: "Sale la mañana de la visita, entre 8:00 y 10:00, si el cliente no ha escrito ese día.",
   visita_no_llego_v1: "Sale el día después de la visita, entre 10:00 y 13:00, si no vino, no compró y no escribió. Necesita las facturas al día.",
 };
 
