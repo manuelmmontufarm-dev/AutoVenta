@@ -26,6 +26,7 @@
  *  · El orden de la lámina y de la lista: de menor a mayor precio (`ordenDeLaLista`).
  */
 import type { ReglaDeRecomendacion } from "../negocio/politica.js";
+import { nombraLaMarca, nombresDeLaMarca } from "./marcaPedida.js";
 
 export type { ReglaDeRecomendacion } from "../negocio/politica.js";
 
@@ -141,11 +142,10 @@ export function masOpciones<T extends LlantaElegible>(
  * esa marca; la regla de las tres no la tapa.
  */
 export function marcaNombradaEnLaMedida(texto: string | null | undefined, productos: readonly { brand: string }[]): string | null {
-  const t = ` ${(texto ?? "").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9]+/g, " ")} `;
   const marcas = [...new Set(productos.map(marcaDe).filter(Boolean))]
     // La más larga primero: «BF GOODRICH» antes que «GOODRICH».
     .sort((a, b) => b.length - a.length);
-  return marcas.find((m) => t.includes(` ${m.replace(/[^A-Z0-9]+/g, " ").trim()} `)) ?? null;
+  return marcas.find((m) => nombraLaMarca(texto, m)) ?? null;
 }
 
 /**
@@ -165,8 +165,9 @@ export function marcasRechazadas(
   for (const texto of textosDelCliente) {
     const t = (texto ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ");
     for (const m of marcas) {
-      const marca = m.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      if (!marca) continue;
+      const nombres = nombresDeLaMarca(m);
+      if (!nombres.length) continue;
+      const marca = `(?:${nombres.join("|")})`;
       const antes = new RegExp(
         `\\b(?:no\\s+(?:quiero|deseo|me\\s+gusta\\w*|me\\s+sirve\\w*|me\\s+interesa\\w*|me\\s+ofrezca\\w*|me\\s+de\\w*)|nada\\s+de|menos)\\s+(?:(?:la|las|el|los|una|unas|esa|esas)\\s+)?(?:marca\\s+)?${marca}\\b`,
       );

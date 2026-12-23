@@ -23,9 +23,9 @@ import { buildStoreLinksBlock } from "./quoteMessages.js";
 import { emitLiveEvent } from "./liveEvents.js";
 import { aceptaElAsesor, pideUnAsesor } from "../domain/pideAsesor.js";
 import { motivoParaNoSeguir, sinVisitaDelSeguimiento, type MotivoSinSeguimiento } from "../domain/sinSeguimiento.js";
-import { parseTireSize } from "../domain/tireSize.js";
+import { medidaCanonica, parseTireSize } from "../domain/tireSize.js";
 import { generateFollowUpCopy } from "./followUpCopy.js";
-import { catalogStatus, findByCode, searchBySize } from "./catalog.js";
+import { catalogStatus, findByCode, searchByLabel, searchBySize } from "./catalog.js";
 import { lineaDeLista, listaDeLaPieza } from "../domain/listaDeOpciones.js";
 import { laElegidaEnElHilo, objecionALaLlanta, type OrigenDeLaLlanta } from "../domain/llantaDelSeguimiento.js";
 import type { Escalones, OpcionListada } from "../domain/eleccionDelCliente.js";
@@ -292,10 +292,14 @@ export interface ContextoDeOpciones {
  */
 export function juegoEnLaMedida(tireSize: string | null | undefined, cantidad: number | null | undefined): boolean | null {
   const medida = tireSize ? parseTireSize(tireSize) : null;
-  if (!medida || catalogStatus().items === 0) return null;
+  // En pulgadas o convencional («33X12.5R18») se busca por la etiqueta: sin
+  // esto, Competimotor 353 recibió dos veces «¿le mando las opciones que tengo
+  // en su medida?» sin que se le hubiera encontrado ninguna.
+  const etiqueta = medida ? null : medidaCanonica(tireSize ?? "");
+  if ((!medida && !etiqueta) || catalogStatus().items === 0) return null;
   const necesarias = cantidad && cantidad > 0 ? cantidad : 4;
   // Con stock único (Competimotor) una alcanza: ver `minimoParaMostrar`.
-  return searchBySize(medida).some((item) => item.stock >= minimoParaMostrar(necesarias));
+  return (medida ? searchBySize(medida) : searchByLabel(etiqueta!)).some((item) => item.stock >= minimoParaMostrar(necesarias));
 }
 
 /** Los locales, para preguntar a cuál va quien todavía no eligió. */

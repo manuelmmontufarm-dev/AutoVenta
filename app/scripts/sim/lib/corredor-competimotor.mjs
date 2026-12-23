@@ -68,6 +68,13 @@ export function costoDe(runs) {
 export const TABLAS_ESTADO = TABLAS_DATOS.filter((t) =>
   !["schema_migrations", "billing_months", "hub_sessions", "facturas_importadas"].includes(t));
 
+/**
+ * Cuánto silencio se acepta como «el bot decidió no contestar». Con la Mac cargada
+ * un turno normal tarda más de 25 s y salía como «sin respuesta» (22-dic-2026):
+ * `SIM_SILENCIO_MS=75000` para esos días.
+ */
+const SILENCIO_MS = Number(process.env.SIM_SILENCIO_MS) || 25_000;
+
 /** Un turno escrito por el escenario → lista de partes que se mandan + pausas. */
 export function normalizarTurno(item) {
   if (typeof item === "string") return { partes: [{ texto: item }], pausaEntreMs: null, pausaAntesMs: null };
@@ -245,15 +252,15 @@ export class Carril {
         // Sin revisión del guardián, 15 s: el agente manda la PIEZA a mitad de su
         // corrida y la fila de `ai_runs` se escribe al terminar (CM27 r1: la imagen a
         // +3 s, el texto a +13 s, sin corrida registrada en el medio).
-        const hace = guard.length ? 2500 : 15_000;
+        const hace = guard.length ? 2500 : Math.max(15_000, SILENCIO_MS - 25_000);
         if (conRespuesta && quieto >= hace) {
           const que = guard.length ? "corrida+saliente+guardián, 2,5 s quieto" : runs.length ? "corrida+saliente sin guardián, 15 s quieto" : "saliente sin corrida de IA, 15 s quieto";
           return { foto: ultimo, cierre: `hechos: ${que}`, ms: Date.now() - inicio };
         }
         // El bot puede decidir no contestar (acuse sobre venta cerrada, bot pausado
         // por asesor…): sin saliente ni corrida tras 25 s quieto, se acepta el silencio.
-        if (!conRespuesta && quieto >= 25_000 && Date.now() - inicio > 25_000) {
-          return { foto: ultimo, cierre: "silencio: ni corrida ni saliente en 25 s", ms: Date.now() - inicio };
+        if (!conRespuesta && quieto >= SILENCIO_MS && Date.now() - inicio > SILENCIO_MS) {
+          return { foto: ultimo, cierre: `silencio: ni corrida ni saliente en ${SILENCIO_MS / 1000} s`, ms: Date.now() - inicio };
         }
       }
       await pausa(400);

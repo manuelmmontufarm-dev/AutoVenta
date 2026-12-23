@@ -67,6 +67,7 @@ vi.mock("../src/services/catalog.js", async () => {
   return {
     ensureCatalogReady: async () => ({}),
     searchByText: (consulta: string, limite = 40) => searchCatalog(catalogo, consulta, limite),
+    searchByLabel: (etiqueta: string) => catalogo.filter((p) => p.sizeLabel === etiqueta),
     searchByRim: (aro: number) => buscarPorAro(catalogo, aro),
     searchWithLadder: () => ({ resultados: [], sinCoincidenciaExacta: true, medidaPedida: null, enEsaMedida: [], modeloEnOtrasMedidas: [] }),
     // La métrica con ancho 0 no existe en ningún catálogo: esto es lo que
@@ -205,5 +206,20 @@ describe("buscar_llanta con la flotación que el modelo pasó como métrica", ()
     const r = JSON.parse(await buscar("Gracias", { width: 0, aspect: null, rim: 15 }));
     expect(guardadas.filter(Boolean)).toEqual([]);
     expect(r.error).toBe("medida_invalida");
+  });
+
+  it("«5.50/13 para carga» por la puerta del aro busca la 5.50R13, no «aro 13»", async () => {
+    catalogo = [
+      sku({ code: "LP5", name: "KUMHO 5.50R13 KC55 8P.R. LT TRACCION", design: "KC55", precio: 89, stock: 4 } as never),
+      sku({ code: "AUTO13", name: "KENDA 175/70R13 KR23", design: "KR23", precio: 40, stock: 20 } as never),
+    ];
+    const tools = buildTools({
+      conversation: { id: 5308, phone: "593983819216", name: "X", stage: "nuevo", bot_paused_until: null, status: "open", current_cycle: 1 },
+      customerPhone: "593983819216",
+      currentUserText: "5.50/13 para carga",
+    } as never);
+    const r = JSON.parse(await tools.find((t) => t.function.name === "buscar_por_aro_y_tipo")!.execute({ aro: 13, tipo: null, uso: null, ancho: null }));
+    expect(r.medida).toBe("5.50R13");
+    expect(r.resultados.map((x: { codigo?: string; code?: string }) => x.codigo ?? x.code)).toEqual(["LP5"]);
   });
 });

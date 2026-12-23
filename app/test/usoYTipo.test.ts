@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tipoSolicitadoEn } from "../src/domain/opcionesCandados.js";
 import {
-  separarPorUso, tiposCompatibles, usoDeLosTextos, usoDeclarado,
+  separarPorUso, sinAvisoDeMas, tiposCompatibles, usoDeLosTextos, usoDeclarado,
 } from "../src/domain/usoYTipo.js";
 
 /**
@@ -129,3 +129,18 @@ describe("avisoAlCliente · el texto que ve el cliente", () => {
   });
 });
 
+describe("una sola opción del tipo correcto no lleva aviso de «otro tipo»", () => {
+  const tipoDe = (p: { tipo: string }) => p.tipo;
+  it("«5.50/13 para carga» con una sola COMERCIAL: sin aviso", () => {
+    const r = sinAvisoDeMas(separarPorUso([{ tipo: "COMERCIAL", stock: 12 }], "carga", tipoDe));
+    expect(r.compatibles).toHaveLength(1);
+    expect(r.avisoTipo).toBeNull();
+    expect(r.avisoAlCliente).toBeNull();
+  });
+  it("si se completa con otro tipo, o la única es de otro tipo, el aviso sigue", () => {
+    const mezcla = sinAvisoDeMas(separarPorUso([{ tipo: "COMERCIAL", stock: 12 }, { tipo: "A/T", stock: 4 }], "carga", tipoDe));
+    expect(mezcla.avisoAlCliente).toContain("COMERCIAL");
+    const otra = sinAvisoDeMas(separarPorUso([{ tipo: "A/T", stock: 4 }], "carga", tipoDe));
+    expect(otra.avisoTipo).not.toBeNull();
+  });
+});

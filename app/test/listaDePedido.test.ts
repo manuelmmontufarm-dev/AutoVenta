@@ -240,4 +240,20 @@ describe("el aviso al asesor", () => {
     expect(deLista).toMatchObject({ avisado: true, cotizada: false });
     expect(String(avisos.at(-1)?.title)).toContain("Ofrecida de la lista de pedido: TRIANGLE TE301 205/55R16");
   });
+
+  it("ofrecida ESCRITA, sin lámina, también avisa; sin nombrarla o en otra medida, no", async () => {
+    const { leerListaDeMatriz, itemsDeLaLista } = await modulo();
+    const { filas, descartadas } = leerListaDeMatriz(MATRIZ)!;
+    const cat = await import("../src/services/catalog.js");
+    cat.fijarCatalogoParaPruebas([], itemsDeLaLista({ nombreArchivo: "x", subidoEn: "", filas, descartadas, huella: "h" }));
+    const { avisarLlantaDePedido } = await import("../src/services/llantaDePedidoAlAsesor.js");
+    const avisar = (textoDelCliente: string, textoDelBot: string) => avisarLlantaDePedido({
+      conversation: { id: 9, current_cycle: 1 }, huella: [], textoDelCliente, textoDelBot,
+    });
+    const r = await avisar("31×10*50R15", "Claro, para 31X10.5R15 le recomiendo:\n\n1 · TOWNHALL MT802 MT LT — $150.96 c/u con tarjeta");
+    expect(r).toMatchObject({ avisado: true, cotizada: false });
+    expect(String(avisos.at(-1)?.title)).toContain("TOWNHALL MT802");
+    expect((await avisar("31×10*50R15", "¿Para qué uso la necesita?")).avisado).toBe(false);
+    expect((await avisar("205/55R16", "La TOWNHALL MT802 MT LT es muy buena")).avisado).toBe(false);
+  });
 });

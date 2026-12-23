@@ -1,3 +1,33 @@
+## 22-dic-2026 · Santo Domingo · la lista de pedido se ofrece por marca y en pulgadas, y la venta no espera al asesor
+
+- **Qué:** (1) Si el cliente nombra una marca que Fénix no tiene con stock en su medida y la lista de pedido sí, salen las de
+  esa marca (`secundariasVisibles` recibe lo que dijo el cliente). Sin marca, la regla del 4-dic no cambia. `marcaPedida.ts`
+  es el único que compara marcas: «kapsen» es HABILEAD-KAPSEN, «khumo» es KUMHO, y «en general» no es la marca General.
+  Con la medida ya sabida, la búsqueda se hace antes de llamar al modelo y le llegan los códigos (`deLaMarcaEnSuMedida`).
+  (2) Las medidas en pulgadas y de carga se buscan por su etiqueta exacta (`searchByLabel`). Antes se buscaba «33X12.5» sin
+  el aro: aparecía otra con stock y la lista no se abría. También se leen «31/10/50/15», «33×12*50R18», «R15 *35*12.50» y «5.50/13».
+  (3) Si pide una marca que no está en ningún lado y hay otras en su medida, el texto ya no dice «se la revisa un asesor;
+  mientras tanto…». Dice «Para su medida le recomiendo estas… Si prefiere solo la X, dígame y un asesor se la busca» y pregunta
+  con cuál se queda. El aviso al asesor sale igual.
+  (4) «5.50R13» y las demás medidas de carga ya cuentan como llanta comercial, y si la única opción es del tipo que sirve no
+  sale el aviso «de ese tipo no me queda». (5) El simulador espera a Railway 90 s en vez de 25: con la Mac cargada vencía
+  y probaba con otro modelo que el que atiende. `SIM_SILENCIO_MS` alarga cuánto espera una respuesta (25 s de fábrica).
+  (6) El aviso al asesor de una llanta de la lista sale también si el bot la ofreció escrita, sin lámina (pasa con el modelo
+  de respaldo). Una vez por llanta y visita.
+- **Por qué:** reporte para Jenny del 22-dic: del 5 al 22-dic, 58 de 66 chats con una llanta para vender quedaron esperando a un
+  asesor sin respuesta registrada, y en 12 la llanta estaba en la lista de Carlos (7 por marca, 5 por medida). Mundillantas
+  2356 pidió Kapsen 31X10.5R15 y había dos.
+- **También cambia en Depot:** la lectura de esas cuatro escrituras, la búsqueda de medidas de carga («7.00R15») y que el
+  seguimiento de una medida en pulgadas ya mira si hay stock, y se quita el aviso falso de «otro tipo» cuando hay una sola
+  opción y es la correcta. Lo de la lista y la frase nueva, no.
+- **Pruebas:** `listaPorMarcaYPulgadas.test.ts` (23) con los textos reales. Simulador (`escenarios-lista-marca-pulgadas.mjs`, 10
+  casos): última vuelta con el código final, 20 de 20 (2 por chat), con la configuración de Railway. La primera vuelta falló en 5 de 10 y mostró dos puertas que faltaban (el modelo no
+  buscaba la marca, y «5,50r13» se pasaba como 140R13); otra mostró que la 5.50R13 salía como «de otro tipo». Suite: 5.613
+  pasan y 8 fallan; los 8 fallan igual en 65ea527, sin este cambio.
+- **Sin arreglar aquí:** los casos de envío o lonas que también esperan al asesor, el pago pendiente en Meta de Mundillantas y
+  la app en los teléfonos de los asesores.
+- **Horas:** 4
+
 ## 22-dic-2026 · Todos · aros de camión completos y aviso a Manuel cuando nadie atiende un caso
 
 - **Qué:** (1) El bot lee los aros que terminan en medio (17.5, 19.5, 22.5, 24.5) en texto, ficha, búsqueda, seguimientos
@@ -7652,6 +7682,7 @@ Ya viene activado en este equipo.
 
 | Fecha | Commit | Tema | Horas |
 |---|---|---|---|
+| 2026-12-22 | _(este mismo)_ | Santo Domingo: la lista de pedido por marca y en pulgadas, y la venta sigue sin esperar al asesor | 4 |
 | 2026-12-22 | _(este mismo)_ | Aros de camión con medio (17.5, 22.5) y aviso por la app de los casos que ningún asesor atiende | 4 |
 | 2026-12-10 | _(este mismo)_ | Sprint 1 auditoría 9-dic: opciones de Santo Domingo en una línea, máximo 3, INCLUYE con la cotización, sin precios repetidos | 3 |
 | 2026-11-27 | _(este mismo)_ | Sprint 5 F-06 Competimotor: otra ciudad con envío, asesor a secas, carga C/LT, preguntas directas, doble botón; venta 1456 (equivalentes 275/55R20, foto, ubicación, alertas falsas) | 6 |
