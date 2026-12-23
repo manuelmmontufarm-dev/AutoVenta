@@ -19,6 +19,7 @@ import {
 } from "./depotDesign.js";
 import { guideTireImage } from "./assets.js";
 import { etiquetaDePromocion, type ModoPromocion } from "../domain/promocion.js";
+import { aroDeLaEtiqueta } from "../domain/tireSize.js";
 import { cuentaDeSegundaLlanta, type SegundaLlanta } from "../domain/promocionDeTemporada.js";
 import { negocio, pieDeLocales, localesEnUnaLinea, plazoDeFabrica, plazoDeFabricaEnTexto, sinPendiente, textosDelSeguro } from "../negocio/index.js";
 import { localesDeIdentidad } from "../negocio/identidad.js";
@@ -728,7 +729,7 @@ export interface OptionsPosterData {
 
 /** El aro que se lee de una medida, para poder decir «le entra por el aro 17». */
 function aroDeMedida(sizeLabel: string): string | null {
-  return sizeLabel.match(/R(\d{2})/i)?.[1] ?? null;
+  return aroDeLaEtiqueta(sizeLabel);
 }
 
 /**

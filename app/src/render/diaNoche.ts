@@ -27,6 +27,7 @@
 import { depotLogo, logoOficial } from "./assets.js";
 import { el, img, stripEmoji, text, type SatoriNode } from "./depotDesign.js";
 import { ahorroDeLaCotizacion, rotulosDeSegundaLlanta, textoVitrinaSegundaLlanta, type PosterLine } from "./depotPosters.js";
+import { aroDeLaEtiqueta } from "../domain/tireSize.js";
 import { cuentaDeSegundaLlanta } from "../domain/promocionDeTemporada.js";
 import { cintaDelTema, muestraFranjaDePromocion, muestraFranjaDeTemporada, type ConfigDeTema } from "../domain/temaDePieza.js";
 import { cintaDeTema } from "./cintaDeTema.js";
@@ -479,7 +480,7 @@ function chipDisponibilidad(line: PosterLine, t: Tokens, cuerpo: number): Satori
  */
 function selloDeMedida(line: PosterLine, t: Tokens): SatoriNode | null {
   if (line.medidaExacta !== false) return null;
-  const aro = line.sizeLabel.match(/R(\d{2})/i)?.[1];
+  const aro = aroDeLaEtiqueta(line.sizeLabel);
   const [titulo, detalle] = line.medidaPorConfirmar
     ? [`${line.sizeLabel} · POR CONFIRMAR`, "Revise que su llanta diga esta medida"]
     : [`${line.sizeLabel} · LE MONTA`, `No es su medida exacta, pero le entra: ${aro ? `mismo aro ${aro}` : "es equivalente"}`];

@@ -116,7 +116,7 @@ import { esLlantaDeCarga, pideLlantaDeCarga } from "../domain/llantaDeCarga.js";
 import { leerOfertaVigente } from "../services/ofertaVigente.js";
 import { traeMarcaDelMenu, autorizaCotizacionEnEsteTurno, canGenerateFinalQuote, cantidadParaPrepararOpciones, describeUso, escalonesDeOpciones, pideAlternativaMasBarata, pideRecomendacion, respuestaDePreferencia, pideOpcionesNoCotizacion } from "../domain/salesIntent.js";
 import { equivalenteSinConsentimiento, preguntaDeEquivalente } from "../domain/equivalentePendiente.js";
-import { aroDadoPorElCliente, medidaParaElSello, medidaNoDada, medidasDelAro } from "../domain/medidaConfirmada.js";
+import { aroConSuMedio, aroDadoPorElCliente, medidaParaElSello, medidaNoDada, medidasDelAro } from "../domain/medidaConfirmada.js";
 import { eleccionDeLaVitrina } from "../domain/eleccionDeVitrina.js";
 import { cantidadDelTexto, esLaListaNumerada, pideVerOpciones } from "../domain/salesIntent.js";
 import { getTirePatternProfile } from "../domain/tireKnowledge.js";
@@ -1204,10 +1204,17 @@ export function buildTools(ctx: AgentContext) {
         .int()
         .nullable()
         .describe("Perfil, ej. 65. Null si el cliente dio una medida sin perfil como 185R14"),
-      rim: z.number().int().describe("Aro en pulgadas, ej. 14"),
+      rim: z.number().describe("Aro en pulgadas, ej. 14. Los de camión van con su medio tal cual: 17.5, 19.5, 22.5"),
     }),
-    run: async ({ width, aspect, rim, flotacion }) => {
+    run: async ({ width, aspect, rim: aroDelModelo, flotacion }) => {
       await ensureCatalogReady();
+      let rim = aroDelModelo;
+      if ([17, 19, 22, 24].includes(rim)) {
+        const [f] = await sql<{ tire_size: string | null }[]>`
+          select tire_size from conversations where id=${ctx.conversation.id}
+        `;
+        rim = aroConSuMedio({ width, aspect, rim }, [ctx.currentUserText, f?.tire_size]);
+      }
 
       // Medidas en pulgadas (30x9.5R15). El catálogo las trae escritas de dos
       // formas — "30X9.5R15LT" y "30X9.50R15LT" — así que se busca por la forma
@@ -1469,7 +1476,7 @@ export function buildTools(ctx: AgentContext) {
     description:
       "Busca por ARO y (opcional) TIPO de llanta: H/T, A/T, R/T, M/T, turismo, turismo SUV, turismo UHP, comercial. EL ARO SOLO YA ALCANZA: si el cliente dijo 'para rin 19' o 'aro 16' sin decir el tipo, llámala igual con tipo: null y te devuelve todas las medidas que existen en ese aro. Úsala también cuando pida 'una R17 A/T' o 'todo terreno para aro 16', o cuando cambió los aros y ya no sirve la medida original. Y OBLIGATORIA cuando el cliente ya tiene medida y DESPUÉS pide un tipo ('en A/T', 'pero M/T', 'la quiero todo terreno'): llámala con el aro de su medida y ese tipo — la medida confirmada filtra sola. PROHIBIDO afirmar o negar que hay un tipo usando resultados de una búsqueda anterior sin tipo: esa lista viene recortada y esconde opciones. El aro le gana al vehículo: si el cliente dio aro y carro en el mismo mensaje, usa esta y no fitment_vehiculo. Devuelve las medidas que existen en ese aro con su tipo y precio.",
     schema: z.object({
-      aro: z.number().int().min(12).max(24).describe("Aro en pulgadas, ej. 17"),
+      aro: z.number().min(12).max(24.5).describe("Aro en pulgadas, ej. 17. Los de camión van con su medio: 17.5, 22.5"),
       tipo: z
         .string()
         .nullable()

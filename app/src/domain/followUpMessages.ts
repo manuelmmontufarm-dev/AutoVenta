@@ -3,6 +3,7 @@ import { lineaDeLista, preguntaDeLaLista, type LineaDeLista } from "./listaDeOpc
 import { nombreSaludable } from "./saludo.js";
 import { INVITACION_COMPRA_A_DISTANCIA, type SinVisita } from "./compraADistancia.js";
 import { esElDiaDeLaVisita, yaPasoElDiaDeLaVisita } from "./fechaDeVisita.js";
+import { aroDeLaEtiqueta } from "./tireSize.js";
 import type { ObjecionALaLlanta, OrigenDeLaLlanta } from "./llantaDelSeguimiento.js";
 
 export type FollowUpMessageKind =
@@ -668,6 +669,13 @@ function redactarSeguimiento(
   // La medida guardada manda sobre una etapa atrasada: muchas fichas quedan en
   // «nuevo» aunque tire_size ya esté (convs 21967, 22111, 22559, 22809).
   if (context.tireSize && context.juegoEnSuMedida === false) {
+    // Aro de camión (17.5, 22.5): no hay equivalente de su aro que ofrecer, el
+    // caso ya lo tiene el asesor (Mundillantas 1581: «puedo revisarle una equivalente»).
+    if (aroDeLaEtiqueta(context.tireSize)?.includes(".")) {
+      return kind === "in_window_second"
+        ? `😊 Su medida${size} sigue con el asesor para conseguírsela. ¿Para cuándo la necesita?`
+        : `${prefix}🛞 Un asesor le está buscando su medida${size} y le confirma por aquí. ¿Para cuándo la necesita?`;
+    }
     // Lo mismo que el bot ya le dijo en el turno: en su medida no alcanza para
     // el juego, y lo que sí hay es una equivalente del aro (28783).
     return kind === "in_window_second"

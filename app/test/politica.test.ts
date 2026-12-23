@@ -94,6 +94,8 @@ describe("fijación de Depot: las descripciones de herramientas, byte a byte", (
   // cosa, verificada con un diff de los volcados: el Sprint 2 agregó el
   // parámetro opcional `ancho` a buscar_por_aro_y_tipo (R-25, «235 rin 15»).
   // Ese cambio es deliberado y tiene sus propias pruebas (anchoYAro.test.ts).
+  // 22-dic-2026: `rim` y `aro` aceptan el medio de los aros de camión (17.5,
+  // 22.5); eran enteros. Pruebas en aroConDecimal.test.ts.
   it("todas las herramientas (nombre, descripción y parámetros) son las del release multicliente", () => {
     const ctx = {
       conversation: { id: 1, current_cycle: 1, stage: "nuevo", phone: "+593990000001" },
@@ -102,7 +104,7 @@ describe("fijación de Depot: las descripciones de herramientas, byte a byte", (
     const volcado = buildTools(ctx)
       .map((t) => `## ${t.function.name}\n${t.function.description}\n### parámetros\n${JSON.stringify(t.function.parameters, null, 1)}`)
       .join("\n\n");
-    expect(sha(volcado)).toBe("735655699a5f5ef094aaf70d79c0a4916a9f100b3956e681d4e8d51009681527");
+    expect(sha(volcado)).toBe("3e454e5f06270da4478bbb28cf5132bc8e063cc90ce6ddece4992ffed204169c");
   });
 });
 

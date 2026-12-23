@@ -28,7 +28,34 @@ const WIDTH_MAX = 445;
 const ASPECT_MIN = 25;
 const ASPECT_MAX = 90;
 const RIM_MIN = 10;
-const RIM_MAX = 24;
+const RIM_MAX = 24.5;
+
+/**
+ * EL ARO DE CAMIÓN TERMINA EN MEDIO: 17.5, 19.5, 22.5 y 24.5 (22-dic-2026).
+ *
+ * Todos los patrones leían el aro como dos cifras, así que «215/75R17.5» quedaba
+ * en 215/75R17 —una llanta que no existe para ese camión— y con esa medida se
+ * buscó, se ofrecieron equivalentes de aro 17 y se escribieron los seguimientos
+ * (Competimotor 4843; Mundillantas 1581 y 1756, «275 80R22.5»). Es la única
+ * definición: quien busque un aro en un texto la importa, no la reescribe.
+ *
+ * Con coma puede ser una cantidad («225/65R17,5 llantas»): ahí el aro es 17.
+ */
+const ARO_CON_MEDIO = String.raw`(?:1[79]|2[24])(?:\.5(?!\d)|,5(?!\d|\s*(?:llant|unid|neum|cauch)))`;
+const MEDIO_RE = new RegExp(String.raw`(?<!\d)${ARO_CON_MEDIO}`, "g");
+/** «275 80R22.5» → «275 80R22»: para quien lee cantidades y vería un 5 suelto. */
+export const sinElMedioDelAro = (texto: string): string => texto.replace(MEDIO_RE, (aro) => aro.slice(0, 2));
+/** El aro dentro de una medida: con medio, o dos cifras cualesquiera (el rango lo valida quien lee). */
+const ARO = String.raw`(?:${ARO_CON_MEDIO}|\d{2})`;
+/** El aro suelto en un texto, ya acotado a los que existen (12 a 24.5). */
+export const ARO_SUELTO = String.raw`(?:${ARO_CON_MEDIO}|1[2-9]|2[0-4])`;
+/** «17,5» → 17.5. */
+export const leerAro = (texto: string): number => Number(texto.replace(",", "."));
+/** ¿Es un aro de camión (terminado en medio)? */
+export const esAroDeCamion = (aro: number): boolean => !Number.isInteger(aro);
+/** El aro escrito en una etiqueta de medida («275/80R22.5» → «22.5»), para mostrarlo. */
+export const aroDeLaEtiqueta = (etiqueta: string | null | undefined): string | null =>
+  etiqueta?.match(/R(\d{2}(?:\.5)?)/i)?.[1] ?? null;
 
 // (?<!\d) evita partir números largos ("0991855514" no debe dar 185/55R14... sí
 // podría — por eso además validamos rangos y múltiplos de 5 en width/aspect).
@@ -57,8 +84,10 @@ const RIM_MAX = 24;
 // La equis también antes del aro: «205 x55. X16» y «205x55x16» (Competimotor,
 // chat 3810, 9-dic-2026). La medida no se leía, y después de que el cliente
 // eligió «la 2» el bot le volvió a pedir que confirmara la medida.
-const TIRE_RE =
-  /(?<!\d)(LT|P)?\s*(\d{3})(?:\s*[/.,\-\s)x×_:;*]+\s*(\d{2}))?\s*(?:Z?R\s*[/\-.]?\s*|(?:RIN|ARO|RON|RIM|RN)[\s_.,:]*|[-.,/\s)_:;*x×]+\s*(?:Z?R|RIN|ARO|RON|RIM|RN)?[\s_.,:]*[/\-]?\s*)(\d{2})(?!\d)/gi;
+const TIRE_RE = new RegExp(
+  String.raw`(?<!\d)(LT|P)?\s*(\d{3})(?:\s*[/.,\-\s)x×_:;*]+\s*(\d{2}))?\s*(?:Z?R\s*[/\-.]?\s*|(?:RIN|ARO|RON|RIM|RN)[\s_.,:]*|[-.,/\s)_:;*x×]+\s*(?:Z?R|RIN|ARO|RON|RIM|RN)?[\s_.,:]*[/\-]?\s*)(${ARO})(?!\d)`,
+  "gi",
+);
 
 /**
  * EL PERFIL PEGADO AL ARO: «245/7516» es 245/75R16 (chat 29418, 17-oct).
@@ -66,7 +95,10 @@ const TIRE_RE =
  * Solo con barra entre el ancho y el bloque de cuatro cifras: con un espacio,
  * «0998 185 6514» —un teléfono— se leería como 185/65R14.
  */
-const PERFIL_PEGADO_AL_ARO_RE = /(?<![\d/])(\d{3})\s*\/\s*(\d{2})(\d{2})(?![\d/])/g;
+const PERFIL_PEGADO_AL_ARO_RE = new RegExp(
+  String.raw`(?<![\d/])(\d{3})\s*\/\s*(\d{2})(${ARO})(?![\d/])`,
+  "g",
+);
 
 /**
  * ANCHO Y PERFIL PEGADOS, CON LA R: «23575r15» es 235/75R15.
@@ -79,7 +111,10 @@ const PERFIL_PEGADO_AL_ARO_RE = /(?<![\d/])(\d{3})\s*\/\s*(\d{2})(\d{2})(?![\d/]
  * La R (o «rin»/«aro») es el ancla obligatoria: cinco cifras seguidas de otras
  * dos sin ella pueden ser un teléfono o un código.
  */
-const ANCHO_Y_PERFIL_PEGADOS_RE = /(?<![\d/.,$])(\d{3})(\d{2})\s*(?:Z?R|RIN|ARO)\s*[/\-]?\s*(\d{2})(?!\d)/gi;
+const ANCHO_Y_PERFIL_PEGADOS_RE = new RegExp(
+  String.raw`(?<![\d/.,$])(\d{3})(\d{2})\s*(?:Z?R|RIN|ARO)\s*[/\-]?\s*(${ARO})(?!\d)`,
+  "gi",
+);
 
 /**
  * EL ARO PRIMERO Y SIN PALABRA: «tienen en 15 195 65 o 70» (chat 28854).
@@ -101,8 +136,10 @@ const ARO_PRIMERO_RE = /(?<![\d.,$])(1[2-9]|2[0-4])\s+(\d{3})\s+(\d{2})(?![\d.,]
  * Se exige la R (o «rin»/«aro») delante del aro: sin esa ancla, cualquier par
  * de números con una frase en medio pasaría por medida.
  */
-const MEDIDA_CON_PALABRAS_RE =
-  /(?<!\d)(\d{3})\s*[/.,\-\s)]+\s*(\d{2})\s*[^\d]{1,24}?(?:Z?R|RIN|ARO)\s*[/\-]?\s*(\d{2})(?!\d)/gi;
+const MEDIDA_CON_PALABRAS_RE = new RegExp(
+  String.raw`(?<!\d)(\d{3})\s*[/.,\-\s)]+\s*(\d{2})\s*[^\d]{1,24}?(?:Z?R|RIN|ARO)\s*[/\-]?\s*(${ARO})(?!\d)`,
+  "gi",
+);
 
 /**
  * EL PERFIL QUE LLEGA DESPUÉS DEL ARO: «225R15/75» es 225/75R15.
@@ -116,8 +153,10 @@ const MEDIDA_CON_PALABRAS_RE =
  * separador se limita a barra o guion: con un espacio, «205R16 65» sería
  * indistinguible de una medida seguida de un número cualquiera.
  */
-const PERFIL_DESPUES_DEL_ARO_RE =
-  /(?<!\d)(\d{3})\s*Z?R\s*(\d{2})\s*[/\-]\s*(\d{2})(?!\d)/gi;
+const PERFIL_DESPUES_DEL_ARO_RE = new RegExp(
+  String.raw`(?<!\d)(\d{3})\s*Z?R\s*(${ARO})\s*[/\-]\s*(\d{2})(?!\d)`,
+  "gi",
+);
 
 function isValid(width: number, aspect: number | null, rim: number): boolean {
   if (width < WIDTH_MIN || width > WIDTH_MAX || width % 5 !== 0) return false;
@@ -158,30 +197,30 @@ export function extractTireSizes(textoConPrecios: string): TireSize[] {
   };
   // El perfil colgado del final va primero: su match contiene al de TIRE_RE.
   for (const m of text.matchAll(PERFIL_DESPUES_DEL_ARO_RE)) {
-    agregar(Number(m[1]), Number(m[3]), Number(m[2]));
+    agregar(Number(m[1]), Number(m[3]), leerAro(m[2]));
   }
   if (sizes.length === 0) {
     for (const match of text.matchAll(TIRE_RE)) {
       agregar(
         Number(match[2]),
         match[3] !== undefined ? Number(match[3]) : null,
-        Number(match[4]),
+        leerAro(match[4]),
       );
     }
   }
   if (sizes.length === 0) {
     for (const m of text.matchAll(PERFIL_PEGADO_AL_ARO_RE)) {
-      agregar(Number(m[1]), Number(m[2]), Number(m[3]));
+      agregar(Number(m[1]), Number(m[2]), leerAro(m[3]));
     }
   }
   if (sizes.length === 0) {
     for (const m of text.matchAll(ANCHO_Y_PERFIL_PEGADOS_RE)) {
-      agregar(Number(m[1]), Number(m[2]), Number(m[3]));
+      agregar(Number(m[1]), Number(m[2]), leerAro(m[3]));
     }
   }
   if (sizes.length === 0) {
     for (const m of text.matchAll(MEDIDA_CON_PALABRAS_RE)) {
-      agregar(Number(m[1]), Number(m[2]), Number(m[3]));
+      agregar(Number(m[1]), Number(m[2]), leerAro(m[3]));
     }
   }
   if (sizes.length === 0) {
@@ -216,9 +255,10 @@ function extractShuffledSize(text: string): TireSize | null {
   const n = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   // «rin,15,75,215» (chat 29259): la coma, el punto o el guion bajo separan
   // la palabra del número igual que un espacio; y «rn15» es rin (chat 27352).
-  const rin = n.match(/\b(?:rin|aro|ron|rim|rn)[\s.,:_]*(\d{2})\b/) ?? n.match(/r\s*(\d{2})(?!\d)/);
+  const rin = n.match(new RegExp(String.raw`\b(?:rin|aro|ron|rim|rn)[\s.,:_]*(${ARO})\b`))
+    ?? n.match(new RegExp(String.raw`r\s*(${ARO})(?!\d)`));
   if (!rin) return null;
-  const rim = Number(rin[1]);
+  const rim = leerAro(rin[1]);
   if (rim < RIM_MIN || rim > RIM_MAX) return null;
   const resto: number[] = [];
   const re = /(?<!\d)(\d{2,3})(?!\d)/g;
@@ -279,25 +319,21 @@ export function enmascararMedidas(text: string): string {
     flotacionValida(Number(m[1]), anchoDeFlotacionConDecimal(m[2], m[3]), Number(m[4])),
   );
   limpio = tapar(limpio, PERFIL_DESPUES_DEL_ARO_RE, (m) =>
-    isValid(Number(m[1]), Number(m[3]), Number(m[2])),
+    isValid(Number(m[1]), Number(m[3]), leerAro(m[2])),
   );
   limpio = tapar(limpio, TIRE_RE, (m) =>
-    isValid(Number(m[2]), m[3] !== undefined ? Number(m[3]) : null, Number(m[4])),
+    isValid(Number(m[2]), m[3] !== undefined ? Number(m[3]) : null, leerAro(m[4])),
   );
   limpio = tapar(limpio, PERFIL_PEGADO_AL_ARO_RE, (m) =>
-    isValid(Number(m[1]), Number(m[2]), Number(m[3])),
+    isValid(Number(m[1]), Number(m[2]), leerAro(m[3])),
   );
   limpio = tapar(limpio, MEDIDA_CON_PALABRAS_RE, (m) =>
-    isValid(Number(m[1]), Number(m[2]), Number(m[3])),
+    isValid(Number(m[1]), Number(m[2]), leerAro(m[3])),
   );
   limpio = tapar(limpio, ARO_PRIMERO_RE, (m) =>
     isValid(Number(m[2]), Number(m[3]), Number(m[1])),
   );
-  return tapar(limpio, CONVENTIONAL_RE, (m) => {
-    const width = Number(m[1].replace(",", "."));
-    const rim = Number(m[2]);
-    return width >= 5 && width <= 14 && rim >= 12 && rim <= 24;
-  });
+  return tapar(limpio, CONVENTIONAL_RE, (m) => convencionalDe(m) !== null);
 }
 
 /** Parsea un texto que debería ser UNA medida. Null si no se reconoce. */
@@ -502,7 +538,7 @@ export function medidaGuardable(label: string | null | undefined): string | null
 export function flotacionIncompleta(text: string): { diameter: number; rim: number } | null {
   if (extractFlotationSizes(text).length) return null;
   const n = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const m = n.match(/(?<!\d)(\d{2}(?:[.,]\d)?)\s*(?:[-/\s]\s*)?(?:r|rin|aro|ron|rim)\s*(\d{2})(?!\d)/i);
+  const m = n.match(new RegExp(String.raw`(?<!\d)(\d{2}(?:[.,]\d)?)\s*(?:[-/\s]\s*)?(?:r|rin|aro|ron|rim)\s*(${ARO})(?!\d)`, "i"));
   if (!m) return null;
   // «325/30R21» (simulador mundillantas, 21-nov): el «30 R21» tiene delante un
   // ancho métrico de tres dígitos, así que es el perfil de una métrica, no el
@@ -510,7 +546,7 @@ export function flotacionIncompleta(text: string): { diameter: number; rim: numb
   const antes = n.slice(0, m.index).match(/(?<!\d)(\d{3})\s*[/.,\-x×*\s]\s*$/i);
   if (antes && Number(antes[1]) >= WIDTH_MIN && Number(antes[1]) <= WIDTH_MAX) return null;
   const diameter = Number(m[1].replace(",", "."));
-  const rim = Number(m[2]);
+  const rim = leerAro(m[2]);
   // Un diámetro entero de dos dígitos puede ser cualquier cosa («son 30 r15»
   // dicho de un precio). Se exige que NO sea también un perfil creíble: por
   // debajo de 26 no hay flotación, y 26–44 está fuera del rango de perfiles.
@@ -518,6 +554,13 @@ export function flotacionIncompleta(text: string): { diameter: number; rim: numb
   if (rim < RIM_MIN || rim > RIM_MAX) return null;
   return { diameter, rim };
 }
+
+/** Dos anchos posibles delante del aro: «200 x 175 R16». */
+const DOS_ANCHOS_RE = new RegExp(String.raw`(?<!\d)(\d{3})\s*[x×*\s]\s*(\d{3})\s*(?:z?r|rin|aro)\s*(${ARO})(?!\d)`, "i");
+/** Perfil (dos dígitos) + aro, sin ancho delante: «65 R 17». */
+const SOLO_PERFIL_RE = new RegExp(String.raw`(?<![\d/])(\d{2})\s*(?:[-/\s]\s*)?(?:z?r|rin|aro)\s*(${ARO})(?!\d)`, "i");
+/** La forma de una medida completa, exista o no el perfil: «185/64 R15». */
+const CON_FORMA_RE = new RegExp(String.raw`(?<!\d)(\d{3})\s*[/.,\-\s)]+\s*(\d{2})\s*(?:z?r|rin|aro)?\s*[/\-]?\s*(${ARO})(?!\d)`, "i");
 
 /**
  * ¿EL CLIENTE ESTÁ ESCRIBIENDO UNA MEDIDA QUE NO SE PUEDE RESOLVER?
@@ -537,9 +580,9 @@ export function medidaIncompleta(text: string): boolean {
   // Los dos anchos se miran ANTES de intentar leer la medida: «200 x 175 R16»
   // sí tiene dentro una medida legible (175R16) y quedarse con ella es
   // justamente el error de la conv 18204.
-  const dosAnchosAntes = n.match(/(?<!\d)(\d{3})\s*[x×*\s]\s*(\d{3})\s*(?:z?r|rin|aro)\s*(\d{2})(?!\d)/i);
+  const dosAnchosAntes = n.match(DOS_ANCHOS_RE);
   if (dosAnchosAntes) {
-    const rim = Number(dosAnchosAntes[3]);
+    const rim = leerAro(dosAnchosAntes[3]);
     const anchos = [Number(dosAnchosAntes[1]), Number(dosAnchosAntes[2])]
       .filter((w) => w >= WIDTH_MIN && w <= WIDTH_MAX);
     if (anchos.length >= 1 && rim >= RIM_MIN && rim <= RIM_MAX) return true;
@@ -548,18 +591,18 @@ export function medidaIncompleta(text: string): boolean {
   if (extractConventionalSizes(text).length) return false;
   if (flotacionIncompleta(text)) return true;
   // Perfil (dos dígitos en rango) + aro, sin ancho delante: «65 R 17».
-  const soloPerfil = n.match(/(?<![\d/])(\d{2})\s*(?:[-/\s]\s*)?(?:z?r|rin|aro)\s*(\d{2})(?!\d)/i);
+  const soloPerfil = n.match(SOLO_PERFIL_RE);
   if (soloPerfil) {
     const perfil = Number(soloPerfil[1]);
-    const rim = Number(soloPerfil[2]);
+    const rim = leerAro(soloPerfil[2]);
     if (perfil >= ASPECT_MIN && perfil <= ASPECT_MAX && rim >= RIM_MIN && rim <= RIM_MAX) return true;
   }
   // Ancho + perfil + aro con la forma correcta pero un valor imposible:
   // «185/64 R15». Se mira aparte de `isValid` para distinguir «no es una
   // medida» de «es una medida mal escrita».
-  const conForma = n.match(/(?<!\d)(\d{3})\s*[/.,\-\s)]+\s*(\d{2})\s*(?:z?r|rin|aro)?\s*[/\-]?\s*(\d{2})(?!\d)/i);
+  const conForma = n.match(CON_FORMA_RE);
   if (conForma) {
-    const [width, aspect, rim] = [Number(conForma[1]), Number(conForma[2]), Number(conForma[3])];
+    const [width, aspect, rim] = [Number(conForma[1]), Number(conForma[2]), leerAro(conForma[3])];
     if (
       width >= WIDTH_MIN && width <= WIDTH_MAX
       && rim >= RIM_MIN && rim <= RIM_MAX
@@ -587,24 +630,36 @@ export interface ConventionalSize {
   rim: number;
 }
 
-const CONVENTIONAL_RE =
-  /(?<![\d.,])(?<![xX*×]\s?)(\d{1,2}[.,]\d{2})\s*(?:Z?R\s*|[-\s]\s*)(\d{2})(?!\d)/gi;
+// Dos formas: la de siempre, con los dos decimales y aro entero («7.00R15»), y
+// la de camión con aro de medio, donde el ancho se escribe como venga («11R22.5»,
+// «9.5R17.5», «12-22.5»). La segunda exige la R, el guion o la barra: con «rin»,
+// «12 rin 22.5» son doce llantas, no una medida.
+const CONVENTIONAL_RE = new RegExp(
+  String.raw`(?<![\d.,])(?<![xX*×]\s?)(?:(\d{1,2}[.,]\d{2})\s*(?:Z?R\s*|[-\s]\s*)(\d{2})(?!\d|[.,]5(?!\d))`
+    + String.raw`|(?<!\/\s?)(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:Z?R|[-/])\s*(${ARO_CON_MEDIO}))`,
+  "gi",
+);
+
+function convencionalDe(m: RegExpMatchArray): ConventionalSize | null {
+  const width = Number((m[1] ?? m[3]).replace(",", "."));
+  const rim = leerAro(m[2] ?? m[4]);
+  if (width < (m[1] ? 5 : 7) || width > 14 || rim < 12 || rim > RIM_MAX) return null;
+  return { width, rim };
+}
 
 export function extractConventionalSizes(text: string): ConventionalSize[] {
   const out: ConventionalSize[] = [];
   for (const m of text.matchAll(CONVENTIONAL_RE)) {
-    const width = Number(m[1].replace(",", "."));
-    const rim = Number(m[2]);
-    if (width < 5 || width > 14) continue;
-    if (rim < 12 || rim > 24) continue;
-    if (out.some((s) => s.width === width && s.rim === rim)) continue;
-    out.push({ width, rim });
+    const medida = convencionalDe(m);
+    if (!medida || out.some((s) => s.width === medida.width && s.rim === medida.rim)) continue;
+    out.push(medida);
   }
   return out;
 }
 
-/** «7.00R15» — con los dos decimales, como se imprime en el flanco. */
+/** «7.00R15» — con los dos decimales, como se imprime en el flanco. Con aro de medio, sin ellos: «11R22.5». */
 export function formatConventionalSize(size: ConventionalSize): string {
+  if (esAroDeCamion(size.rim)) return `${size.width}R${size.rim}`;
   return `${size.width.toFixed(2)}R${size.rim}`;
 }
 
@@ -635,10 +690,10 @@ export function perfilYAroSinAncho(text: string): { perfil: number; aro: number 
   if (!medidaIncompleta(text) || flotacionIncompleta(text)) return null;
   const n = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   if (/(?<!\d)\d{3}\s*[x×*\s/.,\-)]/.test(n)) return null;
-  const m = n.match(/(?<![\d/])(\d{2})\s*(?:[-/\s]\s*)?(?:z?r|rin|aro)\s*(\d{2})(?!\d)/i);
+  const m = n.match(SOLO_PERFIL_RE);
   if (!m) return null;
   const perfil = Number(m[1]);
-  const aro = Number(m[2]);
+  const aro = leerAro(m[2]);
   if (perfil % 5 !== 0 || perfil < ASPECT_MIN || perfil > ASPECT_MAX || aro < RIM_MIN || aro > RIM_MAX) return null;
   return { perfil, aro };
 }
@@ -652,18 +707,18 @@ export function loQueFaltaDeLaMedida(text: string): string | null {
       + `y ofrécele los anchos que existen en ese diámetro si los tienes.`;
   }
   const n = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const dosAnchos = n.match(/(?<!\d)(\d{3})\s*[x×*\s]\s*(\d{3})\s*(?:z?r|rin|aro)\s*(\d{2})(?!\d)/i);
+  const dosAnchos = n.match(DOS_ANCHOS_RE);
   if (dosAnchos) {
     return `El cliente escribió DOS números de ancho posibles (*${dosAnchos[1]}* y *${dosAnchos[2]}*) `
       + `para el aro *${dosAnchos[3]}*. Pregúntale cuál de los dos es el ancho de su llanta; no elijas por él.`;
   }
-  const perfilRaro = n.match(/(?<!\d)(\d{3})\s*[/.,\-\s)]+\s*(\d{2})\s*(?:z?r|rin|aro)?\s*[/\-]?\s*(\d{2})(?!\d)/i);
+  const perfilRaro = n.match(CON_FORMA_RE);
   if (perfilRaro && Number(perfilRaro[2]) % 5 !== 0) {
     return `La medida que escribió el cliente trae el perfil *${perfilRaro[2]}*, que no existe en el mercado `
       + `(los perfiles van de 5 en 5). Dile que revise el costado y te confirme ese número; no lo redondees tú `
       + `ni le ofrezcas otra medida como si fuera la suya.`;
   }
-  const soloPerfil = n.match(/(?<![\d/])(\d{2})\s*(?:[-/\s]\s*)?(?:z?r|rin|aro)\s*(\d{2})(?!\d)/i);
+  const soloPerfil = n.match(SOLO_PERFIL_RE);
   if (soloPerfil) {
     return `El cliente dio el perfil *${soloPerfil[1]}* y el aro *${soloPerfil[2]}*, pero falta el ANCHO `
       + `(el primer número: **205**/65R16). Pregúntale solo eso, nombrando lo que ya te dio.`;

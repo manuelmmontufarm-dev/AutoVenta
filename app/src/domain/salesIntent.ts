@@ -2,6 +2,7 @@ import { opcionEnDigitos } from "./opcionEnLetras.js";
 import type { SegundaLlanta } from "./promocionDeTemporada.js";
 import { cantidadValidaDeLaFicha, cantidadGrandePedida } from "./cantidadGrande.js";
 import { comproEnOtroLugar } from "./cierrePerdido.js";
+import { sinElMedioDelAro } from "./tireSize.js";
 /** Guardas deterministas del flujo: el LLM no puede saltárselas. */
 
 export function isComparisonRequest(text: string): boolean {
@@ -643,6 +644,8 @@ function sinLoQueCuentaOtraCosa(normalized: string): string {
 }
 
 export function extractExplicitQuantity(text: string): number | null {
+  // «La llanta 275 80R22.5» (Mundillantas 1756): el .5 del aro no son 5 llantas.
+  text = sinElMedioDelAro(text);
   const normalized = sinLoQueCuentaOtraCosa(normalize(text));
   if (/^[1-8]$/.test(normalized)) return Number(normalized);
   const words: Record<string, number> = {

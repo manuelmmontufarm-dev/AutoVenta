@@ -1,3 +1,26 @@
+## 22-dic-2026 · Todos · aros de camión completos y aviso a Manuel cuando nadie atiende un caso
+
+- **Qué:** (1) El bot lee los aros que terminan en medio (17.5, 19.5, 22.5, 24.5) en texto, ficha, búsqueda, seguimientos
+  y piezas. Antes cortaba a dos cifras: «215/75R17.5» quedaba en 215/75R17. Una sola definición en `tireSize.ts`
+  (`ARO_SUELTO`, `leerAro`, `esAroDeCamion`); si el modelo manda el aro sin el medio, manda lo que escribió el cliente
+  (`aroConSuMedio`). El «.5» suelto tampoco se lee ya como «5 llantas» («La llanta 275 80R22.5»), y el seguimiento de
+  una llanta de camión que no hay dice que el asesor la busca, en vez de ofrecer «una equivalente de su aro».
+  (2) Si el bot dijo que un asesor lo revisa y pasa **1 hora dentro del horario** sin que nadie escriba ni salga una
+  cotización, a soporte le llega un aviso **solo por la app** con el enlace al chat (`services/casosSinAsesor.ts`, cada
+  15 min, tabla `casos_sin_asesor`). Un aviso por caso; con más de 3 a la vez, uno agrupado. No cuenta lo de hace más de 48 h.
+- **Por qué:** Competimotor 4843 (17 al 19-dic) pidió 215/75R17.5, recibió opciones y seguimientos de aro 17 y al final
+  «¿me confirma si su llanta es 215/75R17 o 235/65R17?». Mundillantas 1581 y 1756, igual, y nadie les contestó. De 63
+  casos sin resolver del 10 al 22-dic, 1 tuvo respuesta humana en la primera hora.
+- **Huellas de prueba cambiadas:** `fuentes.test.ts` (solo cambian dos llantas de Depot que figuraban como 215/75R17 con
+  diseño «.5 DIRECCIONAL» y «.5 TRACCION») y `politica.test.ts` (`rim` y `aro` aceptan el medio).
+- **Pruebas:** `aroConDecimal.test.ts` (45) y `casosSinAsesor.integration.test.ts` (11); 23 de los de aro fallaban sin el
+  arreglo. Simulador con los modelos de producción (`escenarios-aro-de-camion.mjs`): los 3 chats reales y un control,
+  12 de 12; seguimientos con el reloj adelantado, 4 de 4 con la medida completa. Fidelidad, perfil ajeno, `sim:humo` y
+  perfil ejemplo en verde. Suite completa por partes: fallan 7 archivos, los mismos que en `main`. **Sin
+  probar:** que el aviso suene en el teléfono de Manuel (se probó hasta el envío).
+- **No cambia:** el Excel de Santo Domingo sigue dejando fuera las llantas de camión (E-40): el bot las pasa al asesor.
+- **Horas:** 4
+
 ## 22-dic-2026 · Todos · el «sí» cotiza la llanta que el bot ofreció
 
 - **Qué:** (1) `domain/ofertaVigente.ts` lee la pregunta también con «cotice / coticemos», no solo «cotizo»; el diseño se busca
@@ -7642,6 +7665,7 @@ Ya viene activado en este equipo.
 
 | Fecha | Commit | Tema | Horas |
 |---|---|---|---|
+| 2026-12-22 | _(este mismo)_ | Aros de camión con medio (17.5, 22.5) y aviso por la app de los casos que ningún asesor atiende | 4 |
 | 2026-12-10 | _(este mismo)_ | Sprint 1 auditoría 9-dic: opciones de Santo Domingo en una línea, máximo 3, INCLUYE con la cotización, sin precios repetidos | 3 |
 | 2026-11-27 | _(este mismo)_ | Sprint 5 F-06 Competimotor: otra ciudad con envío, asesor a secas, carga C/LT, preguntas directas, doble botón; venta 1456 (equivalentes 275/55R20, foto, ubicación, alertas falsas) | 6 |
 | 2026-11-27 | _(este mismo)_ | F-06 revisión final: «sí» a la cita pregunta el día, «sí, mañana» la registra, el día cierra el turno tras el precio (1790) | 1 |

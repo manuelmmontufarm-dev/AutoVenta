@@ -33,8 +33,13 @@ const SNAPSHOT = fileURLToPath(new URL("../scripts/sim/datos/catalogo.json", imp
  * como el POS. Comparado campo por campo contra el hash anterior: solo cambia
  * `minimumPriceWithTax`, en 6 de las 30 llantas, y nunca más de 1 centavo.
  * (Antes: 94bc6f71be19dee65745f9319c6a33794263eb38ff7262b1858fb7f5ec072e84.)
+ *
+ * Y OTRO del 22-dic-2026: el aro de camión se lee completo. Comparado campo por
+ * campo: solo cambian PIT215/75R17.5 y PIT21575R17.5, que figuraban como
+ * 215/75R17 con el diseño «.5 DIRECCIONAL» y «.5 TRACCION».
+ * (Antes: ea0147afaec596c09a27227185f8eb14d7666694809e3b0d93ae4e7b784670f3.)
  */
-const HASH_MUESTRA = "ea0147afaec596c09a27227185f8eb14d7666694809e3b0d93ae4e7b784670f3";
+const HASH_MUESTRA = "593078f44cc4f68f57898d8672c339001f47ad7f55209268824df40ba51906c5";
 
 const fetchOriginal = globalThis.fetch;
 afterEach(() => {

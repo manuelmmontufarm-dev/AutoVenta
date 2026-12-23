@@ -43,6 +43,7 @@ export const TABLAS_DATOS = [
   "incidentes_del_bot",
   "avisos_a_soporte",
   "saldo_de_ia",
+  "casos_sin_asesor",              // de qué chats sin respuesta de un asesor ya se avisó (22-dic-2026)
   "push_keys",
   "conversations",
   "messages",

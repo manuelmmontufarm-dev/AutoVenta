@@ -12,6 +12,7 @@ import satori from "satori";
 import { renderAsync } from "@resvg/resvg-js";
 import { type CatalogAvailability, type CatalogItem } from "../domain/catalog.js";
 import { ETIQUETA_FOTO_REFERENCIAL } from "../domain/catalogMedia.js";
+import { aroDeLaEtiqueta } from "../domain/tireSize.js";
 import { medidaEstaPedida } from "../domain/medidaPedida.js";
 import { modoDelCodigo, modoDePromocion } from "../domain/promocion.js";
 import { hastaEnPalabras, marcaConSegundaLlanta, segundaLlantaDe, type SegundaLlanta } from "../domain/promocionDeTemporada.js";
@@ -341,7 +342,7 @@ export interface OptionsRenderData extends PieceTheme {
 
 /** El aro de una medida: «215/65R16» → «16». */
 function aroDe(sizeLabel: string | null | undefined): string | null {
-  return sizeLabel?.match(/R(\d{2})/i)?.[1] ?? null;
+  return aroDeLaEtiqueta(sizeLabel);
 }
 
 export async function renderOptionsImage(data: OptionsRenderData): Promise<Buffer> {
