@@ -1,3 +1,13 @@
+## 22-dic-2026 · Todos · recordatorio la mañana de la visita
+
+- **Qué:** tipo `hoy` en `recordatoriosDeVisita.ts`: de 8:00 a 10:00 del día de la visita sale `recordatorio_visita_hoy_v1`
+  («le recordamos que hoy tiene su visita…», «Sí voy» / «Cambiar día»), uno por visita. No sale si el cliente ya escribió
+  ese día o ya compró. El de la víspera sigue igual. Migración 044; nace apagado en todos los clientes hasta que Meta
+  apruebe la plantilla y se prenda «Envío automático». Creada en Depot (`2264447034504100`).
+- **Por qué:** Manuel, 22-dic: «también necesitamos recordatorio de la visita el día de».
+- **Pruebas:** 3 casos en `recordatoriosDeVisita.integration.test.ts` que fallan sin el cambio. Sin envío real todavía.
+- **Horas:** 0.5
+
 ## 22-dic-2026 · Todos · los avisos de Meta que no son mensajes ya no devuelven 500
 
 - **Qué:** un aviso sin conversación (plantilla aprobada, calidad del número, alerta de cuenta) se recibe con 200 y queda
