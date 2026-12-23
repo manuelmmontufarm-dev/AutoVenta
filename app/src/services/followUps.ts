@@ -1,4 +1,4 @@
-import { esCotizacionDeAros } from "./piezasDeAros.js";
+import { esCotizacionDeAros } from "../domain/arosDeVenta.js";
 import { randomUUID } from "node:crypto";
 import { createHash } from "node:crypto";
 import { business, config } from "../config.js";

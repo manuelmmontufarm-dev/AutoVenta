@@ -2,9 +2,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { getQuoteTotal, searchCatalog, sendImageToChat, sendPieceToChat, sendQuoteToChat, type CatalogProduct } from "../data/catalog";
+import { ArosEnChat } from "./arosEnChat";
+import { useAros } from "../data/aros";
 import type { Ticket } from "../data/types";
 import { money } from "../lib/format";
-import { IconCamara, IconCheck, IconComparar, IconDoc, IconPlus, IconSearch, IconTire, IconX } from "./icons";
+import { IconAro, IconCamara, IconCheck, IconComparar, IconDoc, IconPlus, IconSearch, IconTire, IconX } from "./icons";
 
 /*
  * Lo que el teléfono necesita para cotizar y adjuntar sin salir del chat
@@ -308,6 +310,10 @@ export function BotonAdjuntar({ ticket, onAviso }: { ticket: Ticket; onAviso: (t
   const [menu, setMenu] = useState(false);
   const [cotizando, setCotizando] = useState(false);
   const [pieza, setPieza] = useState<"options" | "comparison" | null>(null);
+  const [conAros, setConAros] = useState(false);
+  const { habilitada: vendeAros, cargar: cargarAros } = useAros();
+  // Se pregunta al abrir el menú: el negocio que no vende aros no ve la fila.
+  useEffect(() => { if (menu && vendeAros === null) void cargarAros(); }, [menu, vendeAros, cargarAros]);
   const [foto, setFoto] = useState<{ archivo: File; vista: string } | null>(null);
   const [pie, setPie] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -369,6 +375,11 @@ export function BotonAdjuntar({ ticket, onAviso }: { ticket: Ticket; onAviso: (t
             <button type="button" className={`${fila} border-t border-line`} onClick={() => { setMenu(false); setCotizando(true); }}>
               <span className={icono}><IconDoc size={20} /></span>Cotización
             </button>
+            {vendeAros && (
+              <button type="button" className={`${fila} border-t border-line`} onClick={() => { setMenu(false); setConAros(true); }}>
+                <span className={icono}><IconAro size={20} /></span>Aros
+              </button>
+            )}
           </Hoja>
         )}
         {pieza && (
@@ -379,6 +390,11 @@ export function BotonAdjuntar({ ticket, onAviso }: { ticket: Ticket; onAviso: (t
         {cotizando && (
           <Hoja titulo="Enviar cotización" onClose={() => setCotizando(false)}>
             <CotizarEnChat ticket={ticket} onClose={() => setCotizando(false)} onListo={(t) => onAviso(t)} />
+          </Hoja>
+        )}
+        {conAros && (
+          <Hoja titulo="Enviar aros" onClose={() => setConAros(false)}>
+            <ArosEnChat ticket={ticket} onClose={() => setConAros(false)} onListo={(t) => onAviso(t)} />
           </Hoja>
         )}
         {foto && (

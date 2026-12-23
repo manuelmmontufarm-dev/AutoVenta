@@ -3,17 +3,16 @@
  * la cotización») y el panel cuando la imagen original no quedó guardada. Los
  * montos salen de lo cotizado; del catálogo de hoy, solo la foto y la ficha.
  */
-import { INCLUYE_CON_SERVICIO, INCLUYE_SIN_SERVICIO, todosLosArosDeVenta } from "../domain/arosDeVenta.js";
+import { INCLUYE_CON_SERVICIO, INCLUYE_SIN_SERVICIO, medidaDelAro, perforacionEnTexto, precioDesde, todosLosArosDeVenta, type AroDeVenta, type LineaDeAros } from "../domain/arosDeVenta.js";
 import { renderCotizacionDeAros, renderOpcionesDeAros } from "../render/arosPiezas.js";
 import { findByCode } from "./catalog.js";
+import { business } from "../config.js";
 import type { QuoteLine } from "./quotePdf.js";
 import { getPiecesConfig } from "./settings.js";
 
-type Linea = Partial<QuoteLine>;
-export const esCotizacionDeAros = (items: unknown): items is Linea[] => Array.isArray(items) && (items[0] as Linea | undefined)?.producto === "aro";
 
 export async function redibujarCotizacionDeAros(d: {
-  items: Linea[]; numero: string; fecha: string; total: number; identidad?: string; vehiculo?: string | null;
+  items: LineaDeAros[]; numero: string; fecha: string; total: number; identidad?: string; vehiculo?: string | null;
 }): Promise<Buffer | null> {
   const [linea, deLlanta] = d.items;
   const aro = todosLosArosDeVenta().find((a) => a.id === linea.aroId);
@@ -31,7 +30,22 @@ export async function redibujarCotizacionDeAros(d: {
   });
 }
 
-export async function redibujarOpcionesDeAros(codigos: string[], fecha: string, identidad?: string): Promise<Buffer | null> {
+export async function redibujarOpcionesDeAros(codigos: string[], fecha: string, identidad?: string, vehiculo?: string | null): Promise<Buffer | null> {
   const aros = codigos.map((c) => todosLosArosDeVenta().find((a) => a.codigo === c)).filter((a) => a !== undefined);
-  return aros.length ? renderOpcionesDeAros({ aros, fecha, piezas: await getPiecesConfig(), identidad, titulo: null }) : null;
+  return aros.length ? renderOpcionesDeAros({ aros, fecha, piezas: await getPiecesConfig(), identidad, titulo: vehiculo ? `PARA SU ${vehiculo.toUpperCase()}` : null }) : null;
+}
+
+/** El aro como línea de cotización: la lee el panel, el PDF y los reportes. */
+export function comoLinea(x: AroDeVenta): QuoteLine {
+  return {
+    code: x.codigo, brand: x.marca ?? "AROS", design: `${x.unidad === "aro" ? "1 aro" : "Juego de 4 aros"} ${x.codigo}`, sizeLabel: `Aro ${medidaDelAro(x)} ${perforacionEnTexto(x)}`,
+    description: `${x.unidad === "aro" ? "1 aro" : "Juego de 4 aros"} ${x.codigo} ${medidaDelAro(x)} ${perforacionEnTexto(x)} ${x.acabado}`,
+    quantity: 1, unitPrice: 0, imageUrl: x.foto, producto: "aro", aroId: x.id, salePriceWithTax: precioDesde(x) ?? undefined,
+  };
+}
+
+/** La línea de aros de una cotización, la arme el bot o un asesor desde el chat. */
+export function lineaCotizada(x: AroDeVenta, juegos: number, precio: number, completo: boolean): QuoteLine {
+  return { ...comoLinea(x), incluye: completo ? INCLUYE_CON_SERVICIO : INCLUYE_SIN_SERVICIO, quantity: juegos,
+    unitPrice: precio / (1 + business.taxRate), salePriceWithTax: precio, listPriceWithTax: precio };
 }

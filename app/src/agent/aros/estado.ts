@@ -23,12 +23,13 @@ export interface EstadoDeAros {
 }
 export const ESTADO_VACIO: EstadoDeAros = { mostrados: [], vistos: [] };
 
+/** El último mensaje del bot, o la última pieza que mandó un asesor desde el chat (que también es lo que el cliente vio). */
 export async function leerEstadoDeAros(conversationId: number): Promise<EstadoDeAros | null> {
   const [fila] = await sql<{ aros: EstadoDeAros | null }[]>`
     select metadata->'aros' as aros from messages
     where conversation_id=${conversationId}
       and cycle=(select current_cycle from conversations where id=${conversationId})
-      and direction='outbound' and author_kind='bot' and type <> 'note'
+      and direction='outbound' and (author_kind='bot' or metadata ? 'piece') and type <> 'note'
     order by created_at desc, id desc limit 1
   `;
   const e = fila?.aros;

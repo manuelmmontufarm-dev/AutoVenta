@@ -8,6 +8,8 @@ import {
   precioDesde, precioEnTexto, servicioIncluido, type AroDeVenta, type CalceDeVehiculo, type FiltroDeAros,
 } from "../../domain/arosDeVenta.js";
 import type { CatalogItem } from "../../domain/catalog.js";
+import { diametroExteriorMm, TOLERANCIA_DIAMETRO } from "../../domain/equivalencia.js";
+import { lookupFitment } from "../../domain/fitment.js";
 import { politica } from "../../negocio/politica.js";
 import { findByCode, llantasParaVender } from "../../services/catalog.js";
 import { appendMessage, logQuote, logQuoteArtifact, setStage, updateConversationFacts } from "../../services/conversations.js";
@@ -17,6 +19,7 @@ import { getPiecesConfig } from "../../services/settings.js";
 import { buildQuote, type QuoteLine } from "../../services/quotePdf.js";
 import { renderCotizacionDeAros, renderOpcionesDeAros } from "../../render/arosPiezas.js";
 import { buildTools, defineTool, identidadDelChat, sendVisual, type AgentContext, type AgentTool } from "../tools.js";
+import { comoLinea, lineaCotizada } from "../../services/piezasDeAros.js";
 import type { EstadoDeAros } from "./estado.js";
 
 /** Lo que el turno va dejando hecho; con esto el carril compone la respuesta. */
@@ -60,13 +63,32 @@ export async function avisarAsesorDeAros(ctx: AgentContext, titulo: string, moti
   await notifyAdvisor({ ...base, eventType: "caso_sin_resolver", dedupeKey, title: titulo, reason: motivo, action: accion });
 }
 
-/** Llantas en stock que van en ese aro. Si ya se sabe la medida del cliente y es de ese número, primero esa. */
-export function llantasParaAro(a: AroDeVenta, medidaDelCliente: string | null, items: readonly CatalogItem[]): CatalogItem[] {
+/**
+ * Las alturas (diámetro exterior, mm) que el vehículo usa: la llanta que tiene hoy
+ * y las de fábrica. Que una llanta entre en el ANCHO del aro no dice que entre en
+ * el carro: en el simulador (22-dic) a un Kia Rio le salió una 215/75R15, 13 % más alta.
+ */
+export function alturasDelVehiculo(medidaDelCliente: string | null, vehiculo: string | null | undefined, anio: number | null | undefined): number[] {
+  const marcas = vehiculo ? [...new Set(calcesDelVehiculo(vehiculo, anio ?? null).map((c) => c.marca))] : [];
+  const deFabrica = marcas.flatMap((m) => lookupFitment(m, vehiculo!, anio)?.sizes ?? []);
+  return [medidaDelCliente, ...deFabrica].map(diametroExteriorMm).filter((d): d is number => d !== null);
+}
+
+/** ±3 % de alguna altura del vehículo; las camionetas aguantan subir hasta 6 %. Sin altura conocida, un auto no pasa de 660 mm. */
+export function respetaLaAltura(medida: string | null, a: AroDeVenta, alturas: readonly number[]): boolean {
+  const d = diametroExteriorMm(medida);
+  if (d === null) return false;
+  if (!alturas.length) return a.tipo !== "auto" || d <= 660;
+  return alturas.some((r) => d >= r * (1 - TOLERANCIA_DIAMETRO) && d <= r * (1 + (a.tipo === "auto" ? TOLERANCIA_DIAMETRO : 0.06)));
+}
+
+/** Llantas en stock que van en ese aro y en ese vehículo. Si ya se sabe la medida del cliente y es de ese número, primero esa. */
+export function llantasParaAro(a: AroDeVenta, medidaDelCliente: string | null, items: readonly CatalogItem[], alturas: readonly number[] = []): CatalogItem[] {
   const ideal = a.ancho ? LLANTA_IDEAL_POR_ANCHO[String(a.ancho)] : null;
   const ancho = (i: CatalogItem) => Number(/(\d{3})\s*\//.exec(i.sizeLabel ?? "")?.[1] ?? 0);
   const plana = (s: string | null | undefined) => (s ?? "").replace(/[^0-9]/g, "").slice(0, 7);
   return items
-    .filter((i) => (i.stock ?? 0) >= 4 && i.minimumPriceWithTax && llantaVaEnAro(i.sizeLabel ?? "", a) === true)
+    .filter((i) => (i.stock ?? 0) >= 4 && i.minimumPriceWithTax && llantaVaEnAro(i.sizeLabel ?? "", a) === true && respetaLaAltura(i.sizeLabel, a, alturas))
     .map((i) => ({
       i,
       p: (medidaDelCliente && plana(i.sizeLabel) === plana(medidaDelCliente) ? 0 : 10)
@@ -96,6 +118,7 @@ export function herramientasDelCarril(ctx: AgentContext, t: TrabajoDeAros): Agen
       otros_modelos: z.boolean().default(false).describe("true si pide ver más o distintos a los que ya vio."),
     }),
     run: async (args) => {
+      const yaVioOtra = t.estado.mostrados.length > 0;
       const numeros = args.diametros.length ? args.diametros : [];
       const a = { ...args, diametro: numeros.length === 1 ? numeros[0] : null };
       const vehiculo = a.vehiculo ?? t.estado.vehiculo ?? null;
@@ -171,7 +194,9 @@ export function herramientasDelCarril(ctx: AgentContext, t: TrabajoDeAros): Agen
         t.cierre = "¿Le preparo la cotización de este juego?";
       } else {
         const n = elegidos.map((_, i) => `la ${i + 1}`);
-        t.cierre = `¿Cuál le cotizo, ${n.slice(0, -1).join(", ")} o ${n[n.length - 1]}?`;
+        const lista = `${n.slice(0, -1).join(", ")} o ${n[n.length - 1]}`;
+        // Al que ya vio otra lámina no se le repite la misma pregunta palabra por palabra.
+        t.cierre = yaVioOtra ? `¿Le gusta ${lista}? Con el número se lo cotizo.` : `¿Cuál le cotizo, ${lista}?`;
         t.botones = elegidos.map((x, i) => ({ posicion: i + 1, titulo: `${i + 1} · ${x.codigo}` }));
       }
       const baja = calces.some((c) => c.confianza === "baja");
@@ -203,7 +228,8 @@ export function herramientasDelCarril(ctx: AgentContext, t: TrabajoDeAros): Agen
       if (!x) return J({ error: "No sé de qué aro habla. Pregúntale cuál de los modelos le gusta." });
       const [ficha] = await sql<{ tire_size: string | null }[]>`select tire_size from conversations where id=${conv}`;
       const medida = medida_del_cliente ?? ficha?.tire_size ?? null;
-      const opciones = llantasParaAro(x, medida, llantasParaVender()).slice(0, 3);
+      const alturas = alturasDelVehiculo(medida, t.estado.vehiculo, t.estado.anio);
+      const opciones = llantasParaAro(x, medida, llantasParaVender(), alturas).slice(0, 3);
       const sirve = medida ? llantaVaEnAro(medida, x) : null;
       if (!opciones.length) {
         await avisarAsesorDeAros(ctx, "Quiere aros con llantas", `Aro ${x.codigo} (${medidaDelAro(x)}) y llantas para ese aro.`, "Armarle el combo con la llanta que va en ese ancho.", `combo:${x.id}`);
@@ -214,7 +240,9 @@ export function herramientasDelCarril(ctx: AgentContext, t: TrabajoDeAros): Agen
         ...(medida ? { su_llanta: medida, sirve_en_este_aro: sirve === null ? "lo confirma el asesor" : sirve ? "sí, por medida" : `no: ese aro de ${x.ancho ?? "?"} pulgadas pide otra llanta` } : {}),
         llantas_en_stock: opciones.map((i) => ({ codigo: i.code, llanta: `${i.brand} ${i.design} ${i.sizeLabel}`, precio_por_las_4: dolares(Math.round(i.minimumPriceWithTax! * 400) / 100) })),
         ...(precioDesde(x) !== null && opciones.length ? { totales_aros_mas_llantas: opciones.map((i) => ({ codigo: i.code, total: dolares(totalDelCombo(x, i)) })) } : {}),
-        regla: opciones.length
+        regla: !alturas.length && opciones.length
+          ? "No sé qué altura de llanta usa su vehículo: da máximo 3 opciones con su total y dile que el asesor confirma que la medida sea la de su carro. Pregúntale qué medida usa hoy."
+          : opciones.length
           ? "El total del combo ya incluye enllantaje, válvulas, tuercas, balanceo y alineación (van sin costo con las 4 llantas). Di máximo 3 opciones con su total y pregunta cuál le cotiza. Que la rueda no roce se comprueba en el local."
           : "El asesor le arma el combo; el aviso ya salió. Díselo.",
       });
@@ -241,13 +269,15 @@ export function herramientasDelCarril(ctx: AgentContext, t: TrabajoDeAros): Agen
         return J({ enviada: false, regla: `El precio de ${x.codigo} lo da el asesor y el aviso YA salió. Dile que el asesor le confirma el precio por aquí en un momento, y ofrécele mientras tanto uno parecido con precio.` });
       }
       const llanta = codigo_de_llanta ? findByCode(codigo_de_llanta) ?? null : null;
-      if (codigo_de_llanta && (!llanta || llantaVaEnAro(llanta.sizeLabel ?? "", x) !== true)) {
+      const [deLaFicha] = codigo_de_llanta ? await sql<{ tire_size: string | null }[]>`select tire_size from conversations where id=${conv}` : [];
+      const altura = alturasDelVehiculo(deLaFicha?.tire_size ?? null, t.estado.vehiculo, t.estado.anio);
+      if (codigo_de_llanta && (!llanta || llantaVaEnAro(llanta.sizeLabel ?? "", x) !== true || !respetaLaAltura(llanta.sizeLabel, x, altura))) {
         return J({ error: "Esa llanta no va en ese aro. Usa llantas_para_aro y ofrécele una de esas." });
       }
       // Con las 4 llantas el balanceo y la alineación van sin costo (política del negocio): los aros entran al precio de solo aros.
       const completo = servicio === "completo" || Boolean(llanta);
       const precioAros = llanta ? precioDesde(x)! : completo ? x.precioConServicio ?? x.precioSinServicio! : x.precioSinServicio ?? x.precioConServicio!;
-      const lineas: QuoteLine[] = [{ ...comoLinea(x), incluye: completo ? INCLUYE_CON_SERVICIO : INCLUYE_SIN_SERVICIO, quantity: juegos, unitPrice: precioAros / (1 + business.taxRate), salePriceWithTax: precioAros, listPriceWithTax: precioAros }];
+      const lineas: QuoteLine[] = [lineaCotizada(x, juegos, precioAros, completo)];
       if (llanta) {
         const unit = llanta.minimumPriceWithTax!;
         lineas.push({ code: llanta.code, description: `${llanta.brand} ${llanta.design} ${llanta.sizeLabel}`, brand: llanta.brand, design: llanta.design, sizeLabel: llanta.sizeLabel,
@@ -288,7 +318,7 @@ export function herramientasDelCarril(ctx: AgentContext, t: TrabajoDeAros): Agen
       t.cierre = cierre.pregunta;
       t.botones = [];
       return J({ enviada: true, numero: quote.number, total: dolares(quote.total), imagen_salio: visual.ok,
-        regla: "La cotización, su detalle y la pregunta del día YA salen solos y el asesor ya fue avisado. Escribe solo una frase breve (o contesta lo que haya preguntado), sin repetir precios y sin pregunta." });
+        regla: "La cotización, su detalle y la pregunta del día YA salen solos y el asesor ya fue avisado. Escribe solo una frase breve (o contesta lo que haya preguntado), sin repetir precios y sin pregunta. No hables del local ni del envío: eso también sale solo." });
     },
   });
 
@@ -330,22 +360,13 @@ export function totalDelCombo(x: AroDeVenta, i: CatalogItem): number {
   return Math.round((precioDesde(x)! + i.minimumPriceWithTax! * 4) * 100) / 100;
 }
 
-/** El aro como línea de cotización: la lee el panel, el PDF y los reportes. */
-export function comoLinea(x: AroDeVenta): QuoteLine {
-  return {
-    code: x.codigo, brand: x.marca ?? "AROS", design: `${x.unidad === "aro" ? "1 aro" : "Juego de 4 aros"} ${x.codigo}`, sizeLabel: `Aro ${medidaDelAro(x)} ${perforacionEnTexto(x)}`,
-    description: `${x.unidad === "aro" ? "1 aro" : "Juego de 4 aros"} ${x.codigo} ${medidaDelAro(x)} ${perforacionEnTexto(x)} ${x.acabado}`,
-    quantity: 1, unitPrice: 0, imageUrl: x.foto, producto: "aro", aroId: x.id, salePriceWithTax: precioDesde(x) ?? undefined,
-  };
-}
-
 /** El cierre después de cotizar: dónde queda y qué día viene (o, si no viene, que el asesor coordina). */
 async function cierreDeVisita(ctx: AgentContext): Promise<{ bloques: string[]; pregunta: string | null }> {
   const { porQueNoPasaPorElLocal } = await import("../../services/dondeEstaElCliente.js");
   const { buildStoreChoiceBlocks, preguntaHoyOCita } = await import("../../services/quoteMessages.js");
   const motivo = await porQueNoPasaPorElLocal(ctx.conversation.id, ctx.conversation.current_cycle, ctx.currentUserText);
   if (motivo) {
-    return { bloques: [politica.envioAlClienteDeOtraCiudad?.replace("las llantas", "los aros") ?? "El asesor le coordina el pago y el envío por aquí."], pregunta: "¿A qué ciudad se los enviaríamos?" };
+    return { bloques: [politica.envioAlClienteDeOtraCiudad?.replace("las llantas", "los aros") ?? "El asesor le coordina el pago y el envío por aquí."], pregunta: "¿A qué dirección se los enviaríamos? Con eso el asesor le confirma el costo del envío." };
   }
   const [ficha] = await sql<{ nearest_store: string | null }[]>`select nearest_store from conversations where id=${ctx.conversation.id}`;
   const c = buildStoreChoiceBlocks();

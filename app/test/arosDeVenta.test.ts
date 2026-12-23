@@ -117,6 +117,10 @@ describe("¿pide aros o llantas? (chats reales)", () => {
     "tengo aros 15 qué llantas me recomienda", "llantas para aros 16", "necesito llantas para mis aros 17", "reparan aros?", "205/55 r16", "rin 14", "Hola",
     "precio de llantas rin 15", "185/65 aro 14 cuánto cuesta", "quiero cotizar aro 16", "necesito 4 llantas aro 13",
   ])("llantas: %s", (t) => expect(pideAros(t)).toBe(false));
+  it("entrega los suyos y quiere otros: es de aros", () => {
+    expect(pideAros("reciben mis aros en parte de pago? quiero unos rin 16 para vitara sz")).toBe(true);
+    expect(pideAros("llantas para mis aros 16")).toBe(false);
+  });
   // Simulador, 22-dic: «precio del aro A14.1231» lo contestó el vendedor de llantas.
   it("un código del catálogo es de aros, escrito como sea", () => {
     const uno = [{ codigo: "A14.1231" }, { codigo: "803.163924" }] as AroDeVenta[];
@@ -152,5 +156,31 @@ describe("seguimientos y panel", () => {
     const r = mezclar(aros, { cambios: { [a.id]: { precioSinServicio: 111 } }, nuevos: [] });
     expect(r.find((x) => x.id === a.id)).toMatchObject({ precioSinServicio: 111, precioConServicio: a.precioConServicio });
     expect(r).toHaveLength(127);
+  });
+});
+
+describe("la llanta del combo respeta la altura del vehículo", () => {
+  const aro15 = { ancho: 7, diametro: 15, tipo: "auto" } as AroDeVenta;
+  it("Kia Rio: ni 215/75R15 ni 225/70R15 (simulador, 22-dic); 195/60R15 sí", async () => {
+    const { alturasDelVehiculo, respetaLaAltura } = await import("../src/agent/aros/herramientas.js");
+    const alturas = alturasDelVehiculo(null, "Kia Rio", 2018);
+    expect(alturas.length).toBeGreaterThan(0);
+    for (const m of ["215/75R15", "225/70R15"]) expect(respetaLaAltura(m, aro15, alturas)).toBe(false);
+    expect(respetaLaAltura("195/60R15", aro15, alturas)).toBe(true);
+  });
+  it("con la medida que tiene hoy: ±3 %; la camioneta puede subir hasta 6 %", async () => {
+    const { alturasDelVehiculo, respetaLaAltura } = await import("../src/agent/aros/herramientas.js");
+    const auto = alturasDelVehiculo("185/65R15", null, null);
+    expect(respetaLaAltura("205/60R15", aro15, auto)).toBe(true);
+    expect(respetaLaAltura("205/65R15", aro15, auto)).toBe(false);
+    const camioneta = { ...aro15, diametro: 17, tipo: "camioneta" } as AroDeVenta;
+    const alta = alturasDelVehiculo("255/65R17", null, null);
+    expect(respetaLaAltura("265/70R17", camioneta, alta)).toBe(true);
+    expect(respetaLaAltura("285/75R17", camioneta, alta)).toBe(false);
+  });
+  it("sin saber la altura, un auto no recibe una de camioneta", async () => {
+    const { respetaLaAltura } = await import("../src/agent/aros/herramientas.js");
+    expect(respetaLaAltura("215/75R15", aro15, [])).toBe(false);
+    expect(respetaLaAltura("205/55R15", aro15, [])).toBe(true);
   });
 });

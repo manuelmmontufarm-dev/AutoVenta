@@ -5,9 +5,11 @@
  */
 import { dolares, medidaDelAro, precioDesde, todosLosArosDeVenta, type AroDeVenta } from "../../domain/arosDeVenta.js";
 import { politica } from "../../negocio/politica.js";
-import { primerNombre } from "../../services/avisoDeLaManana.js";
 import { yaPasoElDiaDeLaVisita } from "../../domain/fechaDeVisita.js";
 import { leerEstadoDeAros, type EstadoDeAros } from "./estado.js";
+
+/** «Juan Carlos» → «Juan»; un perfil sin letras («🔥») no saluda por el nombre. */
+const primerNombre = (nombre: string | null | undefined): string | null => /^\p{L}{2,}/u.exec((nombre ?? "").trim())?.[0] ?? null;
 
 export interface DatosDelSeguimiento { nombre: string | null; segundo: boolean; visita: string | null; aDistancia?: boolean }
 

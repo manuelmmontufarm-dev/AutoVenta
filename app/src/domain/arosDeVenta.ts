@@ -12,7 +12,10 @@
  *  - sin servicio: aros + válvulas + tuercas + enllantaje;
  *  - con todo el servicio: lo anterior + 4 balanceos + alineación.
  */
+import type { QuoteLine } from "../services/quotePdf.js";
 
+/** Una línea de `quotes.items`, tal como vuelve de la base. */
+export type LineaDeAros = Partial<QuoteLine>;
 export interface Perforacion { pernos: number; pcd: number }
 
 export type TipoDeAro = "auto" | "suv" | "camioneta" | "todoterreno";
@@ -293,7 +296,7 @@ export function pideAros(textoCrudo: string): boolean {
   if (/\b(?:incluyen?|vienen?|traen?|es)\s+(?:con\s+)?(?:los\s+|el\s+)?(?:aros?|rin(?:es)?)\b/.test(t) && !/\bvenden?|\btienen?/.test(t)) return false;
   // Los suyos: medida para sus aros, arreglarlos o dejarlos en parte de pago.
   if (/\b(?:repar|enderez|arregl|sold|pint)\w*/.test(t)) return false;
-  if (/\b(?:mis|los|unos|con)\s+(?:mis\s+)?(?:aros|rines)\b/.test(t) && /\b(?:compre|tengo|puse|traje|mis)\b/.test(t) && !/\b(?:cambi|nuevos|necesito aros|quiero aros|busco aros)/.test(t)) return false;
+  if (/\b(?:mis|los|unos|con)\s+(?:mis\s+)?(?:aros|rines)\b/.test(t) && /\b(?:compre|tengo|puse|traje|mis)\b/.test(t) && !/\b(?:cambi|nuevos|necesito aros|quiero aros|busco aros|(?:quier|quisier|busc|necesit)\w*\s+(?:unos|otros|ver)\s+(?:otros\s+)?(?:aros|rin(?:es)?)\b)/.test(t)) return false;
   // «llantas para aros 16», «llantas rines 15», «llantas de aro 15»: el aro es la medida.
   const llantas = /\b(?:llantas?|neumaticos?|cauchos?)\b/.test(t);
   const juntas = /\b(?:aros?|rin(?:es)?)\b[^.?!]{0,40}\b(?:y|con|mas|\+|incluid\w*)\b[^.?!]{0,14}\bllantas?\b|\bllantas?\b[^.?!]{0,20}\b(?:y|con|mas|\+)\s+(?:los\s+|sus\s+|4\s+)?(?:aros|rines)\b/.test(t);
@@ -306,3 +309,7 @@ export function pideAros(textoCrudo: string): boolean {
   }
   return ATRIBUTO.test(t) || (COMPRA.test(t) && !/\b(?:aro|rin)\s*\d{2}\b/.test(t));
 }
+
+/** ¿La cotización guardada (`quotes.items`) es de aros? */
+export const esCotizacionDeAros = (items: unknown): items is LineaDeAros[] =>
+  Array.isArray(items) && (items[0] as LineaDeAros | undefined)?.producto === "aro";

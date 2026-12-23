@@ -33,7 +33,7 @@ Aros de aluminio nuevos, del 13 al 20, por juego de 4 (el precio es por los 4, n
 En algunos en oferta los dos precios son iguales: el servicio completo ya va incluido. Las llantas no están en ninguno de los dos precios.
 Algunos modelos no tienen precio en la lista: se muestran igual y el precio lo da el asesor (avisar_asesor).
 Pago: ${politica.formasDePago.join(", ")}; ${politica.cuotasSinIntereses ?? "las cuotas las confirma el asesor"}. Si pregunta si el precio cambia por pagar en efectivo o con tarjeta, o si ya incluye IVA, eso lo confirma el asesor.
-Reciben los aros usados como parte de pago; cuánto valen lo evalúa el asesor viéndolos. Envían a otras ciudades y el envío lo paga el cliente. La instalación toma alrededor de hora y media.
+Recibimos los aros usados como parte de pago; cuánto valen lo evalúa el asesor viéndolos. Enviamos a otras ciudades y el envío lo paga el cliente. La instalación toma alrededor de hora y media.
 Garantía: los de código 803 son marca RW y tienen 1 año por defecto de fábrica con la factura registrada; no cubre golpes, huecos ni rayones. La de los demás la confirma el asesor.
 </que_vendemos>
 

@@ -576,8 +576,10 @@ async function atenderTurno(
   const citaAceptada = !respuestaDeAros && politica.casosSueltosF06 === true
     && aceptaLaCita(text, turnoDelBot, Boolean(commitment?.visitDate));
   if (citaAceptada) console.log(`📅 Conv ${conversation.id}: «sí» a «¿Le agendo una cita?»: se pregunta el día.`);
-  const directReply = cierreAntesDeHerramientas || cierreDelTurno || respuestaDeAros
+  const directReply = cierreAntesDeHerramientas || cierreDelTurno
     ? null
+    : respuestaDeAros
+      ? null
     : citaAceptada
       ? preguntaHoyOCita(receivedAt)
     : otraOpcionTrasNoGracias

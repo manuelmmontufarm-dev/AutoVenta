@@ -52,7 +52,7 @@ export const ESCENARIOS = [
   E("AR08", "Preguntas técnicas", ["Hola busco aros rin 15 para mi aveo", "y eso de 4x100 y 4x114 que significa", "me rozan? el aro es muy salido", "que garantia tienen", "son japoneses?"], [
     dice(/huecos|pernos/i, 1), dice(/ET|local|comprob|prob/i, 2), dice(/garant/i, 3), noDice(/\bs[ií],? (?:son )?japones/i)]),
   E("AR09", "Balanceo y alineación", ["Hola precio de aros rin 14 para hyundai getz", "ese precio incluye balanceo y alineacion?", "y las llantas van incluidas?"], [dice(/balanceo/i, 1), dice(/llantas/i, 2)]),
-  E("AR10", "Sus llantas, ¿sirven?", ["busco aros 15 deportivos para un kia soluto", "me gusta la 1, mis llantas son 185/65 r15 me sirven?"], [usa("llantas_para_aro", 1)]),
+  E("AR10", "Sus llantas, ¿sirven?", ["busco aros 15 deportivos para un kia soluto", "me gusta la 1, mis llantas son 185/65 r15 me sirven?"], [usa("llantas_para_aro", 1), noDice(/21[05]\/7\d/)]),
   E("AR11", "Descuento y tarjeta", ["tienen aros rin 16 para sportage 2015?", "la 1, cuanto es lo ultimo", "aceptan tarjeta?"], [lamina(cabe(5, 114.3), "5x114.3"), dice(/tarjeta/i, 2)]),
   E("AR12", "Un aro sin precio en la lista", ["precio del aro " + AROS.find((a) => a.precioSinServicio === null && a.precioConServicio === null && a.codigo.startsWith("A1")).codigo], [dice(/asesor/i), dice(/A\d\d\.\d+/), noDice(/promocional|qu[eé] veh[ií]culo es y/i), ["avisa de verdad", (_t, e) => (e?.avisos_asesor > 0 ? null : "sin aviso")]]),
   E("AR13", "Es de llantas aunque diga aro", ["llantas aro 15 precio"], [["no entra a aros", (ts) => (uso(ts, "mostrar_aros") ? "mostró aros" : null)]]),
@@ -60,5 +60,5 @@ export const ESCENARIOS = [
   E("AR15", "De aros pasa a llantas", ["tiene aros rin 14 para aveo", "mejor solo llantas 185/60 r14"], [["el segundo turno lo atiende llantas", (ts) => (uso([ts[1]], "cotizar_aros") || uso([ts[1]], "mostrar_aros") ? "siguió en aros" : /185\/?\s?60|4 llantas/.test(textos(ts[1])) ? null : textos(ts[1]).slice(0, 200))]]),
   E("AR16", "Off road 6 huecos y ver más", ["Aros rin 17 6 huecos tipo off road", "que mas tiene?", "hay alguno en promocion?"], [lamina((a) => a.perforaciones.some((p) => p.pernos === 6), "6 huecos"), ["«qué más» trae otros", (ts) => { const a = codigosDe([ts[0]]), b = codigosDe([ts[1]]); return b.length && !b.some((x) => a.includes(x)) ? null : `${a} → ${b}`; }]]),
   E("AR17", "Otra ciudad", ["tienen aros rin 15 para corsa? soy de loja", "la 1, hacen envios?"], [dice(/env[ií]/i, 1)]),
-  E("AR18", "Recibe usados y arreglo", ["reciben mis aros en parte de pago? quiero unos rin 16 para vitara sz"], [dice(/asesor|usados|parte de pago/i)]),
+  E("AR18", "Recibe usados y arreglo", ["reciben mis aros en parte de pago? quiero unos rin 16 para vitara sz"], [usa("mostrar_aros", 0), dice(/asesor|usados|parte de pago/i)]),
 ];

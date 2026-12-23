@@ -1,4 +1,5 @@
-import { esCotizacionDeAros, redibujarCotizacionDeAros } from "./piezasDeAros.js";
+import { esCotizacionDeAros } from "../domain/arosDeVenta.js";
+import { redibujarCotizacionDeAros } from "./piezasDeAros.js";
 import { business, config } from "../config.js";
 import { negocio } from "../negocio/index.js";
 import { identidadDeLaPieza } from "../negocio/identidad.js";

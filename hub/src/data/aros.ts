@@ -128,3 +128,11 @@ export const medida = (a: Aro) => (a.ancho ? `${a.diametro} × ${a.ancho}` : `Ri
 export const sinPrecio = (a: Aro) => a.precioSinServicio === null && a.precioConServicio === null;
 /** Lo que falta para que el bot lo venda solo. */
 export const pendiente = (a: Aro) => sinPrecio(a) || a.fotoReferencial || a.porConfirmar.length > 0;
+
+/** Manda las opciones o la cotización al cliente de ese ticket. */
+export const enviarArosAlChat = async (ticketId: number, cuerpo: { tipo: "opciones" | "cotizacion"; ids: string[]; servicio?: "completo" | "solo_aros"; juegos?: number; vehiculo?: string }): Promise<{ numero: string | null }> => {
+  const r = await fetch(`/api/conversations/${ticketId}/send-aros`, { method: "POST", headers: { ...authHeaders(), ...json }, body: JSON.stringify(cuerpo) });
+  const data = (await r.json().catch(() => ({}))) as { numero?: string | null; error?: string };
+  if (!r.ok) throw new Error(data.error ?? `No se pudo enviar (error ${r.status})`);
+  return { numero: data.numero ?? null };
+};

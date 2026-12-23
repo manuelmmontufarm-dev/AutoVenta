@@ -14,10 +14,14 @@ Variedad nueva de producto desde el 22-dic-2026. Sale del Excel `AROS2027.xlsx` 
 | Conversación | `app/src/agent/aros/`: un carril aparte del de llantas, con su prompt, sus herramientas y sus controles por código |
 | Piezas | `app/src/render/arosPiezas.ts`; muestras con `npx tsx scripts/aros/muestra-piezas.ts carpeta` |
 | Panel | `app/src/server/aros.ts` y `hub/src/screens/Aros.tsx` |
-| Pruebas | `app/test/arosDeVenta.test.ts` y `app/scripts/sim/escenarios-aros.mjs` |
+| Desde el chat (también el celular) | «+» → **Aros**: opciones (hasta 4) o cotización. Ruta `send-aros` en `app/src/server/admin.ts`, pantalla `hub/src/components/arosEnChat.tsx` |
+| Pruebas | `app/test/arosDeVenta.test.ts`, `app/test/arosDesdeElChat.integration.test.ts` y `app/scripts/sim/escenarios-aros.mjs` |
 
 **Precio.** Siempre por juego de 4. «Solo aros» lleva válvulas, tuercas y enllantaje; «con todo» suma balanceo y alineación.
 Aros + 4 llantas = precio de «solo aros» + llantas, porque con 4 llantas el balanceo y la alineación ya van sin costo.
+
+**Qué llanta se ofrece con el aro.** La que va en ese ancho y además respeta la altura original del vehículo: ±3 % en autos, hasta +6 % en
+camionetas. Sin saber la altura, un auto no recibe llantas de más de 660 mm. (En el simulador salió una 215/75R15 para un Kia Rio, 13 % más alta.)
 
 **Lo que se cumple por código, no por prompt:** un monto que no salió de una herramienta no sale; no se dice que no hay; no se promete que
 calza ni que son originales, forjados o de tal país; si dice que avisó al asesor, el aviso existe.
