@@ -24,7 +24,7 @@
  * Puro: se prueba sin base y sin modelo.
  */
 import {
-  codigoDeLoOfrecido, esMenuDeOpciones, ofreceCotizarEn, palabrasDelAcuse, respondeQueSi, seApartoDeLaOferta,
+  codigoDeLoOfrecido, esMenuDeOpciones, nombraElDiseno, ofreceCotizarEn, palabrasDelAcuse, respondeQueSi, seApartoDeLaOferta,
 } from "./ofertaAceptada.js";
 import { ofrecioCotizarLaUnica } from "./cotizarLaUnica.js";
 import { aceptaElAsesor } from "./pideAsesor.js";
@@ -119,11 +119,19 @@ export function ofertaEnElTexto(
   return detectada;
 }
 
+/**
+ * El verbo de la pregunta, con sus dos escrituras: «le cotizo» y «quiere que le
+ * COTICE» (Mundillantas, chat 2256, 21-dic-2026). Con solo la zeta, «¿Quiere que
+ * le cotice la Maxxis MAZ1?» era una pregunta sin nombre: se leía todo el turno,
+ * se guardaba la KENDA KR20 que también mencionaba y el «Si» cotizaba esa.
+ */
+const COTIZAR = /cot[ií][zc]/i;
+
 const NUMEROS_EN_LETRAS: Record<string, number> = { una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, ocho: 8 };
 
 /** «¿Le cotizo 8 llantas…?», «¿le cotizo las cuatro llantas…?»: la cantidad que nombra la pregunta. */
 function cantidadNombradaEnLaOferta(texto: string): number | undefined {
-  const m = /cot[ií]z\w*\s+(?:las\s+|unas\s+)?(\d{1,2}|una|uno|dos|tres|cuatro|cinco|seis|ocho)\s+llantas?\b/i.exec(texto);
+  const m = /cot[ií][zc]\w*\s+(?:las\s+|unas\s+)?(\d{1,2}|una|uno|dos|tres|cuatro|cinco|seis|ocho)\s+llantas?\b/i.exec(texto);
   if (!m) return undefined;
   const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMEROS_EN_LETRAS[m[1].toLowerCase()];
   return n && n >= 1 && n <= 12 ? n : undefined;
@@ -131,7 +139,7 @@ function cantidadNombradaEnLaOferta(texto: string): number | undefined {
 
 /** La última línea del texto que ofrece cotizar («¿Le cotizo la *XBRI FORZA HT2*?»). */
 function lineaDeLaPregunta(texto: string): string {
-  const lineas = texto.split(/\n/).filter((l) => /cot[ií]z/i.test(l));
+  const lineas = texto.split(/\n/).filter((l) => COTIZAR.test(l));
   return lineas[lineas.length - 1] ?? "";
 }
 
@@ -143,7 +151,7 @@ function lineaDeLaPregunta(texto: string): string {
  */
 export function ofreceDosLlantas(texto: string): boolean {
   const pregunta = lineaDeLaPregunta(texto ?? "");
-  const desde = pregunta.search(/cot[ií]z/i);
+  const desde = pregunta.search(COTIZAR);
   return desde >= 0 && /\bo\s+(?:prefiere|mejor|quiere|la|el|las|los)\b/i.test(pregunta.slice(desde));
 }
 
@@ -157,6 +165,19 @@ export function ofreceDosLlantas(texto: string): boolean {
 export function textoDeLaOferta(texto: string | null | undefined): string {
   const t = texto ?? "";
   return nombreEnLaPregunta(t).length ? lineaDeLaPregunta(t) : t;
+}
+
+/**
+ * «¿Se la cotizo?» sin nombre, en un turno que nombra OTRA llanta de la medida
+ * además de la resuelta (la lámina solo conoce las tres que mostró): no se sabe
+ * cuál ofrece y el hecho no elige por el cliente.
+ */
+export function elTurnoNombraOtra(texto: string, codigo: string, deLaMedida: readonly OpcionDeLamina[]): boolean {
+  if (nombreEnLaPregunta(texto).length) return false;
+  const resuelta = deLaMedida.find((o) => o.codigo === codigo);
+  if (!resuelta) return false;
+  // «WILDPEAK A/T TRAIL» también dice «WILDPEAK A/T»: una parte de su nombre no es otra llanta.
+  return deLaMedida.some((o) => !nombraElDiseno(resuelta.diseno, o.diseno) && nombraElDiseno(texto, o.diseno));
 }
 
 function codigoDeLaPregunta(texto: string, lamina: readonly OpcionDeLamina[]): string | null {
@@ -179,11 +200,11 @@ const PALABRAS_QUE_NO_SON_LLANTA = new Set([
 
 /** Las palabras con forma de nombre de llanta (mayúscula o letras con números) de la pregunta de cotizar. */
 function nombreEnLaPregunta(texto: string): string[] {
-  const lineas = texto.split(/\n/).filter((l) => /cot[ií]z/i.test(l));
+  const lineas = texto.split(/\n/).filter((l) => COTIZAR.test(l));
   const linea = lineas[lineas.length - 1];
   if (!linea) return [];
-  const desde = linea.search(/cot[ií]z/i);
-  const pregunta = linea.slice(desde).split("?")[0].replace(/^cot[ií]z\w*/i, "");
+  const desde = linea.search(COTIZAR);
+  const pregunta = linea.slice(desde).split("?")[0].replace(/^cot[ií][zc]\w*/i, "");
   return pregunta
     .replace(/\b\d{3}\s*[/x]\s*\d{2}(?:[.,]\d+)?\s*[a-z]*\s*r?\s*\d{2}(?:[.,]5)?\b|\b\d{2}x\d{1,2}[.,]?\d*\s*r?\s*\d{2}\b/gi, " ")
     .replace(/[*_~¿?¡!.,;:()😊]/g, " ")

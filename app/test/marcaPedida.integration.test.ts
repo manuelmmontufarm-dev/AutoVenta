@@ -204,4 +204,46 @@ describe.sequential("generar_cotizacion · la marca pedida firma la cotización"
     // Pide KENDA otra vez: la vigente de KENDA sí puede reusarse.
     expect(JSON.stringify(r)).toContain("sigue vigente");
   });
+
+  // Mundillantas, chat 2256, 21-dic-2026: pidió Continental; el bot ofreció por texto
+  // una marca que no estaba en la lámina y él dijo «Si». El candado no lo aceptaba.
+  async function ofertaPorTexto(phone: string, codigoOfrecido: string): Promise<Fila> {
+    const [fila] = await sql<Fila[]>`
+      insert into conversations (phone, name, status, stage, current_cycle, tire_size)
+      values (${phone}, 'Cliente', 'open', 'opciones_enviadas', 1, '265/70R17') returning id, current_cycle
+    `;
+    await sql`
+      insert into quote_artifacts (conversation_id, cycle, kind, products)
+      values (${fila.id}, 1, 'options', ${sql.json([{ code: KENDA, brand: "KENDA", design: "KR628" }])})
+    `;
+    await sql`
+      insert into messages (conversation_id, role, content, direction, type, cycle, author_kind, metadata, created_at)
+      values (${fila.id}, 'user', '265 70 r17', 'inbound', 'text', 1, 'customer', '{}', now() - interval '4 min'),
+             (${fila.id}, 'user', 'Continental', 'inbound', 'text', 1, 'customer', '{}', now() - interval '3 min'),
+             (${fila.id}, 'assistant', '¿Quiere que le cotice la Falken Wildpeak A/T 4W en 265/70R17?', 'outbound', 'text', 1, 'bot',
+               ${sql.json({ oferta: { tipo: "oferta_de_cotizar", clase: "una", codigo: codigoOfrecido, medida: "265/70R17" } })}, now() - interval '2 min'),
+             (${fila.id}, 'user', 'Si', 'inbound', 'text', 1, 'customer', '{}', now() - interval '1 min')
+    `;
+    return fila;
+  }
+
+  it("el «Si» a la llanta ofrecida por texto la cotiza aunque no saliera en la lámina (chat 2256)", async () => {
+    const fila = await ofertaPorTexto("593911120005", FALKEN_AT);
+    const r = await cotizar(fila, "593911120005", FALKEN_AT, "Si");
+    expect(r.error).toBeUndefined();
+    expect((await cotizacionesDe(fila.id))[0]?.items[0]?.code).toBe(FALKEN_AT);
+  });
+
+  it("ese «Si» firma la ofrecida aunque la herramienta traiga otro código", async () => {
+    const fila = await ofertaPorTexto("593911120006", FALKEN_AT);
+    await cotizar(fila, "593911120006", FALKEN_MT, "Si");
+    expect((await cotizacionesDe(fila.id)).map((c) => c.items[0]?.code)).toEqual([FALKEN_AT]);
+  });
+
+  it("sin un sí, la marca que no pidió sigue bloqueada", async () => {
+    const fila = await ofertaPorTexto("593911120007", FALKEN_AT);
+    const r = await cotizar(fila, "593911120007", FALKEN_AT, "Y cuánto dura");
+    expect(r.error).toContain("MARCA PEDIDA");
+    expect(await cotizacionesDe(fila.id)).toHaveLength(0);
+  });
 });

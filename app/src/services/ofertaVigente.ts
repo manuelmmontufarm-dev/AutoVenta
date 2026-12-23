@@ -16,7 +16,7 @@ import { findByCode, searchBySize } from "./catalog.js";
 import { codigoDeLoOfrecido } from "../domain/ofertaAceptada.js";
 import { extractTireSizes, parseTireSize } from "../domain/tireSize.js";
 import {
-  ofertaEnElTexto, ofertaVigente, ofreceDosLlantas, textoDeLaOferta, type FilaDelHilo, type OfertaDeCotizar, type OfertaLeida, type OpcionDeLamina,
+  elTurnoNombraOtra, ofertaEnElTexto, ofertaVigente, ofreceDosLlantas, textoDeLaOferta, type FilaDelHilo, type OfertaDeCotizar, type OfertaLeida, type OpcionDeLamina,
 } from "../domain/ofertaVigente.js";
 import { soloLoDelTurno } from "../pipeline/corteDelTurno.js";
 
@@ -85,6 +85,16 @@ export async function metadataDeOferta(
         const medida = fueraDeLaLamina.find((o) => o.codigo === codigo)?.medida ?? undefined;
         oferta = { ...oferta, codigo, ...(medida && !oferta.medida ? { medida } : {}) };
       }
+    }
+    // «En su medida tengo la Maxxis MAZ1 y la Kenda KR20… ¿Se la cotizo?» (chat
+    // 2256, 21-dic-2026): la Maxxis no estaba en la lámina y la Kenda sí, así que
+    // el código salía de la Kenda. Lo que declaró la herramienta no se toca.
+    else if (
+      oferta?.clase === "una" && oferta.codigo && oferta.codigo !== declarada?.codigo && textoEnviado
+      && elTurnoNombraOtra(textoEnviado, oferta.codigo, await llantasDeLaMedida(conversationId, textoEnviado))
+    ) {
+      const { codigo: _codigo, medida: _medida, ...sinLlanta } = oferta;
+      oferta = sinLlanta;
     }
     if (oferta) console.log(`📝 Oferta de cotizar guardada en la conv ${conversationId}: ${JSON.stringify(oferta)}`);
     return { oferta };
