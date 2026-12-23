@@ -93,7 +93,7 @@ export async function levantarGraphSim({ puerto, dirPiezas }) {
       ] } });
     }
     if (req.method === "GET" && ruta.endsWith("/message_templates")) {
-      const nombres = ["avisos_del_dia_v1", "recordatorio_visita_v1", "visita_no_llego_v1"];
+      const nombres = ["avisos_del_dia_v1", "recordatorio_visita_v1", "recordatorio_visita_hoy_v1", "visita_no_llego_v1"];
       return json(res, 200, { data: nombres.map((name, i) => ({
         id: `SIM_TPL_${i + 1}`, name, status: "APPROVED", category: "UTILITY", language: "es",
         components: [{ type: "BODY", text: `Texto de ${name} (simulador)` }],

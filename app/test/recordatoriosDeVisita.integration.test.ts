@@ -168,6 +168,39 @@ describe("recordatorio de la víspera", () => {
   });
 });
 
+describe("recordatorio del mismo día", () => {
+  /** Viernes 20-nov, 08:30 en Guayaquil: la mañana de la visita. */
+  const MANANA = new Date("2026-11-20T13:30:00.000Z");
+  const HOY = "recordatorio_visita_hoy_v1";
+
+  it("sale uno la mañana de la visita, aunque ya haya salido el de la víspera", async () => {
+    await conversacion();
+    await prender("recordatorio_visita_v1");
+    await prender(HOY);
+    await barrerRecordatorios("recordatorio", VISPERA);
+    expect((await barrerRecordatorios("hoy", MANANA))?.enviados).toBe(1);
+    expect((await barrerRecordatorios("hoy", new Date(MANANA.getTime() + 15 * 60_000)))?.enviados).toBe(0);
+    expect(plantillas.map((p) => p.templateName)).toEqual(["recordatorio_visita_v1", HOY]);
+    expect(plantillas[1].variables).toEqual(["María", "Depot Tire Cumbayá", "195/65R15"]);
+  });
+
+  it("no sale a quien viene otro día, a quien ya escribió hoy ni a quien ya compró", async () => {
+    await conversacion({ visita: new Date("2026-11-21T15:00:00Z") });
+    await conversacion({ ultimoCliente: new Date("2026-11-20T12:50:00Z") });
+    await conversacion({ stage: "ganado" });
+    await prender(HOY);
+    expect((await barrerRecordatorios("hoy", MANANA))?.enviados).toBe(0);
+  });
+
+  it("nace apagado y no sale fuera de la mañana", async () => {
+    await conversacion();
+    expect(await barrerRecordatorios("hoy", MANANA)).toBeNull();
+    await prender(HOY);
+    expect(await barrerRecordatorios("hoy", new Date("2026-11-20T17:00:00Z"))).toBeNull();
+    expect(plantillas).toHaveLength(0);
+  });
+});
+
 describe("«no llegó» del día siguiente", () => {
   it("sin facturas recientes no sale: no se puede saber si vino", async () => {
     await conversacion();

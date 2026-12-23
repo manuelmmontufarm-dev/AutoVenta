@@ -8,16 +8,18 @@ import { emitLiveEvent } from "./liveEvents.js";
 import { relojDeGuayaquil } from "./avisoDeLaManana.js";
 
 /**
- * Los dos mensajes al CLIENTE alrededor de su visita (19-nov-2026).
+ * Los mensajes al CLIENTE alrededor de su visita (19-nov-2026).
  *
  * - `recordatorio` (`recordatorio_visita_v1`): la tarde de la víspera,
  *   «le recordamos su visita de mañana…», con [Sí voy] [Cambiar día].
+ * - `hoy` (`recordatorio_visita_hoy_v1`, 22-dic-2026): la mañana de la visita,
+ *   «le esperamos hoy…», con los mismos botones.
  * - `no_llego` (`visita_no_llego_v1`): la mañana siguiente, si no vino ni
  *   compró, «ayer le esperábamos…», con [Agendar otro día] [Ya no las necesito].
  *
  * Elegidos con la investigación del 18-nov: un recordatorio sube la asistencia
  * (~23 % en el meta-análisis de BMJ Open 2016) y decir lo que se pierde ayuda
- * más que un aviso neutro. Uno por visita y uno por ausencia: nada de cadenas.
+ * más que un aviso neutro. Uno de cada tipo por visita: nada de cadenas.
  *
  * Cada uno sale solo si su plantilla está APROBADA en Meta y con «Envío
  * automático» prendido en Ajustes → Seguimientos: ese casillero es el
@@ -25,16 +27,18 @@ import { relojDeGuayaquil } from "./avisoDeLaManana.js";
  * a nadie, ver botPower).
  */
 
-export type TipoRecordatorio = "recordatorio" | "no_llego";
+export type TipoRecordatorio = "recordatorio" | "hoy" | "no_llego";
 
 export const PLANTILLA_DE: Record<TipoRecordatorio, string> = {
   recordatorio: "recordatorio_visita_v1",
+  hoy: "recordatorio_visita_hoy_v1",
   no_llego: "visita_no_llego_v1",
 };
 
-/** Ventanas horarias (minutos del día en Guayaquil). La víspera por la tarde; la ausencia a media mañana. */
+/** Ventanas horarias (minutos del día en Guayaquil). La víspera por la tarde; el mismo día, al abrir; la ausencia a media mañana. */
 export const VENTANA: Record<TipoRecordatorio, { desde: number; hasta: number }> = {
   recordatorio: { desde: 17 * 60, hasta: 20 * 60 },
+  hoy: { desde: 8 * 60, hasta: 10 * 60 },
   no_llego: { desde: 10 * 60, hasta: 13 * 60 },
 };
 
@@ -186,7 +190,7 @@ export async function barrerRecordatorios(tipo: TipoRecordatorio, ahora = new Da
   if (!cfg?.template_name) return null;
   if (!(await isBotActive())) return null;
 
-  const dia = diaRelativo(ahora, tipo === "recordatorio" ? 1 : -1);
+  const dia = diaRelativo(ahora, { recordatorio: 1, hoy: 0, no_llego: -1 }[tipo]);
   const candidatos = await visitasDe(dia);
   if (!candidatos.length) return { tipo, enviados: 0, omitidos: 0, fallos: 0 };
 
@@ -202,8 +206,8 @@ export async function barrerRecordatorios(tipo: TipoRecordatorio, ahora = new Da
   const resultado: ResultadoBarrido = { tipo, enviados: 0, omitidos: 0, fallos: 0 };
   for (const c of candidatos) {
     // Si el cliente está escribiendo, la conversación ya está viva: un mensaje
-    // automático encima estorba. Víspera: escribió en las últimas 6 h. Ausencia:
-    // escribió desde el día de la visita (avisó que no podía, o que ya viene).
+    // automático encima estorba. Víspera: escribió en las últimas 6 h. Mismo día
+    // y ausencia: escribió desde el día de la visita (avisó que no podía, o que ya viene).
     const ultimo = c.last_customer_message_at?.getTime() ?? 0;
     const vivo = tipo === "recordatorio"
       ? ahora.getTime() - ultimo < 6 * 3_600_000
