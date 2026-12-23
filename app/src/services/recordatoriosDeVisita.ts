@@ -133,7 +133,9 @@ async function visitasDe(dia: string): Promise<Candidato[]> {
     select c.id, c.phone, c.name, c.current_cycle as cycle, c.visit_date, c.nearest_store, c.tire_size,
       c.last_customer_message_at,
       -- Sprint 4: la medida de la cotización vigente del ciclo, no la de la ficha.
-      (select coalesce(q.items->0->>'sizeLabel', '') from quotes q
+      -- La plantilla dice «sus llantas»: una línea de aros no es una medida de llanta.
+      (select coalesce((select i.value->>'sizeLabel' from jsonb_array_elements(q.items) with ordinality i
+                        where i.value->>'producto' is distinct from 'aro' order by i.ordinality limit 1), '') from quotes q
         where q.conversation_id = c.id and q.cycle = c.current_cycle
         order by q.created_at desc limit 1) as medida_cotizada
     from conversations c

@@ -1,3 +1,4 @@
+import { useAros } from "../data/aros";
 import { navigate } from "../router";
 import { AnimatePresence, motion } from "framer-motion";
 import { MedidaChip } from "../components/ui";
@@ -70,6 +71,7 @@ function fechaCorta(iso: string): string {
 }
 
 export function Cotizador() {
+  const vendeAros = useAros((s) => s.habilitada) === true;
   const [query, setQuery] = useState("205/55R16");
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [catalogMeta, setCatalogMeta] = useState<CatalogMeta | null>(null);
@@ -337,6 +339,7 @@ export function Cotizador() {
       />
 
       <div className="scrollbar-none flex gap-1.5 overflow-x-auto pb-3">
+        {vendeAros && <button type="button" onClick={() => navigate("aros")} className="btn-quiet h-8 shrink-0 rounded-full px-3 text-[12px] font-semibold">Cotizar aros</button>}
         {QUICK_SEARCHES.map((value) => (
           <button
             key={value}

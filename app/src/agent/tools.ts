@@ -254,7 +254,7 @@ export interface AgentTool {
   execute(args: unknown): Promise<string>;
 }
 
-function defineTool<T extends z.ZodTypeAny>(input: {
+export function defineTool<T extends z.ZodTypeAny>(input: {
   name: string;
   description: string;
   schema: T;
@@ -933,7 +933,7 @@ function dateLabel(): string {
  * identidad del local elegido (`conversations.nearest_store`) o, sin local, la
  * de la presentación. Depot tiene una sola, así que sus piezas no cambian.
  */
-async function identidadDelChat(conversationId: number): Promise<string | undefined> {
+export async function identidadDelChat(conversationId: number): Promise<string | undefined> {
   const [fila] = await sql<{ nearest_store: string | null }[]>`
     select nearest_store from conversations where id=${conversationId}
   `;
@@ -1030,7 +1030,7 @@ async function soloLaFoto(imagenEnviada: boolean): Promise<boolean> {
   }
 }
 
-async function sendVisual(
+export async function sendVisual(
   conversationId: number,
   to: string,
   render: () => Promise<Buffer>,

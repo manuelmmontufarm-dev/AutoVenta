@@ -1,0 +1,4482 @@
+{
+ "fuente": "AROS2027.xlsx",
+ "generado": "2026-12-22",
+ "aros": [
+  {
+   "id": "803-16080",
+   "codigo": "803.16080",
+   "marca": "RW",
+   "diametro": 13,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 15,
+   "cb": 73.1,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 13 · AUTOS · MANZANA 114 · 4H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 250.0,
+   "precioConServicio": 265.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-16080.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-16220",
+   "codigo": "803.16220",
+   "marca": "RW",
+   "diametro": 13,
+   "ancho": 6.5,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 108.0
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro",
+   "colores": [
+    "negro"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 13 · FORD - PEUGEOT · MANZANA 100/108 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 180.0,
+   "precioConServicio": 190.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-16220.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-162919",
+   "codigo": "803.162919",
+   "marca": "RW",
+   "diametro": 13,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro con detalle en el borde interior",
+   "colores": [
+    "negro"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 13 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 250.0,
+   "precioConServicio": 265.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-162919.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a13-393",
+   "codigo": "A13.393",
+   "marca": "BM",
+   "diametro": 13,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": -7,
+   "cb": 73.1,
+   "acabado": "Gris metálico con labio pulido",
+   "colores": [
+    "gris",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 13 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 255.0,
+   "precioConServicio": 270.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [
+    "El Excel dice negro (B/LP) y la foto es gris"
+   ],
+   "foto": "/assets/aros/a13-393.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a13-446",
+   "codigo": "A13.446",
+   "marca": "BM",
+   "diametro": 13,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro con labio pulido",
+   "colores": [
+    "negro",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 13 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 250.0,
+   "precioConServicio": 265.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a13-446.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a13-527",
+   "codigo": "A13.527",
+   "marca": "BM",
+   "diametro": 13,
+   "ancho": 6.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 25,
+   "cb": 73.1,
+   "acabado": "Plateado con labio pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 13 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 210.0,
+   "precioConServicio": 220.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a13-527.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a13-532",
+   "codigo": "A13.532",
+   "marca": "BM",
+   "diametro": 13,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Gris grafito con labio pulido",
+   "colores": [
+    "gris",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 13 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 250.0,
+   "precioConServicio": 265.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a13-532.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "r13-4x100",
+   "codigo": "R13-4X100",
+   "marca": null,
+   "diametro": 13,
+   "ancho": 6.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    }
+   ],
+   "et": -5,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 13 · AUTOS · MANZANA 100 · 4H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 200.0,
+   "precioConServicio": 215.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [
+    "El Excel no trae código para este aro"
+   ],
+   "foto": "/assets/aros/803-162722.jpg",
+   "fotoReferencial": true
+  },
+  {
+   "id": "803-162722",
+   "codigo": "803.162722",
+   "marca": "RW",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 67.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 295.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-162722.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163243",
+   "codigo": "803.163243",
+   "marca": "RW",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": -10,
+   "cb": 73.1,
+   "acabado": "Negro metalizado con labio pulido",
+   "colores": [
+    "negro",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 295.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163243.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163674",
+   "codigo": "803.163674",
+   "marca": "RW",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    }
+   ],
+   "et": -5,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior azul",
+   "colores": [
+    "negro",
+    "azul",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100 · 4H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 260.0,
+   "precioConServicio": 270.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163674.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-164216",
+   "codigo": "803.164216",
+   "marca": "RW",
+   "diametro": 14,
+   "ancho": 6.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 108.0
+    }
+   ],
+   "et": 30,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior rojo",
+   "colores": [
+    "negro",
+    "rojo",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · FORD - PEUGEOT · MANZANA 100/108 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 295.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-164216.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-164377",
+   "codigo": "803.164377",
+   "marca": "RW",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": -10,
+   "cb": 73.1,
+   "acabado": "Gris grafito con caras maquinadas",
+   "colores": [
+    "gris",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 250.0,
+   "precioConServicio": 250.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-164377.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-5331",
+   "codigo": "803.5331",
+   "marca": "RW",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": -10,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas oscuras",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 250.0,
+   "precioConServicio": 250.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-5331.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a14-1181",
+   "codigo": "A14.1181",
+   "marca": "BM",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 10,
+   "cb": 73.1,
+   "acabado": "Gris grafito mate",
+   "colores": [
+    "gris",
+    "mate"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 295.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a14-1181.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a14-1185",
+   "codigo": "A14.1185",
+   "marca": "BM",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro con labio pulido",
+   "colores": [
+    "negro",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 290.0,
+   "precioConServicio": 305.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a14-1185.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a14-1231",
+   "codigo": "A14.1231",
+   "marca": "BM",
+   "diametro": 14,
+   "ancho": 6.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 30,
+   "cb": 73.1,
+   "acabado": "Plateado",
+   "colores": [
+    "plateado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a14-1231.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a14-1335",
+   "codigo": "A14.1335",
+   "marca": "BM",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con detalle en el borde interior",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 295.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a14-1335.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a14-1341",
+   "codigo": "A14.1341",
+   "marca": "BM",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior azul",
+   "colores": [
+    "negro",
+    "azul",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 295.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a14-1341.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a14-1376",
+   "codigo": "A14.1376",
+   "marca": "BM",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro con labio pulido",
+   "colores": [
+    "negro",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 295.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a14-1376.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a14-1379",
+   "codigo": "A14.1379",
+   "marca": "BM",
+   "diametro": 14,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": -10,
+   "cb": 73.1,
+   "acabado": "Gris grafito con labio pulido",
+   "colores": [
+    "gris",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 295.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a14-1379.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a14-1416",
+   "codigo": "A14.1416",
+   "marca": "BM",
+   "diametro": 14,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 15,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior amarillo",
+   "colores": [
+    "negro",
+    "amarillo",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 250.0,
+   "precioConServicio": 250.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a14-1416.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a14-1424",
+   "codigo": "A14.1424",
+   "marca": "BM",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Gris grafito con labio pulido",
+   "colores": [
+    "gris",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 295.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a14-1424.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a14-782",
+   "codigo": "A14.782",
+   "marca": "BM",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro con labio pulido",
+   "colores": [
+    "negro",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 14 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 295.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a14-782.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163359",
+   "codigo": "803.163359",
+   "marca": "RW",
+   "diametro": 14,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 14 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 280.0,
+   "precioConServicio": 290.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163359.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163267",
+   "codigo": "803.163267",
+   "marca": "RW",
+   "diametro": 15,
+   "ancho": 6.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    }
+   ],
+   "et": 40,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100 · 4H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 300.0,
+   "precioConServicio": 315.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1838.jpg",
+   "fotoReferencial": true
+  },
+  {
+   "id": "803-163655",
+   "codigo": "803.163655",
+   "marca": "RW",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 108.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 35,
+   "cb": 73.1,
+   "acabado": "Gris grafito maquinado con labio pulido y remaches",
+   "colores": [
+    "gris",
+    "pulido",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · FORD - PEUGEOT · MANZANA 108/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 280.0,
+   "precioConServicio": 280.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163655.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1116",
+   "codigo": "A15.1116",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.25,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Plateado con labio pulido y remaches cromados",
+   "colores": [
+    "plateado",
+    "pulido",
+    "cromado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 305.0,
+   "precioConServicio": 320.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1116.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1327",
+   "codigo": "A15.1327",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 30,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior amarillo",
+   "colores": [
+    "negro",
+    "amarillo",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 270.0,
+   "precioConServicio": 270.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1327.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1382-emergencia",
+   "codigo": "A15.1382",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Plateado con labio pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "aro",
+   "juegos": null,
+   "precioSinServicio": 75.0,
+   "precioConServicio": 78.0,
+   "oferta": false,
+   "nota": "Un solo aro, para emergencia.",
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1382-emergencia.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1382",
+   "codigo": "A15.1382",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Plateado con labio pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1382.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1494",
+   "codigo": "A15.1494",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 25,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1494.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1532",
+   "codigo": "A15.1532",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 30,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con detalle en el borde interior",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1532.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1544",
+   "codigo": "A15.1544",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 5,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior rojo",
+   "colores": [
+    "negro",
+    "rojo",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 270.0,
+   "precioConServicio": 270.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1544.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1566",
+   "codigo": "A15.1566",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior rojo",
+   "colores": [
+    "negro",
+    "rojo",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 305.0,
+   "precioConServicio": 320.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1566.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1568",
+   "codigo": "A15.1568",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior rojo",
+   "colores": [
+    "negro",
+    "rojo",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 305.0,
+   "precioConServicio": 320.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1568.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1571",
+   "codigo": "A15.1571",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 35,
+   "cb": 73.1,
+   "acabado": "Negro maquinado",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1571.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1617",
+   "codigo": "A15.1617",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.25,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": -12,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1617.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1721",
+   "codigo": "A15.1721",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 35,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior rojo",
+   "colores": [
+    "negro",
+    "rojo",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1721.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1722",
+   "codigo": "A15.1722",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 35,
+   "cb": 73.1,
+   "acabado": "Plateado maquinado",
+   "colores": [
+    "plateado",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1722.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1832",
+   "codigo": "A15.1832",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.25,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Negro con labio pulido",
+   "colores": [
+    "negro",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": 2,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1832.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1838",
+   "codigo": "A15.1838",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 10,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": 2,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1838.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163625",
+   "codigo": "803.163625",
+   "marca": "RW",
+   "diametro": 15,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": -10,
+   "cb": 110.0,
+   "acabado": "Negro maquinado con puntos fresados",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 15 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 340.0,
+   "precioConServicio": 350.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163625.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1271",
+   "codigo": "A15.1271",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": -10,
+   "cb": 110.0,
+   "acabado": "Plateado pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 15 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 310.0,
+   "precioConServicio": 310.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1271.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1511",
+   "codigo": "A15.1511",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 10.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": -44,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 15 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 350.0,
+   "precioConServicio": 360.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1511.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1529",
+   "codigo": "A15.1529",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 15 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 310.0,
+   "precioConServicio": 310.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1529.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1774",
+   "codigo": "A15.1774",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Plateado pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 15 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 340.0,
+   "precioConServicio": 350.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1774.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1800",
+   "codigo": "A15.1800",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.25,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 25,
+   "cb": 73.1,
+   "acabado": "Gris con labio maquinado",
+   "colores": [
+    "gris",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 15 · AUTOS · MANZANA 100/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 280.0,
+   "precioConServicio": 280.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1800.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1806",
+   "codigo": "A15.1806",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Plateado pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 15 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 340.0,
+   "precioConServicio": 350.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1806.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1871",
+   "codigo": "A15.1871",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": -10,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 15 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1871.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1872",
+   "codigo": "A15.1872",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 15 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1872.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a15-1874",
+   "codigo": "A15.1874",
+   "marca": "BM",
+   "diametro": 15,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -10,
+   "cb": 110.0,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 15 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a15-1874.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-164017",
+   "codigo": "803.164017",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    }
+   ],
+   "et": 29,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100 · 4H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 300.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-8659.jpg",
+   "fotoReferencial": true
+  },
+  {
+   "id": "803-8659",
+   "codigo": "803.8659",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 7.5,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    }
+   ],
+   "et": null,
+   "cb": null,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100 · 4H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 250.0,
+   "precioConServicio": 250.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-8659.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-530",
+   "codigo": "A16.530",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 15,
+   "cb": 73.1,
+   "acabado": "Plateado con labio pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-530.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-748",
+   "codigo": "A16.748",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 36,
+   "cb": 73.1,
+   "acabado": "Plateado pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 300.0,
+   "precioConServicio": 300.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-748.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-770",
+   "codigo": "A16.770",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 7.5,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 30,
+   "cb": 73.1,
+   "acabado": "Negro brillante",
+   "colores": [
+    "negro"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 310.0,
+   "precioConServicio": 320.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-770.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "rgw5899",
+   "codigo": "RGW5899",
+   "marca": null,
+   "diametro": 16,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    }
+   ],
+   "et": 40,
+   "cb": 73.1,
+   "acabado": "Gris grafito",
+   "colores": [
+    "gris"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100 · 4H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 300.0,
+   "precioConServicio": 310.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/rgw5899.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-162313",
+   "codigo": "803.162313",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 100.0
+    }
+   ],
+   "et": 25,
+   "cb": 73.1,
+   "acabado": "Gris grafito",
+   "colores": [
+    "gris"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 290.0,
+   "precioConServicio": 290.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-162313.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163521",
+   "codigo": "803.163521",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 6.5,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 30,
+   "cb": 73.1,
+   "acabado": "Plateado brillante",
+   "colores": [
+    "plateado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 300.0,
+   "precioConServicio": 300.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163521.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163921",
+   "codigo": "803.163921",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": -5,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 340.0,
+   "precioConServicio": 355.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [
+    "La descripción dice 6.5 pulgadas de ancho; la ficha y la web de RW dicen 8"
+   ],
+   "foto": "/assets/aros/803-163921.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163944",
+   "codigo": "803.163944",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 135.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": -10,
+   "cb": 110.5,
+   "acabado": "Negro maquinado con labio pulido",
+   "colores": [
+    "negro",
+    "pulido",
+    "maquinado"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 16 · VITARA · MANZANA 135/139 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 405.0,
+   "precioConServicio": 420.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163944.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163979",
+   "codigo": "803.163979",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 0,
+   "cb": 73.1,
+   "acabado": "Plateado maquinado",
+   "colores": [
+    "plateado",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETA · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 535.0,
+   "precioConServicio": 550.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163979.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-164282",
+   "codigo": "803.164282",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 10,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 300.0,
+   "precioConServicio": 300.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [
+    "La descripción dice 100X4, pero está en la sección 5/10 huecos y la foto tiene 10 huecos"
+   ],
+   "foto": "/assets/aros/803-164282.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-601",
+   "codigo": "A16.601",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 35,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior rojo",
+   "colores": [
+    "negro",
+    "rojo",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 300.0,
+   "precioConServicio": 300.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-601.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-639",
+   "codigo": "A16.639",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 30,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior rojo",
+   "colores": [
+    "negro",
+    "rojo",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 310.0,
+   "precioConServicio": 320.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-639.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-687",
+   "codigo": "A16.687",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 35,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con borde interior rojo",
+   "colores": [
+    "negro",
+    "rojo",
+    "maquinado"
+   ],
+   "tipo": "auto",
+   "seccion": "RIN 16 · AUTOS · MANZANA 100/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 310.0,
+   "precioConServicio": 320.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-687.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-730",
+   "codigo": "A16.730",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 16 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 370.0,
+   "precioConServicio": 380.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-730.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-756",
+   "codigo": "A16.756",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": -15,
+   "cb": 110.0,
+   "acabado": "Plateado pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 16 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 370.0,
+   "precioConServicio": 380.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-756.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-761",
+   "codigo": "A16.761",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": -15,
+   "cb": 110.0,
+   "acabado": "Negro con labio pulido",
+   "colores": [
+    "negro",
+    "pulido"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 16 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": 2,
+   "precioSinServicio": 370.0,
+   "precioConServicio": 380.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-761.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-764",
+   "codigo": "A16.764",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": -10,
+   "cb": 110.0,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 16 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-764.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-791",
+   "codigo": "A16.791",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 108.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 20,
+   "cb": 73.1,
+   "acabado": "Plateado pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 16 · AUTO/SUV (CHINOS) · MANZANA 108/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-791.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-792",
+   "codigo": "A16.792",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 16 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-792.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-834",
+   "codigo": "A16.834",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": -10,
+   "cb": 73.1,
+   "acabado": "Gris grafito semimate",
+   "colores": [
+    "gris",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETA · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-834.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-836",
+   "codigo": "A16.836",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": -15,
+   "cb": 110.0,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "todoterreno",
+   "seccion": "RIN 16 · VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-836.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-162948",
+   "codigo": "803.162948",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.1,
+   "acabado": "Negro con anillo pulido",
+   "colores": [
+    "negro",
+    "pulido"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 350.0,
+   "precioConServicio": 350.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-162948.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163335",
+   "codigo": "803.163335",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 106.1,
+   "acabado": "Negro maquinado con anillo negro",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 390.0,
+   "precioConServicio": 400.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163335.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163684",
+   "codigo": "803.163684",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -5,
+   "cb": 110.5,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 390.0,
+   "precioConServicio": 400.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163684.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163983",
+   "codigo": "803.163983",
+   "marca": "RW",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.5,
+   "acabado": "Gris grafito con labio negro",
+   "colores": [
+    "gris",
+    "negro"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 390.0,
+   "precioConServicio": 400.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163983.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-520",
+   "codigo": "A16.520",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": 2,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-520.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-538",
+   "codigo": "A16.538",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 20,
+   "cb": 110.5,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": 2,
+   "precioSinServicio": 390.0,
+   "precioConServicio": 400.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-538.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-545",
+   "codigo": "A16.545",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 7.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 20,
+   "cb": 110.0,
+   "acabado": "Plateado pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 390.0,
+   "precioConServicio": 400.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-545.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-762",
+   "codigo": "A16.762",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -10,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-762.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-785",
+   "codigo": "A16.785",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Gris grafito semimate",
+   "colores": [
+    "gris",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": 2,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-785.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-798",
+   "codigo": "A16.798",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.5,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -12,
+   "cb": 110.0,
+   "acabado": "Gris grafito semimate",
+   "colores": [
+    "gris",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [
+    "El Excel dice gris grafito semimate y la foto se ve negra con caras maquinadas"
+   ],
+   "foto": "/assets/aros/a16-798.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-837",
+   "codigo": "A16.837",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -15,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": 2,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-837.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a16-838",
+   "codigo": "A16.838",
+   "marca": "BM",
+   "diametro": 16,
+   "ancho": 8.5,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a16-838.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "dx681",
+   "codigo": "DX681",
+   "marca": null,
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 130.0
+    }
+   ],
+   "et": -5,
+   "cb": null,
+   "acabado": "Plateado pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · DMAX NUEVA · MANZANA 130 · 6H",
+   "vehiculos": [
+    "CHEVROLET D-MAX NUEVA"
+   ],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 300.0,
+   "precioConServicio": 300.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/dx681.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "dx681-satin",
+   "codigo": "DX681-SATIN",
+   "marca": null,
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 130.0
+    }
+   ],
+   "et": -5,
+   "cb": null,
+   "acabado": "Negro satinado con centro cromado",
+   "colores": [
+    "negro",
+    "mate",
+    "cromado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · DMAX NUEVA · MANZANA 130 · 6H",
+   "vehiculos": [
+    "CHEVROLET D-MAX NUEVA"
+   ],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 300.0,
+   "precioConServicio": 300.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/dx681-satin.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "rgw8879",
+   "codigo": "RGW8879",
+   "marca": null,
+   "diametro": 16,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": null,
+   "acabado": "Negro",
+   "colores": [
+    "negro"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 16 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 380.0,
+   "precioConServicio": 380.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/rgw8879.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163924",
+   "codigo": "803.163924",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": -5,
+   "cb": 73.1,
+   "acabado": "Negro semimate con caras maquinadas",
+   "colores": [
+    "negro",
+    "mate",
+    "maquinado"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 17 · AUTOS/SUV · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 340.0,
+   "precioConServicio": 350.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163924.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163925",
+   "codigo": "803.163925",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": -5,
+   "cb": 73.1,
+   "acabado": "Negro metalizado maquinado con anillo pulido y remaches",
+   "colores": [
+    "negro",
+    "pulido",
+    "maquinado"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 17 · AUTOS/SUV · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 340.0,
+   "precioConServicio": 350.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163925.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163926",
+   "codigo": "803.163926",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": -5,
+   "cb": 73.1,
+   "acabado": "Negro semimate con anillo pulido",
+   "colores": [
+    "negro",
+    "mate",
+    "pulido"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 17 · AUTOS/SUV · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 340.0,
+   "precioConServicio": 350.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163926.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-164033",
+   "codigo": "803.164033",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 108.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 35,
+   "cb": 73.1,
+   "acabado": "Negro semimate con labio pulido",
+   "colores": [
+    "negro",
+    "mate",
+    "pulido"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 17 · AUTO/SUV (CHINOS) · MANZANA 108/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 350.0,
+   "precioConServicio": 360.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-164033.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-164237",
+   "codigo": "803.164237",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    },
+    {
+     "pernos": 5,
+     "pcd": 127.0
+    }
+   ],
+   "et": -5,
+   "cb": 78.1,
+   "acabado": "Negro semimate con remaches",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 17 · · MANZANA 127/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 430.0,
+   "precioConServicio": 440.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-164237.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-8166",
+   "codigo": "803.8166",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 139.7
+    }
+   ],
+   "et": -12,
+   "cb": 110.1,
+   "acabado": "Negro semimate con remaches",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS - VITARA · MANZANA 139 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 450.0,
+   "precioConServicio": 450.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-8166.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a17-680",
+   "codigo": "A17.680",
+   "marca": "BM",
+   "diametro": 17,
+   "ancho": 8.5,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 20,
+   "cb": 73.1,
+   "acabado": "Plateado maquinado con labio pulido",
+   "colores": [
+    "plateado",
+    "pulido",
+    "maquinado"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 17 · AUTO/SUV · MANZANA 100/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 350.0,
+   "precioConServicio": 350.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [
+    "La descripción dice 114.3X10 y la ficha 100/114"
+   ],
+   "foto": "/assets/aros/a17-680.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a17-755",
+   "codigo": "A17.755",
+   "marca": "BM",
+   "diametro": 17,
+   "ancho": 8.5,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 22,
+   "cb": 73.1,
+   "acabado": "Plateado pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 17 · AUTOS/SUV · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a17-755.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a17-762",
+   "codigo": "A17.762",
+   "marca": "BM",
+   "diametro": 17,
+   "ancho": 7.5,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 108.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 28,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 17 · AUTO/SUV (CHINOS) · MANZANA 108/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a17-762.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a17-798",
+   "codigo": "A17.798",
+   "marca": "BM",
+   "diametro": 17,
+   "ancho": 7.5,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 108.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 35,
+   "cb": 73.1,
+   "acabado": "Negro maquinado con detalle en el borde interior",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 17 · AUTO/SUV (CHINOS) · MANZANA 108/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a17-798.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "61630",
+   "codigo": "61630",
+   "marca": null,
+   "diametro": 17,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 5,
+   "cb": 106.1,
+   "acabado": "Negro mate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 470.0,
+   "precioConServicio": 480.0,
+   "oferta": false,
+   "nota": "Tres tapacubos vienen pegados con silicona.",
+   "porConfirmar": [],
+   "foto": "/assets/aros/61630.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-11326",
+   "codigo": "803.11326",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Negro semimate con detalles fresados",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 400.0,
+   "precioConServicio": 400.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-11326.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163200",
+   "codigo": "803.163200",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.1,
+   "acabado": "Verde oliva con anillo negro",
+   "colores": [
+    "verde",
+    "negro"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 400.0,
+   "precioConServicio": 400.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [
+    "El Excel anota «MUNDI» junto al código"
+   ],
+   "foto": "/assets/aros/803-163200.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-16332",
+   "codigo": "803.16332",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.5,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 440.0,
+   "precioConServicio": 450.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-16332.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163722",
+   "codigo": "803.163722",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -12,
+   "cb": 110.1,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 450.0,
+   "precioConServicio": 460.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163722.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163963",
+   "codigo": "803.163963",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 135.0
+    },
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 106.1,
+   "acabado": "Gris grafito semimate con anillo negro",
+   "colores": [
+    "gris",
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS - FORD · MANZANA 135/139 · 6/12H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 495.0,
+   "precioConServicio": 510.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163963.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-164254",
+   "codigo": "803.164254",
+   "marca": "RW",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 108.2,
+   "acabado": "Negro con labio pulido",
+   "colores": [
+    "negro",
+    "pulido"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 400.0,
+   "precioConServicio": 400.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-164254.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a17-529",
+   "codigo": "A17.529",
+   "marca": "BM",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": null,
+   "cb": null,
+   "acabado": "Plateado maquinado con anillo negro",
+   "colores": [
+    "plateado",
+    "maquinado",
+    "negro"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 450.0,
+   "precioConServicio": 460.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [
+    "Falta el ET en el Excel"
+   ],
+   "foto": "/assets/aros/a17-529.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a17-686",
+   "codigo": "A17.686",
+   "marca": "BM",
+   "diametro": 17,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -12,
+   "cb": 110.0,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a17-686.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a17-801",
+   "codigo": "A17.801",
+   "marca": "BM",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a17-801.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a17-802",
+   "codigo": "A17.802",
+   "marca": "BM",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -10,
+   "cb": 110.0,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a17-802.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a17-803",
+   "codigo": "A17.803",
+   "marca": "BM",
+   "diametro": 17,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -10,
+   "cb": 110.0,
+   "acabado": "Negro semimate con caras maquinadas",
+   "colores": [
+    "negro",
+    "mate",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 17 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a17-803.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-163481",
+   "codigo": "803.163481",
+   "marca": "RW",
+   "diametro": 18,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 4,
+     "pcd": 100.0
+    },
+    {
+     "pernos": 4,
+     "pcd": 114.3
+    }
+   ],
+   "et": 20,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 18 · AUTOS/SUV · MANZANA 100/114 · 4/8H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 400.0,
+   "precioConServicio": 400.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-163481.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a18-217",
+   "codigo": "A18.217",
+   "marca": "BM",
+   "diametro": 18,
+   "ancho": 8.0,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 108.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 30,
+   "cb": 73.1,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 18 · CARROS CHINOS · MANZANA 108/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a18-217.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a18-219",
+   "codigo": "A18.219",
+   "marca": "BM",
+   "diametro": 18,
+   "ancho": 8.5,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 108.0
+    },
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 30,
+   "cb": 73.1,
+   "acabado": "Plateado con labio pulido",
+   "colores": [
+    "plateado",
+    "pulido"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 18 · CARROS CHINOS · MANZANA 108/114 · 5/10H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a18-219.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-162450",
+   "codigo": "803.162450",
+   "marca": "RW",
+   "diametro": 18,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 20,
+   "cb": 110.0,
+   "acabado": "Negro semimate con caras maquinadas",
+   "colores": [
+    "negro",
+    "mate",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 18 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 420.0,
+   "precioConServicio": 420.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-162450.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a18-180",
+   "codigo": "A18.180",
+   "marca": "BM",
+   "diametro": 18,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -12,
+   "cb": 110.0,
+   "acabado": "Negro maquinado con remaches cromados",
+   "colores": [
+    "negro",
+    "maquinado",
+    "cromado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 18 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 440.0,
+   "precioConServicio": 440.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a18-180.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a18-208",
+   "codigo": "A18.208",
+   "marca": "BM",
+   "diametro": 18,
+   "ancho": 9.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": 0,
+   "cb": 110.0,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 18 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a18-208.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "jac-t8-r18",
+   "codigo": "JAC-T8-R18",
+   "marca": null,
+   "diametro": 18,
+   "ancho": null,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": null,
+   "cb": null,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 18 · CAMIONETAS · MANZANA 139 · 6H",
+   "vehiculos": [
+    "JAC T8",
+    "JAC T6"
+   ],
+   "condicion": "usado",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 210.0,
+   "precioConServicio": 220.0,
+   "oferta": false,
+   "nota": "Aros usados, originales de JAC T8/T6.",
+   "porConfirmar": [
+    "Faltan ancho, ET y centro"
+   ],
+   "foto": "/assets/aros/jac-t8-r18.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-16312",
+   "codigo": "803.16312",
+   "marca": "RW",
+   "diametro": 20,
+   "ancho": 8.5,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 30,
+   "cb": 73.1,
+   "acabado": "Negro semimate con caras maquinadas",
+   "colores": [
+    "negro",
+    "mate",
+    "maquinado"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 20 · AUTOS/SUV · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 535.0,
+   "precioConServicio": 550.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-16312.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "803-3775",
+   "codigo": "803.3775",
+   "marca": "RW",
+   "diametro": 20,
+   "ancho": 8.5,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 108.0
+    }
+   ],
+   "et": null,
+   "cb": null,
+   "acabado": "Gris grafito con caras maquinadas",
+   "colores": [
+    "gris",
+    "maquinado"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 20 · AUTOS/SUV · MANZANA 108 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 480.0,
+   "precioConServicio": 480.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/803-3775.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a20-177",
+   "codigo": "A20.177",
+   "marca": "BM",
+   "diametro": 20,
+   "ancho": 8.5,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": 25,
+   "cb": 73.1,
+   "acabado": "Negro semimate",
+   "colores": [
+    "negro",
+    "mate"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 20 · AUTOS/SUV · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 535.0,
+   "precioConServicio": 550.0,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a20-177.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a20-178",
+   "codigo": "A20.178",
+   "marca": "BM",
+   "diametro": 20,
+   "ancho": 8.5,
+   "perforaciones": [
+    {
+     "pernos": 5,
+     "pcd": 114.3
+    }
+   ],
+   "et": null,
+   "cb": null,
+   "acabado": "Negro con filos maquinados",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "suv",
+   "seccion": "RIN 20 · AUTOS/SUV · MANZANA 114 · 5H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 495.0,
+   "precioConServicio": 495.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [
+    "La descripción del Excel es una letra «Z»: faltan ET y centro"
+   ],
+   "foto": "/assets/aros/a20-178.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a20-179",
+   "codigo": "A20.179",
+   "marca": "BM",
+   "diametro": 20,
+   "ancho": 10.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 135.0
+    },
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -24,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 20 · CAMIONETAS · MANZANA 135/139 · 6/12H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 650.0,
+   "precioConServicio": 660.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a20-179.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a20-183",
+   "codigo": "A20.183",
+   "marca": "BM",
+   "diametro": 20,
+   "ancho": 10.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 135.0
+    },
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -18,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 20 · CAMIONETAS · MANZANA 135/139 · 6/12H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 650.0,
+   "precioConServicio": 660.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a20-183.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a20-191",
+   "codigo": "A20.191",
+   "marca": "BM",
+   "diametro": 20,
+   "ancho": 10.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 135.0
+    },
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -12,
+   "cb": 110.0,
+   "acabado": "Negro con caras maquinadas",
+   "colores": [
+    "negro",
+    "maquinado"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 20 · CAMIONETAS · MANZANA 135/139 · 6/12H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": 650.0,
+   "precioConServicio": 660.0,
+   "oferta": true,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a20-191.jpg",
+   "fotoReferencial": false
+  },
+  {
+   "id": "a20-200",
+   "codigo": "A20.200",
+   "marca": "BM",
+   "diametro": 20,
+   "ancho": 12.0,
+   "perforaciones": [
+    {
+     "pernos": 6,
+     "pcd": 135.0
+    },
+    {
+     "pernos": 6,
+     "pcd": 139.7
+    }
+   ],
+   "et": -44,
+   "cb": 110.0,
+   "acabado": "Negro",
+   "colores": [
+    "negro"
+   ],
+   "tipo": "camioneta",
+   "seccion": "RIN 20 · CAMIONETAS · MANZANA 135/139 · 6/12H",
+   "vehiculos": [],
+   "condicion": "nuevo",
+   "unidad": "juego",
+   "juegos": null,
+   "precioSinServicio": null,
+   "precioConServicio": null,
+   "oferta": false,
+   "nota": null,
+   "porConfirmar": [],
+   "foto": "/assets/aros/a20-200.jpg",
+   "fotoReferencial": false
+  }
+ ]
+}

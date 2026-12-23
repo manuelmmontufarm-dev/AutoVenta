@@ -10,6 +10,7 @@ import {
 import { SelectorDeMes, etiquetaDeMes } from "../components/mes";
 import { IconChevronR } from "../components/icons";
 import { Campo, PageHeader } from "../components/ui";
+import { sinPrecio, useAros } from "../data/aros";
 import { TODOS } from "../data/types";
 import { money, relTime } from "../lib/format";
 import { navigate } from "../router";
@@ -21,6 +22,7 @@ const pct = (n: number) => `${Math.round(n)} %`;
 const usd = (v: number) => `$${Math.round(v).toLocaleString("es-EC")}`;
 
 export function Dashboard() {
+  const aros = useAros((s) => s.aros);
   const { feed, metrics } = useHub();
   const mesElegido = useHub((s) => s.mes);
   const now = useNow();
@@ -229,6 +231,7 @@ export function Dashboard() {
                 <Campo etiqueta="Por confirmar"><span className={mono}>{guion(inv?.check ?? 0)}</span></Campo>
                 <Campo etiqueta="Agotados"><span className={mono}>{guion(inv?.out ?? 0)}</span></Campo>
                 <Campo etiqueta="Marcas"><span className={mono}>{guion(inv?.brands ?? 0)}</span></Campo>
+                {aros.length > 0 && <Campo etiqueta="Aros"><span className={mono}>{`${aros.length} modelos · ${aros.filter((a) => a.oferta).length} en oferta · ${aros.filter(sinPrecio).length} sin precio`}</span></Campo>}
                 <Campo etiqueta="Con imagen"><span className={mono}>{guion(`${inv?.withImage ?? 0} de ${inv?.total ?? 0} · ${pct(inv?.imageCoverage ?? 0)}`)}</span></Campo>
               </Cifras>
             </Bloque>

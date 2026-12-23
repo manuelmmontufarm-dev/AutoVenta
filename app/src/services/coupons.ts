@@ -367,6 +367,7 @@ export async function lineaCuponParaAviso(
 }
 
 interface ItemCotizado {
+  producto?: string;
   brand?: string;
   design?: string;
   sizeLabel?: string;
@@ -376,6 +377,8 @@ interface ItemCotizado {
 /** «4 × FALKEN WILDPEAK A/T 4W 265/60R18» — sin SKU, que nunca va al cliente. */
 function llantasDeLaCotizacion(items: unknown): string | null {
   const primera = Array.isArray(items) ? (items[0] as ItemCotizado | undefined) : undefined;
+  // Un juego de aros ya dice qué es y cuántos: «Juego de 4 aros A15.1544».
+  if (primera?.producto === "aro") return primera.design ?? null;
   if (!primera?.brand) return null;
   const nombre = [primera.brand, primera.design, primera.sizeLabel].filter(Boolean).join(" ");
   return primera.quantity ? `${primera.quantity} × ${nombre}` : nombre;

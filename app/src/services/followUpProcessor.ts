@@ -21,6 +21,7 @@ import { pausaPorMeta } from "./avisosDeCuentaMeta.js";
 import { yaPasoElDiaDeLaVisita } from "../domain/fechaDeVisita.js";
 import { authorizeConversationOutbound } from "./whatsappPolicy.js";
 import { emitLiveEvent } from "./liveEvents.js";
+import { seguimientoDeAros } from "../agent/aros/seguimiento.js";
 import { prepararSalida } from "./prepararSalida.js";
 import { conElTelefonoDelTurno } from "./temporadaDelTurno.js";
 import { sendApprovedTemplate, sendCustomerText } from "../wa/client.js";
@@ -376,7 +377,11 @@ export async function processFollowUpJob(
     // Un seguimiento no escala a nadie: «ya avisé al asesor» no puede salir aquí.
     inicioDelTurno: new Date(),
   };
-  const salida = await conElTelefonoDelTurno(context.phone, () => prepararSalida(redactado, ctxSalida));
+  // El de aros es texto fijo: los candados de llantas no tienen qué corregirle.
+  const deAros = isPostWindow ? null : (await seguimientoDeAros(context, context.job_type.includes("second")));
+  const salida = deAros
+    ? { texto: redactado }
+    : await conElTelefonoDelTurno(context.phone, () => prepararSalida(redactado, ctxSalida));
   // LA CADENA PUEDE DECIR «NO MANDES NADA» (auditoría 2-6 sep, familia A).
   //
   // Hasta hoy un `null` de la cadena se tapaba con el borrador («?? redactado»)
@@ -466,7 +471,9 @@ export async function processFollowUpJob(
         // F-06 / P2 (S4): «¿Le agendo una cita?» es una oferta de VISITA, no de
         // cotizar: se guarda como hecho al enviarla y mata la oferta de cotizar
         // del seguimiento anterior (`ofertaVigente`). Detectado sobre lo que sale.
-        ...(ofreceCita(content) ? { ofrece_cita: true } : {}),
+        ...(ofreceCita(content) && !deAros ? { ofrece_cita: true } : {}),
+        // Sigue siendo una conversación de aros: el «sí, la 2» de mañana lo lee de acá.
+        ...(deAros ? { aros: deAros.estado } : {}),
         // El hecho «salió la lista con precios» (lo lee el siguiente seguimiento; nunca se recupera del texto).
         ...(listaConPrecios ? { listaConPrecios } : {}),
       },

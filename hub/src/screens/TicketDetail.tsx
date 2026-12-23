@@ -489,7 +489,14 @@ function Ficha({
     }
   };
 
-  const cantidad = cot?.items.reduce((s, i) => s + i.cantidad, 0);
+  // Un juego de aros es una línea de la cotización, no una llanta.
+  const esAro = (i: { descripcion: string }) => /Juego de 4 aros|\b1 aro\b/.test(i.descripcion);
+  const cantidad = cot?.items.filter((i) => !esAro(i)).reduce((s, i) => s + i.cantidad, 0);
+  const juegosDeAros = cot?.items.filter(esAro).reduce((s, i) => s + i.cantidad, 0) ?? 0;
+  const cantidades = [
+    juegosDeAros ? `${juegosDeAros} ${juegosDeAros === 1 ? "juego" : "juegos"} de aros` : "",
+    cantidad ? `${cantidad} ${cantidad === 1 ? "llanta" : "llantas"}` : "",
+  ].filter(Boolean).join(" + ");
   const visita = etiquetaVisita(ticket.visitDate, ticket.compromisoCliente, now)
     ?? (ticket.visitDate ? new Date(ticket.visitDate).toLocaleString("es-EC", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null);
   const espera = abierto && ticket.sinLeer > 0;
@@ -501,7 +508,7 @@ function Ficha({
         <Campos>
           <Campo etiqueta="Vehículo">{ticket.vehiculo ?? <span className="text-text2">Por identificar</span>}</Campo>
           <Campo etiqueta="Medida">{ticket.medida ? <MedidaChip medida={ticket.medida} /> : <span className="text-text2">Aún no identificada</span>}</Campo>
-          <Campo etiqueta="Cantidad">{cantidad ? <span className={mono}>{cantidad} {cantidad === 1 ? "llanta" : "llantas"}</span> : <span className="text-text2">Sin definir</span>}</Campo>
+          <Campo etiqueta="Cantidad">{cantidades ? <span className={mono}>{cantidades}</span> : <span className="text-text2">Sin definir</span>}</Campo>
           <Campo etiqueta="Etapa">{ETAPA_META[ticket.etapa].nombre}</Campo>
         </Campos>
       </Seccion>

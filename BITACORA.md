@@ -1,3 +1,15 @@
+## 22-dic-2026 · Competimotor y Mundillantas · aros (rines) como producto nuevo
+
+- **Qué:** los 127 aros del Excel `AROS2027` con foto limpia, precio por juego de 4 y medida de huecos. El bot los atiende
+  con un carril propio (`agent/aros/`): busca por vehículo, número, color y huecos, manda lámina de opciones y cotización,
+  combina aros + llantas, contesta las preguntas técnicas y avisa al asesor cuando el aro no tiene precio. Panel: pantalla
+  **Aros** (precio, juegos, oferta, foto, esconder, cotizar a mano) y los aros en Promociones, Cotizador, Métricas y la ficha.
+  Lo que se cambia en una marca se copia a la otra. Depot no vende aros y no cambia. Guía: `docs/clientes/competimotor-aros.md`.
+- **Por qué:** Manuel, 22-dic: integrar los aros como una variedad nueva, «como las llantas», con todo listo.
+- **Pruebas:** `test/arosDeVenta.test.ts` y 18 conversaciones armadas con mensajes reales (`scripts/sim/escenarios-aros.mjs`)
+  con los modelos de producción. **Sin probar con un WhatsApp real.** Datos por confirmar con el negocio: ver la guía.
+- **Horas:** 2.5
+
 ## 22-dic-2026 · Todos · los avisos de Meta que no son mensajes ya no devuelven 500
 
 - **Qué:** un aviso sin conversación (plantilla aprobada, calidad del número, alerta de cuenta) se recibe con 200 y queda

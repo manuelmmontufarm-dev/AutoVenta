@@ -35,6 +35,8 @@ import { getPublicChannelConfig } from "./services/channel.js";
 import { getPhaseFlags, activeLevel } from "./services/phases.js";
 import { InboundPipeline, type InboundHandler } from "./pipeline/inbound.js";
 import { corteDelTurno, enElTurno, ultimoEntranteDe } from "./pipeline/corteDelTurno.js";
+import { atenderAros } from "./agent/aros/carril.js";
+import { turnoDeAros } from "./agent/aros/estado.js";
 import { runAgent } from "./agent/agent.js";
 import type { AgentContext } from "./agent/tools.js";
 import { classifyStage } from "./agent/classifier.js";
@@ -461,7 +463,10 @@ async function atenderTurno(
   // lo contesta el agente, con la ficha (domain/fichaDelCicloAnterior.ts).
   const yaComproAntes = (await leerFichaDelCicloAnterior(conversation.id).catch(() => null))?.resultado === "ganado";
   const clienteQueVuelve = yaComproAntes || esClienteQueVuelve(await ultimoSalienteDeOtroCiclo(conversation.id));
-  const isFirstGenericMessage = conversation.stage === "nuevo"
+  // ¿Es un turno de AROS (rines)? Con `politica.vendeAros` apagado (Depot) es
+  // siempre null y nada de abajo cambia. Ver agent/aros/carril.ts.
+  const estadoDeAros = await turnoDeAros(conversation.id, textoConLinks);
+  const isFirstGenericMessage = !estadoDeAros && conversation.stage === "nuevo"
     && !clienteQueVuelve
     && (apertura.previousOutbound === null || apertura.previousOutbound === MENSAJE_DE_REINICIO)
     && saludoPermitido
@@ -537,18 +542,26 @@ async function atenderTurno(
   // despedida (Manuel, 20-nov): con `politica.noGraciasPideOtraOpcion`
   // (Competimotor) sale la lámina con las que no vio o la pregunta de qué
   // busca, y el turno sigue como uno de mostrar. Ver services/otraOpcionTrasNoGracias.ts.
-  const otraOpcionTrasNoGracias = cierreLeido === "rechazo_suave"
+  const otraOpcionTrasNoGracias = cierreLeido === "rechazo_suave" && !estadoDeAros
     ? await tryOtraOpcionTrasNoGracias({ conversation, customerPhone: from, customerName: name }, textoConLinks)
     : null;
   if (otraOpcionTrasNoGracias) agentContext.faseOperativa = "medida_confirmada";
   const cierreDelTurno = otraOpcionTrasNoGracias ? null : cierreLeido;
-  const plazoDeDecision = !cierreAntesDeHerramientas && !cierreDelTurno
+  // El que vende aros contesta el turno entero, piezas incluidas. Null = en
+  // realidad busca llantas: sigue el camino de siempre con el mismo mensaje.
+  const respuestaDeAros = estadoDeAros && !cierreAntesDeHerramientas && !cierreDelTurno
+    ? await atenderAros(agentContext, textoConLinks, estadoDeAros)
+    : null;
+  /** Lo que el turno siguiente lee para saber que sigue hablando de aros. */
+  const hechoDeAros = respuestaDeAros ? { aros: respuestaDeAros.estado }
+    : estadoDeAros?.mostrados.length && (cierreAntesDeHerramientas || cierreDelTurno) ? { aros: estadoDeAros } : {};
+  const plazoDeDecision = !respuestaDeAros && !cierreAntesDeHerramientas && !cierreDelTurno
     && esPlazoDeDecision(textoConLinks);
   // Conv 22625: si en el mismo mensaje dice que está fuera de Quito y pide
   // dirección, responder antes del agente evita que una tool mande mapas que
   // el candado final deba borrar. Al ser texto fijo, tampoco necesita que el
   // Ángel Guardián lo reescriba.
-  const ubicacionFueraDeCobertura = !cierreAntesDeHerramientas && !cierreDelTurno
+  const ubicacionFueraDeCobertura = !respuestaDeAros && !cierreAntesDeHerramientas && !cierreDelTurno
     ? respuestaDirectaDeUbicacionFueraDeCobertura(textoConLinks)
     : null;
   // Un cambio de cantidad NO se contesta con palabras: sale la pieza nueva.
@@ -560,10 +573,10 @@ async function atenderTurno(
   // 2.º seguimiento de Competimotor guarda `ofrece_cita` al enviarse; el «sí» a
   // secas se contesta con la pregunta del día (hoy o cita), sin lámina ni
   // cotización. Si dio el día («sí, mañana»), lo registra el camino de siempre.
-  const citaAceptada = politica.casosSueltosF06 === true
+  const citaAceptada = !respuestaDeAros && politica.casosSueltosF06 === true
     && aceptaLaCita(text, turnoDelBot, Boolean(commitment?.visitDate));
   if (citaAceptada) console.log(`📅 Conv ${conversation.id}: «sí» a «¿Le agendo una cita?»: se pregunta el día.`);
-  const directReply = cierreAntesDeHerramientas || cierreDelTurno
+  const directReply = cierreAntesDeHerramientas || cierreDelTurno || respuestaDeAros
     ? null
     : citaAceptada
       ? preguntaHoyOCita(receivedAt)
@@ -635,6 +648,7 @@ async function atenderTurno(
   }
   const reply = cierreAntesDeHerramientas
     ?? (cierreDelTurno ? respuestaDeCierreDelTurno(cierreDelTurno) : null)
+    ?? respuestaDeAros?.bloques.join("\n---\n")
     ?? directReply
     ?? await runAgent(agentContext, textoConLinks);
   await flagRepetitiveConversation(conversation.id, reply);
@@ -661,11 +675,13 @@ async function atenderTurno(
     ofertaDelTurno: agentContext.ofertaDelTurno ?? null,
     medidaSinConfirmar: agentContext.medidaSinConfirmar,
   };
-  const salida = await prepararSalida(reply, contextoDeSalida);
+  // Los candados de `prepararSalida` son de llantas (medidas, pares, cantidad):
+  // el carril de aros trae los suyos (`agent/aros/controlesDeAros.ts`).
+  const salida = respuestaDeAros ? { texto: reply } : await prepararSalida(reply, contextoDeSalida);
   if (!salida.texto) return;
   // LA OFERTA SE GUARDA COMO HECHO AL ENVIARLA (regla del 20-oct): el «sí» del
   // turno siguiente la lee de acá, no del texto. Va en el último bloque enviado.
-  const metadatoDeOferta = await metadataDeOferta(
+  const metadatoDeOferta = respuestaDeAros ? { oferta: null } : await metadataDeOferta(
     conversation.id, conversation.current_cycle, salida.texto, contextoDeSalida.ofertaDelTurno,
   );
 
@@ -682,7 +698,7 @@ async function atenderTurno(
   // el turno, y dos mensajes con botones seguidos se leen como formulario.
   // `null` es la respuesta normal — la mayoría de los turnos no terminan en una
   // pregunta de conjunto cerrado y salen como texto, igual que siempre.
-  const conBotones = await botonesDelUltimoBloque(conversation, bloques, textoConLinks);
+  const conBotones = respuestaDeAros?.botones ?? await botonesDelUltimoBloque(conversation, bloques, textoConLinks);
   /**
    * ¿El cliente escribió otra cosa mientras redactábamos?
    *
@@ -738,6 +754,7 @@ async function atenderTurno(
         // ayude a validar disponibilidad con un asesor?» → «Sí» se lee de acá,
         // nunca releyendo el texto del bot. Ver domain/pideAsesor.ts.
         ...(ofreceAsesor(bloque) ? { ofrece_asesor: true } : {}),
+        ...hechoDeAros,
       };
       await appendMessage(conversation.id, "assistant", bloque, sentId, {
         authorKind: "bot",
