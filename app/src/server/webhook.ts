@@ -5,6 +5,7 @@
  * ecos de mensajes salientes, que la librería no despacha: los atiende
  * `handleEchoWebhook`, que valida la misma firma por su cuenta antes de escribir.
  */
+import { leerFotoDeAro } from "../services/arosDeVenta.js";
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -341,6 +342,16 @@ export function createServer(): express.Express {
   // La app del teléfono lleva el nombre de ESTE cliente bajo el «AV» y bajo el
   // ícono de la pantalla de inicio. Antes del estático, por lo mismo que arriba.
   montarIconoDeLaApp(app, siteDir, negocio.nombre);
+
+  // Las fotos de aros que el negocio subió al panel (las del catálogo son
+  // archivos de `site/assets/aros`). Públicas como cualquier foto de producto.
+  app.get("/aros/foto/:nombre", async (req, res) => {
+    const foto = await leerFotoDeAro(String(req.params.nombre)).catch(() => null);
+    if (!foto) return void res.status(404).end();
+    res.setHeader("cache-control", "public, max-age=31536000, immutable");
+    res.setHeader("x-content-type-options", "nosniff");
+    res.type(foto.mime).send(foto.bytes);
+  });
 
   // Hub estático: paletas de estilos, docs y demo. `extensions` replica las
   // cleanUrls de Vercel (/estilos/01-medianoche-depot funciona sin .html).

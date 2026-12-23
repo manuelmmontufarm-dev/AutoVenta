@@ -32,7 +32,7 @@ export const LOCAL_UNICO: string | null = hayQueElegirLocal ? null : business.st
 interface FilaSql {
   id: string; name: string | null; phone: string; tire_size: string | null;
   // Cotizaciones del bot: {quantity, brand, design}; las viejas del hub: {cantidad, descripcion}.
-  items: Array<{ quantity?: number; brand?: string; design?: string; cantidad?: number; descripcion?: string }> | null; total: string;
+  items: Array<{ producto?: string; quantity?: number; brand?: string; design?: string; cantidad?: number; descripcion?: string }> | null; total: string;
   cotizado_at: Date; nearest_store: string; visit_date: Date | null; visit_time_label: string | null;
   customer_commitment: string | null; last_customer_message_at: Date | null;
   ultimo_asesor: Date | null; asesor_antes_del_cliente: boolean;
@@ -157,7 +157,8 @@ export async function leerParaCerrar(
       telefono: f.phone,
       medida: f.tire_size,
       llantas: (f.items ?? [])
-        .map((i) => `${i.quantity ?? i.cantidad ?? 1}× ${i.brand ? `${i.brand} ${i.design ?? ""}` : i.descripcion ?? ""}`.trim())
+        // Los aros ya dicen «Juego de 4 aros A15.1544»: sin «1× BM» delante.
+        .map((i) => i.producto === "aro" ? `${(i.quantity ?? 1) > 1 ? `${i.quantity} × ` : ""}${i.design ?? "Aros"}` : `${i.quantity ?? i.cantidad ?? 1}× ${i.brand ? `${i.brand} ${i.design ?? ""}` : i.descripcion ?? ""}`.trim())
         .join(" · "),
       total: Number(f.total),
       local: f.nearest_store,

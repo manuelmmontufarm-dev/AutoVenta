@@ -245,7 +245,12 @@ export class Carril {
         // Sin revisión del guardián, 15 s: el agente manda la PIEZA a mitad de su
         // corrida y la fila de `ai_runs` se escribe al terminar (CM27 r1: la imagen a
         // +3 s, el texto a +13 s, sin corrida registrada en el medio).
-        const hace = guard.length ? 2500 : 15_000;
+        // El carril de aros no pasa por el guardián y escribe su corrida al final:
+        // con ella, el turno ya cerró. Y el saludo automático no es la respuesta:
+        // en una máquina cargada el modelo puede tardar más de 15 s detrás de él.
+        const deAros = runs.some((r) => r.route === "aros");
+        const soloSaludo = !runs.length && salidas.every((m) => /^¡Hola! 👋 Soy el asistente/.test(m.content ?? ""));
+        const hace = guard.length || deAros ? 2500 : soloSaludo ? 45_000 : 15_000;
         if (conRespuesta && quieto >= hace) {
           const que = guard.length ? "corrida+saliente+guardián, 2,5 s quieto" : runs.length ? "corrida+saliente sin guardián, 15 s quieto" : "saliente sin corrida de IA, 15 s quieto";
           return { foto: ultimo, cierre: `hechos: ${que}`, ms: Date.now() - inicio };

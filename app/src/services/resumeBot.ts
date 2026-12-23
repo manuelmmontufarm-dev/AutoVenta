@@ -1,3 +1,5 @@
+import { atenderAros } from "../agent/aros/carril.js";
+import { turnoDeAros } from "../agent/aros/estado.js";
 import { runAgent } from "../agent/agent.js";
 import { metadataDeOferta } from "./ofertaVigente.js";
 import { enviarTicketDeCupon } from "./coupons.js";
@@ -96,7 +98,10 @@ export async function resumeBotIfUnanswered(conversationId: number): Promise<Res
     // Si `agendar_visita` emite el cupón en este turno, el ticket sale abajo.
     // Con margen: `issued_at` lo pone el reloj de Postgres, no el de Node.
     const cuponesDesde = new Date(inicioDelTurno.getTime() - 30_000);
-    const reply = await runAgent(ctx, claimed.last_text);
+    // El que venía hablando de aros sigue con el que vende aros (agent/aros/carril.ts).
+    const estadoDeAros = await turnoDeAros(conversationId, claimed.last_text);
+    const respuestaDeAros = estadoDeAros ? await atenderAros(ctx, claimed.last_text, estadoDeAros) : null;
+    const reply = respuestaDeAros?.bloques.join("\n---\n") ?? await runAgent(ctx, claimed.last_text);
     await flagRepetitiveConversation(conversationId, reply);
     // LA MISMA CADENA QUE EL CAMINO NORMAL, no un pedazo de ella.
     //
@@ -110,25 +115,25 @@ export async function resumeBotIfUnanswered(conversationId: number): Promise<Res
       textoDelCliente: claimed.last_text, inicioDelTurno, ofertaDelTurno: ctx.ofertaDelTurno ?? null,
       medidaSinConfirmar: ctx.medidaSinConfirmar,
     };
-    const salida = await prepararSalida(reply, contextoDeSalida);
+    const salida = respuestaDeAros ? { texto: reply } : await prepararSalida(reply, contextoDeSalida);
     // Un candado bloqueó el envío (duplicado/atascado): ya alertó al asesor y
     // para el que llama esto equivale a que no había nada seguro que responder.
     if (!salida.texto) return "nothing_pending";
     // La oferta de cotizar se guarda como hecho al enviarla (ver services/ofertaVigente.ts).
-    const metadatoDeOferta = await metadataDeOferta(
+    const metadatoDeOferta = respuestaDeAros ? { oferta: null } : await metadataDeOferta(
       conversationId, claimed.current_cycle, salida.texto, contextoDeSalida.ofertaDelTurno,
     );
     // EL «---» NO LE LLEGA AL CLIENTE (Sprint 4, auditoría Competimotor 26-nov,
     // chats 1331, 1344, 108, 427): esta puerta mandaba el turno entero en un
     // solo mensaje y el separador de bloques salía escrito. Con la política del
     // negocio sale partido como en `index.ts`; sin ella (Depot), igual que antes.
-    const bloques = politica.seguimientos?.retomadaSinSeparador ? splitBlocks(salida.texto) : [salida.texto];
+    const bloques = respuestaDeAros || politica.seguimientos?.retomadaSinSeparador ? splitBlocks(salida.texto) : [salida.texto];
     for (const [indice, bloque] of bloques.entries()) {
       const ultimo = indice === bloques.length - 1;
       const providerId = await sendCustomerText(conversationId, claimed.phone, bloque);
       await appendMessage(conversationId, "assistant", bloque, providerId, {
         authorKind: "bot", status: "sent",
-        metadata: { resumedAfterHuman: true, ...(ultimo ? metadatoDeOferta : {}) },
+        metadata: { resumedAfterHuman: true, ...(ultimo ? metadatoDeOferta : {}), ...(respuestaDeAros ? { aros: respuestaDeAros.estado } : {}) },
       });
     }
     await enviarTicketDeCupon({

@@ -1,0 +1,7702 @@
+{
+"nota": "Calce por vehículo para Ecuador, armado el 22-dic-2026 de tablas públicas (campo fuentes). La confianza «baja» o dos filas para el mismo nombre se preguntan o se miden en el local.",
+"vehiculos": [
+{
+"marca": "Chevrolet",
+"modelo": "Aveo Family / Activo / Emotion",
+"alias": [
+"aveo",
+"aveo family",
+"aveo activo",
+"aveo emotion"
+],
+"desde": 2005,
+"hasta": 2018,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.6,
+"et_original": [
+45,
+49
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/aveo/",
+"https://tirewheelguide.com/sizes/chevrolet/aveo-family/",
+"https://cararac.com/bolts_sizes/chevrolet/aveo.html"
+],
+"nota": "El Aveo T300 (2011+, importado de otros países) figura 5x105 en una fuente y 4x100 en otra; no es el Family/Activo/Emotion."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Sail (hasta 2022)",
+"alias": [
+"sail",
+"sail ls",
+"sail clasico"
+],
+"desde": 2010,
+"hasta": 2022,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.6,
+"et_original": [
+34,
+45
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/sail/"
+],
+"nota": "Cambia a 4x114.3 en la generación nueva (2023+)."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Sail (generación nueva)",
+"alias": [
+"sail nuevo",
+"sail 2024",
+"sail 2025",
+"sail 2026",
+"sail"
+],
+"desde": 2023,
+"hasta": null,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 56.6,
+"et_original": [
+44,
+44
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/sail/"
+],
+"nota": "OJO: el Sail anterior es 4x100. Regresó a Ecuador con esta generación; confirmar el año de venta local."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Spark clásico (M200/M250, Spark Life)",
+"alias": [
+"spark",
+"spark clasico",
+"spark viejo",
+"spark life"
+],
+"desde": 2005,
+"hasta": 2019,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 69.1,
+"et_original": [
+38,
+45
+],
+"aros_originales": [
+13,
+14
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/spark/",
+"https://tirewheelguide.com/sizes/chevrolet/spark-life/",
+"https://cararac.com/bolts_sizes/chevrolet/spark.html"
+],
+"nota": "OJO: NO es igual al Spark GT (4x100). Una fuente lista además 4x100 para M200/250; las dos coinciden en 4x114.3."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Spark GT",
+"alias": [
+"spark gt",
+"sparkgt",
+"spark gt activ",
+"spark"
+],
+"desde": 2010,
+"hasta": 2021,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.6,
+"et_original": [
+43,
+50
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/spark-gt/",
+"https://cararac.com/bolts_sizes/chevrolet/spark.html"
+],
+"nota": "OJO: el Spark clásico/Life es 4x114.3."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Beat",
+"alias": [
+"beat",
+"chevrolet beat",
+"beat sedan"
+],
+"desde": 2010,
+"hasta": 2022,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.6,
+"et_original": [
+43,
+45
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/beat/"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "Optra",
+"alias": [
+"optra",
+"optra limited",
+"optra advance"
+],
+"desde": 2004,
+"hasta": 2013,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 56.6,
+"et_original": [
+44,
+49
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/optra/"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "Cruze (gasolina)",
+"alias": [
+"cruze",
+"chevrolet cruze"
+],
+"desde": 2009,
+"hasta": 2018,
+"pernos": 5,
+"pcd": 105,
+"centro": 56.6,
+"et_original": [
+39,
+49
+],
+"aros_originales": [
+15,
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/cruze/"
+],
+"nota": "Algunas versiones (diésel/turbo) son 5x115 con centro 70.2: medir antes de vender."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Corsa / Corsa Evolution",
+"alias": [
+"corsa",
+"corsa wind",
+"corsa evolution",
+"corsa evolutions"
+],
+"desde": 1994,
+"hasta": 2012,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.6,
+"et_original": [
+40,
+49
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/corsa/"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "Esteem",
+"alias": [
+"esteem",
+"chevrolet esteem",
+"suzuki esteem"
+],
+"desde": 1996,
+"hasta": 2003,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/esteem/"
+],
+"nota": "Dato del gemelo Suzuki Esteem; la fuente cubre 1999-2002."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Vitara clásico 3 y 5 puertas",
+"alias": [
+"vitara",
+"vitara 3p",
+"vitara 5p",
+"vitara 3 puertas",
+"vitara 5 puertas",
+"vitara clasico",
+"vitara basico"
+],
+"desde": 1989,
+"hasta": 2005,
+"pernos": 5,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+15,
+25
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/vitara/",
+"https://tirewheelguide.com/sizes/suzuki/sidekick/",
+"https://cararac.com/bolts_sizes/suzuki/vitara.html"
+],
+"nota": "Dato del gemelo Suzuki Vitara (las fuentes cubren hasta 1998; el fin de venta en Ecuador es estimado)."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Grand Vitara (clásico, no SZ)",
+"alias": [
+"grand vitara",
+"gran vitara",
+"grand vitara 3p",
+"grand vitara 5p",
+"gran vitara 5 puertas"
+],
+"desde": 1999,
+"hasta": 2014,
+"pernos": 5,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+0,
+25
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/grand-vitara/",
+"https://cararac.com/bolts_sizes/suzuki/grand-vitara.html"
+],
+"nota": "Las fuentes dan 5x139.7 hasta 2005. En Ecuador se habría seguido vendiendo junto con el SZ (años sin fuente): preguntar siempre si es SZ."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Grand Vitara SZ",
+"alias": [
+"grand vitara sz",
+"gran vitara sz",
+"vitara sz",
+"sz",
+"grand vitara",
+"gran vitara"
+],
+"desde": 2006,
+"hasta": 2018,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+45,
+46
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/grand-vitara/",
+"https://cararac.com/bolts_sizes/suzuki/grand-vitara.html"
+],
+"nota": "OJO: el Grand Vitara clásico es 5x139.7. Una fuente lista también 5x139.7 para 2005-2012."
+},
+{
+"marca": "Chevrolet",
+"modelo": "LUV (hasta 1996)",
+"alias": [
+"luv",
+"luv 1600",
+"luv 2300",
+"chevrolet luv"
+],
+"desde": 1981,
+"hasta": 1996,
+"pernos": 6,
+"pcd": 139.7,
+"centro": null,
+"et_original": [],
+"aros_originales": [],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [],
+"nota": "Sin fuente para estos años; se extiende el dato de la LUV 1997-2005. Medir."
+},
+{
+"marca": "Chevrolet",
+"modelo": "LUV 1997-2005",
+"alias": [
+"luv",
+"luv 2.2",
+"luv 3.2",
+"luv v6",
+"luv doble cabina"
+],
+"desde": 1997,
+"hasta": 2005,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 108,
+"et_original": [
+30,
+30
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/luv/"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "LUV D-Max",
+"alias": [
+"luv dmax",
+"luv d-max",
+"dmax",
+"d-max",
+"dmax vieja"
+],
+"desde": 2005,
+"hasta": 2013,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100.1,
+"et_original": [
+38,
+41
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/d-max/",
+"https://cararac.com/wheel_sizes/isuzu/d-max.html"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "D-Max anterior (RT50, ensamblada en Ecuador)",
+"alias": [
+"dmax",
+"d-max",
+"dmax rt50",
+"dmax hi ride",
+"dmax crdi",
+"dmax 2.5",
+"dmax 3.0"
+],
+"desde": 2014,
+"hasta": 2024,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100.1,
+"et_original": [
+35,
+41
+],
+"aros_originales": [
+15,
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/d-max/",
+"https://cararac.com/wheel_sizes/isuzu/d-max.html"
+],
+"nota": "NO es la D-Max china 2025+ (6x130). La producción local cesó en septiembre de 2024."
+},
+{
+"marca": "Chevrolet",
+"modelo": "D-Max nueva (china, base Maxus T60)",
+"alias": [
+"dmax nueva",
+"d-max nueva",
+"dmax 2025",
+"dmax 2026",
+"dmax china",
+"nueva dmax",
+"dmax",
+"d-max"
+],
+"desde": 2025,
+"hasta": null,
+"pernos": 6,
+"pcd": 130,
+"centro": 74.6,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/s10-max/",
+"https://tirewheelguide.com/sizes/maxus/t60/",
+"https://en.wikipedia.org/wiki/Maxus_T60",
+"https://elyex.com/la-nueva-chevrolet-d-max-llega-a-ecuador-desde-china-por-un-precio-de-usd-30-000/"
+],
+"nota": "NO usa 6x139.7. No hay ficha del modelo ecuatoriano que publique el PCD: sale de sus gemelos Maxus T60 y Chevrolet S10 Max (6x130) y coincide con lo que dice la tienda. Si es 2025, confirmar que sea la china y no una RT50 rezagada."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Tracker (1999-2009)",
+"alias": [
+"tracker vieja",
+"tracker 4x4",
+"tracker"
+],
+"desde": 1999,
+"hasta": 2009,
+"pernos": 5,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+26,
+45
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/tracker/",
+"https://cararac.com/bolts_sizes/chevrolet/tracker.html"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "Tracker (2013+)",
+"alias": [
+"tracker",
+"tracker turbo",
+"tracker ltz",
+"trax"
+],
+"desde": 2013,
+"hasta": null,
+"pernos": 5,
+"pcd": 105,
+"centro": 56.6,
+"et_original": [
+38,
+42
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/tracker/",
+"https://cararac.com/bolts_sizes/chevrolet/tracker.html"
+],
+"nota": "OJO: 5x105 es poco común, no confundir con 5x100 ni 5x108."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Captiva (Sport)",
+"alias": [
+"captiva",
+"captiva sport"
+],
+"desde": 2006,
+"hasta": 2018,
+"pernos": 5,
+"pcd": 115,
+"centro": 70.2,
+"et_original": [
+45,
+46
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/captiva/",
+"https://cararac.com/bolts_sizes/chevrolet/captiva.html"
+],
+"nota": "OJO: la Captiva turbo china (2019+) es 5x114.3."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Captiva Turbo (china)",
+"alias": [
+"captiva turbo",
+"captiva china",
+"captiva nueva",
+"captiva 1.5",
+"captiva"
+],
+"desde": 2019,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 56.6,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/captiva/",
+"https://cararac.com/bolts_sizes/chevrolet/captiva.html"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "Groove (primera)",
+"alias": [
+"groove",
+"chevrolet groove"
+],
+"desde": 2020,
+"hasta": 2025,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 56.6,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/groove/"
+],
+"nota": "OJO: la Groove rediseñada (2025/2026+) es 5x114.3; en 2025 convivieron: contar los huecos."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Groove (nueva generación)",
+"alias": [
+"groove nueva",
+"groove 2026",
+"groove"
+],
+"desde": 2025,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 56.6,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/groove/"
+],
+"nota": "La fuente es de México/global; la nueva generación se presentó en Ecuador en la segunda mitad de 2025. Contar los huecos."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Onix",
+"alias": [
+"onix",
+"onix turbo",
+"onix sedan",
+"onix plus"
+],
+"desde": 2017,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.6,
+"et_original": [
+40,
+49
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/onix/",
+"https://tirewheelguide.com/sizes/chevrolet/onix-plus/"
+],
+"nota": "El Onix chino figura 5x105."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Joy",
+"alias": [
+"joy black",
+"joy sedan",
+"joy hb",
+"chevrolet joy"
+],
+"desde": 2019,
+"hasta": 2024,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.6,
+"et_original": [
+47,
+49
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/joy/",
+"https://tirewheelguide.com/sizes/chevrolet/joy-plus/"
+],
+"nota": "No aplica al Joy eléctrico nuevo."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Trailblazer (camioneta 7 pasajeros)",
+"alias": [
+"trailblazer",
+"trail blazer"
+],
+"desde": 2013,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100.3,
+"et_original": [
+33,
+33
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/trailblazer/"
+],
+"nota": "La Trailblazer pequeña (2019+) es 5x115 y la americana 2001-2009 es 6x127."
+},
+{
+"marca": "Chevrolet",
+"modelo": "N300 / N400",
+"alias": [
+"n300",
+"n400",
+"n300 max",
+"van n300",
+"n300 cargo"
+],
+"desde": 2012,
+"hasta": null,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+44,
+44
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/n300/",
+"https://tirewheelguide.com/sizes/chevrolet/n400/"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "Colorado (global, no EE.UU.)",
+"alias": [
+"colorado",
+"colorado high country"
+],
+"desde": 2012,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100.3,
+"et_original": [
+23,
+41
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/colorado/",
+"https://cararac.com/bolts_sizes/chevrolet/colorado.html"
+],
+"nota": "La Colorado de EE.UU. 2015-2022 es 6x120 (centro 66.9): preguntar si es importada de EE.UU."
+},
+{
+"marca": "Chevrolet",
+"modelo": "Vivant",
+"alias": [
+"vivant"
+],
+"desde": 2003,
+"hasta": 2011,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 56.6,
+"et_original": [
+40,
+44
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/vivant/"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "Zafira",
+"alias": [
+"zafira",
+"safira"
+],
+"desde": 2001,
+"hasta": 2012,
+"pernos": 5,
+"pcd": 110,
+"centro": 65.1,
+"et_original": [
+43,
+47
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/zafira/"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "Cobalt",
+"alias": [
+"cobalt"
+],
+"desde": 2011,
+"hasta": 2023,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.6,
+"et_original": [
+39,
+46
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/cobalt/"
+],
+"nota": ""
+},
+{
+"marca": "Chevrolet",
+"modelo": "Silverado 1500",
+"alias": [
+"silverado",
+"cheyenne"
+],
+"desde": 1999,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 78.1,
+"et_original": [
+22,
+31
+],
+"aros_originales": [
+16,
+17,
+18,
+20
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chevrolet/silverado-1500/"
+],
+"nota": ""
+},
+{
+"marca": "Kia",
+"modelo": "Rio",
+"alias": [
+"rio",
+"kia rio",
+"rio stylus",
+"rio r",
+"rio xcite",
+"rio 5"
+],
+"desde": 2000,
+"hasta": 2024,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+39,
+52
+],
+"aros_originales": [
+13,
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/rio/",
+"https://cararac.com/bolts_sizes/kia/rio.html"
+],
+"nota": ""
+},
+{
+"marca": "Kia",
+"modelo": "Picanto",
+"alias": [
+"picanto",
+"kia picanto",
+"picanto ion",
+"morning"
+],
+"desde": 2004,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+41,
+59
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/picanto/",
+"https://cararac.com/bolts_sizes/kia/picanto.html"
+],
+"nota": ""
+},
+{
+"marca": "Kia",
+"modelo": "Soluto",
+"alias": [
+"soluto",
+"kia soluto"
+],
+"desde": 2019,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+46,
+48
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/soluto/",
+"https://cararac.com/bolts_sizes/kia/soluto.html"
+],
+"nota": ""
+},
+{
+"marca": "Kia",
+"modelo": "Cerato (primera)",
+"alias": [
+"cerato",
+"cerato viejo"
+],
+"desde": 2003,
+"hasta": 2008,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+43,
+43
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/cerato/"
+],
+"nota": "OJO: desde 2009 es 5x114.3."
+},
+{
+"marca": "Kia",
+"modelo": "Cerato / Forte / K3 (5 huecos)",
+"alias": [
+"cerato",
+"cerato forte",
+"cerato r",
+"forte",
+"cerato koup"
+],
+"desde": 2009,
+"hasta": 2025,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+41,
+55
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/cerato/",
+"https://tirewheelguide.com/sizes/kia/forte/",
+"https://cararac.com/bolts_sizes/kia/cerato.html"
+],
+"nota": "El K3 nuevo (2023+) es 4x100."
+},
+{
+"marca": "Kia",
+"modelo": "K3 (nuevo)",
+"alias": [
+"k3",
+"kia k3",
+"k3 cross"
+],
+"desde": 2023,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+43,
+51
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/k3/"
+],
+"nota": ""
+},
+{
+"marca": "Kia",
+"modelo": "Sportage (primera)",
+"alias": [
+"sportage vieja",
+"sportage 4x4",
+"sportage"
+],
+"desde": 1994,
+"hasta": 2004,
+"pernos": 5,
+"pcd": 139.7,
+"centro": null,
+"et_original": [
+35,
+45
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/sportage/",
+"https://cararac.com/bolts_sizes/kia/sportage.html"
+],
+"nota": "Centro 94.7 o 100 según versión."
+},
+{
+"marca": "Kia",
+"modelo": "Sportage (2005+)",
+"alias": [
+"sportage",
+"sportage active",
+"sportage r",
+"sportage gt"
+],
+"desde": 2005,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+31,
+54
+],
+"aros_originales": [
+16,
+17,
+18,
+19
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/sportage/",
+"https://cararac.com/bolts_sizes/kia/sportage.html"
+],
+"nota": ""
+},
+{
+"marca": "Kia",
+"modelo": "Sorento (primera)",
+"alias": [
+"sorento",
+"sorento viejo"
+],
+"desde": 2002,
+"hasta": 2009,
+"pernos": 5,
+"pcd": 139.7,
+"centro": 95.3,
+"et_original": [
+35,
+45
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/sorento/",
+"https://cararac.com/bolts_sizes/kia/sorento.html"
+],
+"nota": ""
+},
+{
+"marca": "Kia",
+"modelo": "Sorento (2010+)",
+"alias": [
+"sorento",
+"sorento nuevo",
+"sorento prime"
+],
+"desde": 2010,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+41,
+54
+],
+"aros_originales": [
+17,
+18,
+19
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/sorento/",
+"https://cararac.com/bolts_sizes/kia/sorento.html"
+],
+"nota": "Una fuente lista también 5x139.7 para 2009-2013."
+},
+{
+"marca": "Kia",
+"modelo": "Stonic",
+"alias": [
+"stonic"
+],
+"desde": 2017,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+45,
+49
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/stonic/",
+"https://cararac.com/bolts_sizes/kia/stonic.html"
+],
+"nota": ""
+},
+{
+"marca": "Kia",
+"modelo": "Seltos",
+"alias": [
+"seltos"
+],
+"desde": 2019,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+43,
+52
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/seltos/",
+"https://cararac.com/bolts_sizes/kia/seltos.html"
+],
+"nota": ""
+},
+{
+"marca": "Kia",
+"modelo": "Sonet",
+"alias": [
+"sonet"
+],
+"desde": 2020,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+41,
+51
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/sonet/"
+],
+"nota": "OJO: el Rio, Soluto y Stonic son 4x100, el Sonet no."
+},
+{
+"marca": "Kia",
+"modelo": "Carens (5 huecos)",
+"alias": [
+"carens",
+"rondo"
+],
+"desde": 2006,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+41,
+53
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/carens/"
+],
+"nota": "La Carens 1999-2006 es 4x114.3."
+},
+{
+"marca": "Kia",
+"modelo": "Pregio",
+"alias": [
+"pregio"
+],
+"desde": 1995,
+"hasta": 2006,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+52,
+52
+],
+"aros_originales": [
+14
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/kia/pregio/"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Accent (1994-1999)",
+"alias": [
+"accent viejo",
+"accent 98",
+"accent"
+],
+"desde": 1994,
+"hasta": 1999,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+42,
+46
+],
+"aros_originales": [
+13,
+14
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/accent/",
+"https://cararac.com/bolts_sizes/hyundai/accent.html"
+],
+"nota": "Una fuente lista también 4x100 para estos años."
+},
+{
+"marca": "Hyundai",
+"modelo": "Accent / Verna / i25",
+"alias": [
+"accent",
+"hyundai accent",
+"verna",
+"accent verna",
+"i25",
+"accent i25"
+],
+"desde": 2000,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+39,
+52
+],
+"aros_originales": [
+13,
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/accent/",
+"https://cararac.com/bolts_sizes/hyundai/accent.html"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "i10 / Grand i10",
+"alias": [
+"i10",
+"grand i10",
+"gran i10",
+"i10 sedan"
+],
+"desde": 2008,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+35,
+53
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/i10/",
+"https://tirewheelguide.com/sizes/hyundai/grand-i10/",
+"https://cararac.com/bolts_sizes/hyundai/i10.html"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Getz",
+"alias": [
+"getz",
+"gets",
+"getz 1.4",
+"getz 1.6"
+],
+"desde": 2002,
+"hasta": 2011,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+38,
+46
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/getz/",
+"https://cararac.com/bolts_sizes/hyundai/getz.html"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Atos (hasta 2003)",
+"alias": [
+"atos",
+"atoz"
+],
+"desde": 1997,
+"hasta": 2003,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+39,
+46
+],
+"aros_originales": [
+13
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/atos/"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Atos (2004+)",
+"alias": [
+"atos",
+"atos prime"
+],
+"desde": 2004,
+"hasta": 2011,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+39,
+46
+],
+"aros_originales": [
+13
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/atos/"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Matrix",
+"alias": [
+"matrix"
+],
+"desde": 2001,
+"hasta": 2010,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+40,
+46
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/matrix/"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Elantra (hasta 2006)",
+"alias": [
+"elantra",
+"elantra viejo",
+"elantra xd"
+],
+"desde": 1995,
+"hasta": 2006,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+38,
+46
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/elantra/",
+"https://cararac.com/bolts_sizes/hyundai/elantra.html"
+],
+"nota": "Una fuente lista también 5x114.3 para la carrocería XD (2000-2010)."
+},
+{
+"marca": "Hyundai",
+"modelo": "Elantra (2007+)",
+"alias": [
+"elantra",
+"elantra hd",
+"elantra md"
+],
+"desde": 2007,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+40,
+56
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/elantra/",
+"https://cararac.com/bolts_sizes/hyundai/elantra.html"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Tucson / ix35",
+"alias": [
+"tucson",
+"tucson ix",
+"ix35",
+"tucson ix35"
+],
+"desde": 2004,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+35,
+54
+],
+"aros_originales": [
+16,
+17,
+18,
+19
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/tucson/",
+"https://cararac.com/bolts_sizes/hyundai/tucson.html"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Santa Fe",
+"alias": [
+"santa fe",
+"santafe",
+"hyundai santa fe"
+],
+"desde": 2000,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+41,
+54
+],
+"aros_originales": [
+15,
+16,
+17,
+18,
+19
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/santa-fe/",
+"https://cararac.com/bolts_sizes/hyundai/santa-fe.html"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Creta",
+"alias": [
+"creta",
+"creta grand"
+],
+"desde": 2015,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+43,
+49
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/creta/"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Venue",
+"alias": [
+"venue"
+],
+"desde": 2019,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+41,
+51
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/venue/",
+"https://cararac.com/bolts_sizes/hyundai/venue.html"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "Kona",
+"alias": [
+"kona"
+],
+"desde": 2017,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+42,
+52
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/kona/"
+],
+"nota": ""
+},
+{
+"marca": "Hyundai",
+"modelo": "H1 / Starex (hasta 2007)",
+"alias": [
+"h1",
+"starex",
+"h1 vieja"
+],
+"desde": 1996,
+"hasta": 2007,
+"pernos": 5,
+"pcd": 120,
+"centro": 67.1,
+"et_original": [
+40,
+41
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M14x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/h1/"
+],
+"nota": "La fuente lista 5x120, 5x114.3 y 6x139.7 para estos años: medir siempre."
+},
+{
+"marca": "Hyundai",
+"modelo": "H1 (2008+)",
+"alias": [
+"h1",
+"h-1",
+"grand starex",
+"h1 nueva"
+],
+"desde": 2008,
+"hasta": 2022,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 92.5,
+"et_original": [
+50,
+56
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/hyundai/h1/"
+],
+"nota": ""
+},
+{
+"marca": "Toyota",
+"modelo": "Yaris",
+"alias": [
+"yaris",
+"yaris sedan",
+"yaris hb",
+"yaris nitro"
+],
+"desde": 1999,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+39,
+51
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/yaris/",
+"https://cararac.com/bolts_sizes/toyota/yaris.html"
+],
+"nota": "El Yaris europeo/japonés XP210 puede ser 5x100 o 5x114.3."
+},
+{
+"marca": "Toyota",
+"modelo": "Yaris Cross",
+"alias": [
+"yaris cross"
+],
+"desde": 2023,
+"hasta": null,
+"pernos": 5,
+"pcd": 100,
+"centro": 60.1,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/yaris-cross/"
+],
+"nota": "La versión europea/japonesa figura 5x114.3 y no se confirmó cuál llega a Ecuador: medir."
+},
+{
+"marca": "Toyota",
+"modelo": "Corolla (hasta 2002)",
+"alias": [
+"corolla",
+"corolla viejo",
+"corolla 1.8"
+],
+"desde": 1987,
+"hasta": 2002,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+39,
+45
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/corolla/"
+],
+"nota": ""
+},
+{
+"marca": "Toyota",
+"modelo": "Corolla (2003-2008)",
+"alias": [
+"corolla",
+"corolla 2005"
+],
+"desde": 2003,
+"hasta": 2008,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+39,
+45
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/corolla/"
+],
+"nota": "Contradicción por mercado: global 4x100, EE.UU. 5x100. Contar los huecos."
+},
+{
+"marca": "Toyota",
+"modelo": "Corolla (2009-2013)",
+"alias": [
+"corolla",
+"corolla 2010"
+],
+"desde": 2009,
+"hasta": 2013,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+39,
+45
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/corolla/"
+],
+"nota": "Contradicción por mercado: global 5x114.3 (centro 60.1), EE.UU. y un anuncio de Brasil 5x100 (centro 54.1). Medir."
+},
+{
+"marca": "Toyota",
+"modelo": "Corolla (2014-2019)",
+"alias": [
+"corolla",
+"corolla 2015"
+],
+"desde": 2014,
+"hasta": 2019,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+39,
+50
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/corolla/"
+],
+"nota": "Contradicción por mercado: global 5x114.3, EE.UU. 5x100. Medir."
+},
+{
+"marca": "Toyota",
+"modelo": "Corolla (2020+)",
+"alias": [
+"corolla",
+"corolla hibrido",
+"corolla nuevo"
+],
+"desde": 2020,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/corolla/"
+],
+"nota": "La fuente lista 5x100 y 5x114.3 para la misma generación. Medir."
+},
+{
+"marca": "Toyota",
+"modelo": "Hilux (6 huecos)",
+"alias": [
+"hilux",
+"toyota hilux",
+"hilux 4x4",
+"hilux vigo",
+"hilux revo",
+"hailux"
+],
+"desde": 1988,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 106.1,
+"et_original": [
+8,
+50
+],
+"aros_originales": [
+15,
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/hilux/",
+"https://cararac.com/bolts_sizes/toyota/hilux.html"
+],
+"nota": "Las versiones 4x2 de chasis bajo pueden ser 5x114.3 (5 huecos): preguntar cuántos huecos tiene."
+},
+{
+"marca": "Toyota",
+"modelo": "Hilux 4x2 chasis bajo (5 huecos)",
+"alias": [
+"hilux 5 huecos",
+"hilux de 5 huecos"
+],
+"desde": 1988,
+"hasta": 2022,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+20,
+45
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/hilux/"
+],
+"nota": "Existe en las fuentes, pero no se confirmó qué versiones llegaron a Ecuador. Solo si el cliente cuenta 5 huecos."
+},
+{
+"marca": "Toyota",
+"modelo": "Fortuner",
+"alias": [
+"fortuner",
+"toyota fortuner"
+],
+"desde": 2005,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 106.1,
+"et_original": [
+15,
+30
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/fortuner/",
+"https://cararac.com/bolts_sizes/toyota/fortuner.html"
+],
+"nota": ""
+},
+{
+"marca": "Toyota",
+"modelo": "4Runner",
+"alias": [
+"4runner",
+"forerunner",
+"4 runner"
+],
+"desde": 1989,
+"hasta": 2024,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 106.1,
+"et_original": [
+0,
+38
+],
+"aros_originales": [
+15,
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/4runner/",
+"https://cararac.com/bolts_sizes/toyota/4runner.html"
+],
+"nota": "La 2024+ cambia el centro a 95.2 y la rosca a M14."
+},
+{
+"marca": "Toyota",
+"modelo": "RAV4",
+"alias": [
+"rav4",
+"rav 4"
+],
+"desde": 1994,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+30,
+45
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/rav4/",
+"https://cararac.com/bolts_sizes/toyota/rav4.html"
+],
+"nota": ""
+},
+{
+"marca": "Toyota",
+"modelo": "Land Cruiser Prado",
+"alias": [
+"prado",
+"land cruiser prado",
+"toyota prado"
+],
+"desde": 1990,
+"hasta": 2023,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 106.1,
+"et_original": [
+0,
+50
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/land-cruiser-prado/"
+],
+"nota": "La serie 250 (2024+) es 6x139.7 con centro 95.2 y rosca M14x1.5."
+},
+{
+"marca": "Toyota",
+"modelo": "Rush",
+"alias": [
+"rush"
+],
+"desde": 2006,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 66.5,
+"et_original": [
+45,
+50
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/rush/",
+"https://cararac.com/bolts_sizes/toyota/rush.html"
+],
+"nota": ""
+},
+{
+"marca": "Toyota",
+"modelo": "Corolla Cross",
+"alias": [
+"corolla cross"
+],
+"desde": 2020,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+35,
+50
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/corolla-cross/"
+],
+"nota": ""
+},
+{
+"marca": "Toyota",
+"modelo": "Raize",
+"alias": [
+"raize",
+"raice"
+],
+"desde": 2019,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/raize/",
+"https://cararac.com/bolts_sizes/toyota/raize.html"
+],
+"nota": "Desde 2023 la fuente lista también 5x100 en la versión de Japón."
+},
+{
+"marca": "Toyota",
+"modelo": "Agya",
+"alias": [
+"agya",
+"wigo"
+],
+"desde": 2013,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+40,
+45
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/agya/",
+"https://tirewheelguide.com/sizes/toyota/wigo/"
+],
+"nota": ""
+},
+{
+"marca": "Toyota",
+"modelo": "Starlet",
+"alias": [
+"starlet"
+],
+"desde": 1989,
+"hasta": 1999,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+39,
+45
+],
+"aros_originales": [
+13,
+14
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/toyota/starlet/"
+],
+"nota": ""
+},
+{
+"marca": "Nissan",
+"modelo": "Sentra (B13/B14)",
+"alias": [
+"sentra",
+"sentra b13",
+"sentra b14",
+"tsuru"
+],
+"desde": 1990,
+"hasta": 1999,
+"pernos": 4,
+"pcd": 100,
+"centro": 59.1,
+"et_original": [
+35,
+40
+],
+"aros_originales": [
+13,
+14
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/sentra/",
+"https://tirewheelguide.com/sizes/nissan/tsuru/",
+"https://cararac.com/bolts_sizes/nissan/sentra.html"
+],
+"nota": "Una fuente lista otros patrones para el B13 de 1995 en adelante."
+},
+{
+"marca": "Nissan",
+"modelo": "Sentra (B15)",
+"alias": [
+"sentra",
+"sentra b15"
+],
+"desde": 2000,
+"hasta": 2006,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+42,
+47
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/sentra/",
+"https://cararac.com/bolts_sizes/nissan/sentra.html"
+],
+"nota": "El B13 clásico siguió vendiéndose en paralelo y es 4x100."
+},
+{
+"marca": "Nissan",
+"modelo": "Sentra (B16)",
+"alias": [
+"sentra",
+"sentra b16"
+],
+"desde": 2007,
+"hasta": 2012,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+45,
+50
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/sentra/",
+"https://cararac.com/bolts_sizes/nissan/sentra.html"
+],
+"nota": "Versión deportiva con aro 17/18: 5x114.3."
+},
+{
+"marca": "Nissan",
+"modelo": "Sentra (B17/B18)",
+"alias": [
+"sentra",
+"sentra nuevo",
+"sentra b17",
+"sentra b18"
+],
+"desde": 2013,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+40,
+48
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/sentra/",
+"https://cararac.com/bolts_sizes/nissan/sentra.html"
+],
+"nota": "Una fuente lista también 4x114.3 para 2012-2017."
+},
+{
+"marca": "Nissan",
+"modelo": "Versa (primera)",
+"alias": [
+"versa",
+"versa viejo"
+],
+"desde": 2006,
+"hasta": 2012,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+42,
+48
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/versa/",
+"https://cararac.com/bolts_sizes/nissan/versa.html"
+],
+"nota": "Una fuente lista también 4x100. El Versa 2012+ es 4x100."
+},
+{
+"marca": "Nissan",
+"modelo": "Versa (2012+)",
+"alias": [
+"versa",
+"versa nuevo"
+],
+"desde": 2012,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 60.1,
+"et_original": [
+40,
+56
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/versa/",
+"https://cararac.com/bolts_sizes/nissan/versa.html"
+],
+"nota": ""
+},
+{
+"marca": "Nissan",
+"modelo": "Tiida",
+"alias": [
+"tiida",
+"tida"
+],
+"desde": 2004,
+"hasta": 2018,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+40,
+45
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/tiida/"
+],
+"nota": "La versión japonesa figura 4x100; la Tiida C12 (2011+) figura 5x114.3. Contar los huecos."
+},
+{
+"marca": "Nissan",
+"modelo": "March",
+"alias": [
+"march",
+"micra"
+],
+"desde": 1992,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": null,
+"et_original": [
+45,
+55
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/march/",
+"https://cararac.com/bolts_sizes/nissan/march.html"
+],
+"nota": "Centro 59.1 hasta 2002 y 60.1 después."
+},
+{
+"marca": "Nissan",
+"modelo": "Kicks (hasta 2024)",
+"alias": [
+"kicks",
+"kiks"
+],
+"desde": 2016,
+"hasta": 2024,
+"pernos": 4,
+"pcd": 100,
+"centro": 60.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/kicks/"
+],
+"nota": "Contradicción: hay fuentes con 5x114.3 en algunos mercados/años. Contar los huecos."
+},
+{
+"marca": "Nissan",
+"modelo": "Kicks (nueva generación)",
+"alias": [
+"kicks nueva",
+"kicks 2025",
+"kicks"
+],
+"desde": 2024,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+32,
+35
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/kicks/"
+],
+"nota": ""
+},
+{
+"marca": "Nissan",
+"modelo": "Qashqai",
+"alias": [
+"qashqai",
+"qasqai",
+"cashcai"
+],
+"desde": 2007,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+37,
+45
+],
+"aros_originales": [
+16,
+17,
+18,
+19
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/qashqai/",
+"https://cararac.com/bolts_sizes/nissan/qashqai.html"
+],
+"nota": "Algunos llevan rosca M12x1.5."
+},
+{
+"marca": "Nissan",
+"modelo": "X-Trail",
+"alias": [
+"x-trail",
+"xtrail",
+"x trail"
+],
+"desde": 2001,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+40,
+45
+],
+"aros_originales": [
+15,
+16,
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/x-trail/",
+"https://cararac.com/bolts_sizes/nissan/x-trail.html"
+],
+"nota": ""
+},
+{
+"marca": "Nissan",
+"modelo": "Frontier D22",
+"alias": [
+"frontier",
+"frontier vieja",
+"frontier d22"
+],
+"desde": 1998,
+"hasta": 2015,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100.3,
+"et_original": [
+18,
+30
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/frontier/",
+"https://cararac.com/bolts_sizes/nissan/frontier.html"
+],
+"nota": "OJO: la Frontier NP300 (2015+) y la Navara D40 son 6x114.3."
+},
+{
+"marca": "Nissan",
+"modelo": "Navara D40",
+"alias": [
+"navara",
+"frontier navara"
+],
+"desde": 2005,
+"hasta": 2016,
+"pernos": 6,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+20,
+40
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/navara/",
+"https://tirewheelguide.com/sizes/nissan/frontier/",
+"https://cararac.com/bolts_sizes/nissan/frontier.html"
+],
+"nota": ""
+},
+{
+"marca": "Nissan",
+"modelo": "Frontier NP300 / Navara D23",
+"alias": [
+"np300",
+"frontier np300",
+"navara np300",
+"frontier nueva",
+"navara nueva",
+"frontier",
+"navara"
+],
+"desde": 2015,
+"hasta": null,
+"pernos": 6,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+45,
+55
+],
+"aros_originales": [
+15,
+16,
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/np300-frontier/",
+"https://tirewheelguide.com/sizes/nissan/navara/",
+"https://cararac.com/bolts_sizes/nissan/frontier.html"
+],
+"nota": "6 huecos pero NO 6x139.7. Una NP300 4x4/4x2 de otros mercados (base D22) sigue siendo 6x139.7."
+},
+{
+"marca": "Nissan",
+"modelo": "Almera (N16)",
+"alias": [
+"almera"
+],
+"desde": 2000,
+"hasta": 2006,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+42,
+45
+],
+"aros_originales": [
+15
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/nissan/almera/"
+],
+"nota": "El Almera 1995-2000 es 4x100."
+},
+{
+"marca": "Mazda",
+"modelo": "3",
+"alias": [
+"mazda 3",
+"mazda3",
+"mazda tres"
+],
+"desde": 2003,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+45,
+52
+],
+"aros_originales": [
+15,
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/mazda3/",
+"https://cararac.com/bolts_sizes/mazda/3.html"
+],
+"nota": ""
+},
+{
+"marca": "Mazda",
+"modelo": "2",
+"alias": [
+"mazda 2",
+"mazda2"
+],
+"desde": 2007,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+38,
+50
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/mazda2/",
+"https://cararac.com/bolts_sizes/mazda/2.html"
+],
+"nota": "Hasta 2007 (primera) es 4x108; una fuente lista también 4x108 para 2007-2014."
+},
+{
+"marca": "Mazda",
+"modelo": "6",
+"alias": [
+"mazda 6",
+"mazda6"
+],
+"desde": 2002,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+42,
+60
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/mazda6/"
+],
+"nota": ""
+},
+{
+"marca": "Mazda",
+"modelo": "323 (hasta 1989)",
+"alias": [
+"323",
+"mazda 323"
+],
+"desde": 1980,
+"hasta": 1989,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 59.6,
+"et_original": [
+38,
+45
+],
+"aros_originales": [
+13
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/323/",
+"https://cararac.com/bolts_sizes/mazda/323.html"
+],
+"nota": ""
+},
+{
+"marca": "Mazda",
+"modelo": "323 (1990+)",
+"alias": [
+"323",
+"mazda 323",
+"323 lx"
+],
+"desde": 1990,
+"hasta": 2004,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+38,
+45
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/323/",
+"https://cararac.com/bolts_sizes/mazda/323.html"
+],
+"nota": "Versiones deportivas con aro 15-17 pueden ser 5x114.3."
+},
+{
+"marca": "Mazda",
+"modelo": "Allegro",
+"alias": [
+"allegro",
+"mazda allegro"
+],
+"desde": 1994,
+"hasta": 2007,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+40,
+45
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/allegro/"
+],
+"nota": ""
+},
+{
+"marca": "Mazda",
+"modelo": "BT-50 (hasta 2020)",
+"alias": [
+"bt50",
+"bt-50",
+"mazda bt50"
+],
+"desde": 2006,
+"hasta": 2020,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 93.1,
+"et_original": [
+45,
+55
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/bt-50/",
+"https://cararac.com/bolts_sizes/mazda/bt-50.html"
+],
+"nota": ""
+},
+{
+"marca": "Mazda",
+"modelo": "BT-50 (nueva)",
+"alias": [
+"bt50 nueva",
+"bt-50 nueva",
+"bt50 2021",
+"bt50",
+"bt-50"
+],
+"desde": 2021,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100.1,
+"et_original": [
+33,
+41
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/bt-50/"
+],
+"nota": "Contradicción en el centro: 100.1 en una fuente, 93.1 en otra. El PCD coincide."
+},
+{
+"marca": "Mazda",
+"modelo": "B2600 / B2200",
+"alias": [
+"b2600",
+"b2200",
+"mazda b2600",
+"bt 2600"
+],
+"desde": 1986,
+"hasta": 2006,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 93.1,
+"et_original": [
+10,
+15
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/b-series/",
+"https://cararac.com/bolts_sizes/mazda/b-series.html"
+],
+"nota": "La B-Series de EE.UU. (B2300/B3000/B4000, 1994-2010) es 5x114.3."
+},
+{
+"marca": "Mazda",
+"modelo": "CX-3",
+"alias": [
+"cx3",
+"cx-3"
+],
+"desde": 2015,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+48,
+50
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/cx-3/",
+"https://cararac.com/bolts_sizes/mazda/cx-3.html"
+],
+"nota": ""
+},
+{
+"marca": "Mazda",
+"modelo": "CX-30",
+"alias": [
+"cx30",
+"cx-30"
+],
+"desde": 2019,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/cx-30/",
+"https://cararac.com/bolts_sizes/mazda/cx-30.html"
+],
+"nota": ""
+},
+{
+"marca": "Mazda",
+"modelo": "CX-5",
+"alias": [
+"cx5",
+"cx-5"
+],
+"desde": 2011,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+45,
+50
+],
+"aros_originales": [
+17,
+18,
+19
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/cx-5/",
+"https://cararac.com/bolts_sizes/mazda/cx-5.html"
+],
+"nota": ""
+},
+{
+"marca": "Mazda",
+"modelo": "CX-7 / CX-9",
+"alias": [
+"cx7",
+"cx-7",
+"cx9",
+"cx-9"
+],
+"desde": 2006,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+45,
+55
+],
+"aros_originales": [
+17,
+18,
+19,
+20
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mazda/cx-7/",
+"https://tirewheelguide.com/sizes/mazda/cx-9/"
+],
+"nota": ""
+},
+{
+"marca": "Suzuki",
+"modelo": "Swift (2005+)",
+"alias": [
+"swift",
+"suzuki swift",
+"dzire",
+"swift dzire"
+],
+"desde": 2004,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+40,
+45
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/swift/",
+"https://cararac.com/bolts_sizes/suzuki/swift.html"
+],
+"nota": "Rosca M12x1.25 o M12x1.5 según el origen."
+},
+{
+"marca": "Suzuki",
+"modelo": "Swift Sport",
+"alias": [
+"swift sport"
+],
+"desde": 2005,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+45,
+50
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/swift-sport/",
+"https://cararac.com/bolts_sizes/suzuki/swift.html"
+],
+"nota": "OJO: el Swift normal es 4x100."
+},
+{
+"marca": "Suzuki",
+"modelo": "Forsa II / Swift 1989-2004",
+"alias": [
+"forsa",
+"forsa 2",
+"forza",
+"swift viejo",
+"chevrolet swift",
+"swift"
+],
+"desde": 1989,
+"hasta": 2004,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+13,
+14
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/swift/",
+"https://tirewheelguide.com/sizes/suzuki/cultus/",
+"https://cararac.com/bolts_sizes/geo/metro.html"
+],
+"nota": "Dato de sus gemelos Swift/Cultus/Geo Metro."
+},
+{
+"marca": "Suzuki",
+"modelo": "Forsa I",
+"alias": [
+"forsa",
+"forsa 1",
+"forza"
+],
+"desde": 1985,
+"hasta": 1988,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+12
+],
+"rosca": "M12x1.25",
+"confianza": "baja",
+"fuentes": [
+"https://vehicles.threepiece.us/vehicles/suzuki/forsa/1988/"
+],
+"nota": "Dato de EE.UU. leído solo en el resumen de búsqueda. El Forsa II es 4x114.3: medir."
+},
+{
+"marca": "Suzuki",
+"modelo": "Grand Vitara (clásico)",
+"alias": [
+"grand vitara",
+"gran vitara"
+],
+"desde": 1998,
+"hasta": 2005,
+"pernos": 5,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+0,
+25
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/grand-vitara/",
+"https://cararac.com/bolts_sizes/suzuki/grand-vitara.html"
+],
+"nota": ""
+},
+{
+"marca": "Suzuki",
+"modelo": "Grand Vitara SZ / nueva",
+"alias": [
+"grand vitara sz",
+"gran vitara sz",
+"grand vitara nueva",
+"grand vitara",
+"gran vitara"
+],
+"desde": 2006,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+45,
+46
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/grand-vitara/",
+"https://cararac.com/bolts_sizes/suzuki/grand-vitara.html"
+],
+"nota": "La de 2022+ usa rosca M12x1.5."
+},
+{
+"marca": "Suzuki",
+"modelo": "Vitara (nueva)",
+"alias": [
+"vitara nueva",
+"suzuki vitara",
+"vitara turbo",
+"vitara"
+],
+"desde": 2015,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+48,
+50
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/vitara/",
+"https://cararac.com/bolts_sizes/suzuki/vitara.html"
+],
+"nota": "OJO: el Vitara clásico es 5x139.7."
+},
+{
+"marca": "Suzuki",
+"modelo": "Jimny",
+"alias": [
+"jimny",
+"jimmy",
+"yimni"
+],
+"desde": 1998,
+"hasta": null,
+"pernos": 5,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+0,
+22
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/jimny/",
+"https://cararac.com/bolts_sizes/suzuki/jimny.html"
+],
+"nota": ""
+},
+{
+"marca": "Suzuki",
+"modelo": "SJ413 / Samurai",
+"alias": [
+"samurai",
+"sj410",
+"sj413",
+"suzuki sj"
+],
+"desde": 1984,
+"hasta": 1997,
+"pernos": 5,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+0,
+5
+],
+"aros_originales": [
+15
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/samurai/",
+"https://cararac.com/bolts_sizes/suzuki/samurai.html"
+],
+"nota": ""
+},
+{
+"marca": "Suzuki",
+"modelo": "Celerio",
+"alias": [
+"celerio"
+],
+"desde": 2009,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/celerio/",
+"https://cararac.com/bolts_sizes/suzuki/celerio.html"
+],
+"nota": ""
+},
+{
+"marca": "Suzuki",
+"modelo": "SX4 / S-Cross",
+"alias": [
+"sx4",
+"s-cross",
+"scross"
+],
+"desde": 2006,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+45,
+50
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/sx4/",
+"https://tirewheelguide.com/sizes/suzuki/s-cross/"
+],
+"nota": "Rosca M12x1.25 o M12x1.5 según el origen."
+},
+{
+"marca": "Suzuki",
+"modelo": "Baleno / Ignis / S-Presso / Ciaz",
+"alias": [
+"baleno",
+"ignis",
+"s-presso",
+"spresso",
+"ciaz"
+],
+"desde": 2014,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+35,
+45
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/baleno/",
+"https://tirewheelguide.com/sizes/suzuki/ignis/",
+"https://tirewheelguide.com/sizes/suzuki/s-presso/",
+"https://tirewheelguide.com/sizes/suzuki/ciaz/"
+],
+"nota": ""
+},
+{
+"marca": "Suzuki",
+"modelo": "Ertiga / XL7",
+"alias": [
+"ertiga",
+"xl7"
+],
+"desde": 2012,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+40,
+45
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/ertiga/",
+"https://tirewheelguide.com/sizes/suzuki/xl7/"
+],
+"nota": ""
+},
+{
+"marca": "Suzuki",
+"modelo": "Fronx",
+"alias": [
+"fronx"
+],
+"desde": 2023,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+16
+],
+"rosca": "M12x1.25",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/suzuki/fronx/"
+],
+"nota": "La fuente lista 4x100 y 5x114.3 para el mismo modelo. Medir."
+},
+{
+"marca": "Ford",
+"modelo": "Ranger (hasta 2011)",
+"alias": [
+"ranger",
+"ranger vieja"
+],
+"desde": 1998,
+"hasta": 2011,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 70.5,
+"et_original": [
+0,
+12
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "1/2-20 UNF",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/ranger/",
+"https://cararac.com/bolts_sizes/ford/ranger.html"
+],
+"nota": "En Latinoamérica la fuente lista 5x114.3 y 6x139.7 (centro 93.1) para estos años. Contar los huecos."
+},
+{
+"marca": "Ford",
+"modelo": "Ranger (2012+)",
+"alias": [
+"ranger",
+"ford ranger",
+"ranger nueva",
+"ranger raptor"
+],
+"desde": 2012,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 93.1,
+"et_original": [
+40,
+55
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/ranger/",
+"https://cararac.com/bolts_sizes/ford/ranger.html"
+],
+"nota": ""
+},
+{
+"marca": "Ford",
+"modelo": "F-150 (hasta 1996)",
+"alias": [
+"f150",
+"f-150",
+"f 150"
+],
+"desde": 1980,
+"hasta": 1996,
+"pernos": 5,
+"pcd": 139.7,
+"centro": 87.1,
+"et_original": [
+0,
+10
+],
+"aros_originales": [
+15
+],
+"rosca": "1/2-20 UNF",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/f-150/",
+"https://cararac.com/bolts_sizes/ford/f-150.html"
+],
+"nota": "Las fuentes consultadas cubren 1987-1996 con detalle."
+},
+{
+"marca": "Ford",
+"modelo": "F-150 (1997-2003)",
+"alias": [
+"f150",
+"f-150",
+"f150 triton"
+],
+"desde": 1997,
+"hasta": 2003,
+"pernos": 5,
+"pcd": 135,
+"centro": 87.1,
+"et_original": [
+14,
+15
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M14x2.0",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/f-150/",
+"https://cararac.com/bolts_sizes/ford/f-150.html"
+],
+"nota": "Algunas 1997-2000 usan rosca M12x1.75; existe la 'Heritage' 2004 con 5x135."
+},
+{
+"marca": "Ford",
+"modelo": "F-150 (2004-2014)",
+"alias": [
+"f150",
+"f-150",
+"fx4",
+"lariat"
+],
+"desde": 2004,
+"hasta": 2014,
+"pernos": 6,
+"pcd": 135,
+"centro": 87.1,
+"et_original": [
+34,
+44
+],
+"aros_originales": [
+17,
+18,
+20
+],
+"rosca": "M14x2.0",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/f-150/",
+"https://cararac.com/bolts_sizes/ford/f-150.html"
+],
+"nota": "6x135 NO es 6x139.7. La versión de carga pesada es 7x150."
+},
+{
+"marca": "Ford",
+"modelo": "F-150 (2015+)",
+"alias": [
+"f150",
+"f-150",
+"f150 nueva",
+"raptor"
+],
+"desde": 2015,
+"hasta": null,
+"pernos": 6,
+"pcd": 135,
+"centro": 87.1,
+"et_original": [
+34,
+44
+],
+"aros_originales": [
+17,
+18,
+20
+],
+"rosca": "M14x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/f-150/",
+"https://cararac.com/bolts_sizes/ford/f-150.html"
+],
+"nota": "6x135 NO es 6x139.7."
+},
+{
+"marca": "Ford",
+"modelo": "Explorer",
+"alias": [
+"explorer",
+"ford explorer"
+],
+"desde": 1990,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": null,
+"et_original": [
+10,
+47
+],
+"aros_originales": [
+15,
+16,
+17,
+18,
+20
+],
+"rosca": "1/2-20 UNF",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/explorer/",
+"https://cararac.com/bolts_sizes/ford/explorer.html"
+],
+"nota": "Centro 70.5 (63.4 en 2011-2019); rosca M14x1.5 desde 2020."
+},
+{
+"marca": "Ford",
+"modelo": "Escape (hasta 2012)",
+"alias": [
+"escape",
+"ford escape"
+],
+"desde": 2001,
+"hasta": 2012,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+40,
+50
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/escape/",
+"https://cararac.com/bolts_sizes/ford/escape.html"
+],
+"nota": ""
+},
+{
+"marca": "Ford",
+"modelo": "Escape (2013+)",
+"alias": [
+"escape",
+"escape nueva",
+"kuga"
+],
+"desde": 2013,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 63.4,
+"et_original": [
+50,
+52
+],
+"aros_originales": [
+17,
+18,
+19
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/escape/",
+"https://cararac.com/bolts_sizes/ford/escape.html"
+],
+"nota": ""
+},
+{
+"marca": "Ford",
+"modelo": "EcoSport",
+"alias": [
+"ecosport",
+"eco sport"
+],
+"desde": 2003,
+"hasta": 2023,
+"pernos": 4,
+"pcd": 108,
+"centro": 63.4,
+"et_original": [
+37,
+38
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/ecosport/",
+"https://cararac.com/bolts_sizes/ford/ecosport.html"
+],
+"nota": ""
+},
+{
+"marca": "Ford",
+"modelo": "Fiesta",
+"alias": [
+"fiesta",
+"ford fiesta"
+],
+"desde": 1989,
+"hasta": 2023,
+"pernos": 4,
+"pcd": 108,
+"centro": 63.4,
+"et_original": [
+30,
+52
+],
+"aros_originales": [
+13,
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/fiesta/",
+"https://cararac.com/bolts_sizes/ford/fiesta.html"
+],
+"nota": ""
+},
+{
+"marca": "Ford",
+"modelo": "Territory",
+"alias": [
+"territory"
+],
+"desde": 2019,
+"hasta": 2025,
+"pernos": 5,
+"pcd": 112,
+"centro": 57.1,
+"et_original": [
+38,
+40
+],
+"aros_originales": [
+17,
+18,
+19
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/territory/"
+],
+"nota": "El rediseño 2025+ figura 5x108 (centro 63.4)."
+},
+{
+"marca": "Ford",
+"modelo": "Edge (2015+)",
+"alias": [
+"edge"
+],
+"desde": 2015,
+"hasta": 2024,
+"pernos": 5,
+"pcd": 108,
+"centro": 63.4,
+"et_original": [
+52,
+55
+],
+"aros_originales": [
+18,
+19,
+20
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ford/edge/"
+],
+"nota": "La Edge 2006-2014 es 5x114.3."
+},
+{
+"marca": "Mitsubishi",
+"modelo": "L200 (hasta 2005)",
+"alias": [
+"l200",
+"l 200",
+"l200 vieja"
+],
+"desde": 1986,
+"hasta": 2005,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+0,
+22
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/l200/"
+],
+"nota": ""
+},
+{
+"marca": "Mitsubishi",
+"modelo": "L200 (2006+)",
+"alias": [
+"l200",
+"l200 sportero",
+"l200 triton",
+"sportero"
+],
+"desde": 2006,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 67.1,
+"et_original": [
+10,
+46
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/l200/"
+],
+"nota": "OJO: el centro cambió de 108.1 a 67.1. Existen 4x2 de chasis bajo con 5x114.3 en otros mercados."
+},
+{
+"marca": "Mitsubishi",
+"modelo": "Montero (hasta 1999)",
+"alias": [
+"montero",
+"montero viejo",
+"pajero"
+],
+"desde": 1982,
+"hasta": 1999,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+0,
+33
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/montero/",
+"https://cararac.com/bolts_sizes/mitsubishi/montero.html"
+],
+"nota": ""
+},
+{
+"marca": "Mitsubishi",
+"modelo": "Montero (2000+)",
+"alias": [
+"montero",
+"montero v6",
+"montero dakar",
+"pajero"
+],
+"desde": 2000,
+"hasta": 2021,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 67.1,
+"et_original": [
+38,
+46
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/montero/",
+"https://cararac.com/bolts_sizes/mitsubishi/montero.html"
+],
+"nota": "OJO: centro 67.1, distinto del Montero anterior."
+},
+{
+"marca": "Mitsubishi",
+"modelo": "Montero Sport (hasta 2008)",
+"alias": [
+"montero sport",
+"nativa"
+],
+"desde": 1996,
+"hasta": 2008,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+0,
+33
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/montero-sport/",
+"https://cararac.com/bolts_sizes/mitsubishi/montero.html"
+],
+"nota": ""
+},
+{
+"marca": "Mitsubishi",
+"modelo": "Montero Sport (2009+)",
+"alias": [
+"montero sport",
+"montero sport nuevo"
+],
+"desde": 2009,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 67.1,
+"et_original": [
+33,
+38
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/montero-sport/",
+"https://cararac.com/bolts_sizes/mitsubishi/montero.html"
+],
+"nota": ""
+},
+{
+"marca": "Mitsubishi",
+"modelo": "Outlander",
+"alias": [
+"outlander",
+"autlander"
+],
+"desde": 2003,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+33,
+46
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/outlander/",
+"https://cararac.com/bolts_sizes/mitsubishi/outlander.html"
+],
+"nota": "Desde 2021: centro 66.1 y rosca M12x1.25."
+},
+{
+"marca": "Mitsubishi",
+"modelo": "ASX",
+"alias": [
+"asx"
+],
+"desde": 2010,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+38,
+46
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/asx/",
+"https://cararac.com/bolts_sizes/mitsubishi/asx.html"
+],
+"nota": ""
+},
+{
+"marca": "Mitsubishi",
+"modelo": "Lancer (hasta 2002)",
+"alias": [
+"lancer",
+"lancer glx"
+],
+"desde": 1991,
+"hasta": 2002,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.1,
+"et_original": [
+40,
+48
+],
+"aros_originales": [
+13,
+14
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/lancer/",
+"https://cararac.com/bolts_sizes/mitsubishi/lancer.html"
+],
+"nota": ""
+},
+{
+"marca": "Mitsubishi",
+"modelo": "Lancer (2003-2007)",
+"alias": [
+"lancer"
+],
+"desde": 2003,
+"hasta": 2007,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.1,
+"et_original": [
+46,
+46
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/lancer/",
+"https://cararac.com/bolts_sizes/mitsubishi/lancer.html"
+],
+"nota": "Las fuentes listan 4x100, 4x114.3 y 5x114.3 para esta carrocería. Medir."
+},
+{
+"marca": "Mitsubishi",
+"modelo": "Lancer (2008+)",
+"alias": [
+"lancer",
+"lancer gt",
+"lancer evo x"
+],
+"desde": 2008,
+"hasta": 2017,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+40,
+48
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mitsubishi/lancer/",
+"https://cararac.com/bolts_sizes/mitsubishi/lancer.html"
+],
+"nota": ""
+},
+{
+"marca": "Volkswagen",
+"modelo": "Gol / Voyage / Saveiro / Parati",
+"alias": [
+"gol",
+"vw gol",
+"gol hatchback",
+"gol sedan",
+"voyage",
+"saveiro",
+"parati"
+],
+"desde": 1980,
+"hasta": 2024,
+"pernos": 4,
+"pcd": 100,
+"centro": 57.1,
+"et_original": [
+35,
+40
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/volkswagen/gol/",
+"https://tirewheelguide.com/sizes/volkswagen/voyage/",
+"https://tirewheelguide.com/sizes/volkswagen/saveiro/",
+"https://tirewheelguide.com/sizes/volkswagen/parati/"
+],
+"nota": ""
+},
+{
+"marca": "Volkswagen",
+"modelo": "Amarok",
+"alias": [
+"amarok",
+"vw amarok"
+],
+"desde": 2010,
+"hasta": null,
+"pernos": 5,
+"pcd": 120,
+"centro": 65.1,
+"et_original": [
+43,
+62
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/volkswagen/amarok/"
+],
+"nota": "La Amarok de base Ranger (2022+, otros mercados) es 6x139.7."
+},
+{
+"marca": "Volkswagen",
+"modelo": "Jetta (hasta 1998)",
+"alias": [
+"jetta",
+"jetta viejo",
+"vento"
+],
+"desde": 1984,
+"hasta": 1998,
+"pernos": 4,
+"pcd": 100,
+"centro": 57.1,
+"et_original": [
+35,
+42
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/volkswagen/jetta/",
+"https://cararac.com/bolts_sizes/volkswagen/jetta.html"
+],
+"nota": "Versiones VR6: 5x100."
+},
+{
+"marca": "Volkswagen",
+"modelo": "Jetta A4 / Bora",
+"alias": [
+"jetta",
+"bora",
+"jetta clasico"
+],
+"desde": 1999,
+"hasta": 2006,
+"pernos": 5,
+"pcd": 100,
+"centro": 57.1,
+"et_original": [
+33,
+47
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M14x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/volkswagen/jetta/",
+"https://cararac.com/bolts_sizes/volkswagen/jetta.html"
+],
+"nota": "El Jetta A4 'Clásico' siguió vendiéndose en paralelo en algunos países."
+},
+{
+"marca": "Volkswagen",
+"modelo": "Jetta (2005+)",
+"alias": [
+"jetta",
+"jetta nuevo",
+"jetta a6",
+"jetta gli",
+"vento"
+],
+"desde": 2005,
+"hasta": null,
+"pernos": 5,
+"pcd": 112,
+"centro": 57.1,
+"et_original": [
+45,
+54
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M14x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/volkswagen/jetta/",
+"https://cararac.com/bolts_sizes/volkswagen/jetta.html"
+],
+"nota": "OJO: el Jetta A4 es 5x100."
+},
+{
+"marca": "Volkswagen",
+"modelo": "Virtus / T-Cross / Nivus",
+"alias": [
+"virtus",
+"t-cross",
+"tcross",
+"t cross",
+"nivus"
+],
+"desde": 2017,
+"hasta": null,
+"pernos": 5,
+"pcd": 100,
+"centro": 57.1,
+"et_original": [
+35,
+51
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/volkswagen/virtus/",
+"https://tirewheelguide.com/sizes/volkswagen/t-cross/",
+"https://tirewheelguide.com/sizes/volkswagen/nivus/"
+],
+"nota": ""
+},
+{
+"marca": "Volkswagen",
+"modelo": "Polo (2002+)",
+"alias": [
+"polo"
+],
+"desde": 2002,
+"hasta": null,
+"pernos": 5,
+"pcd": 100,
+"centro": 57.1,
+"et_original": [
+35,
+51
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/volkswagen/polo/"
+],
+"nota": "El Polo hasta 2001 es 4x100."
+},
+{
+"marca": "Volkswagen",
+"modelo": "Tiguan",
+"alias": [
+"tiguan"
+],
+"desde": 2007,
+"hasta": null,
+"pernos": 5,
+"pcd": 112,
+"centro": 57.1,
+"et_original": [
+30,
+45
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M14x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/volkswagen/tiguan/",
+"https://cararac.com/bolts_sizes/volkswagen/tiguan.html"
+],
+"nota": ""
+},
+{
+"marca": "Volkswagen",
+"modelo": "Escarabajo (4 huecos)",
+"alias": [
+"escarabajo",
+"pichirilo",
+"vw escarabajo",
+"beetle clasico",
+"fusca"
+],
+"desde": 1968,
+"hasta": 2003,
+"pernos": 4,
+"pcd": 130,
+"centro": 78.6,
+"et_original": [
+15,
+20
+],
+"aros_originales": [
+15
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/volkswagen/sedan/",
+"https://tirewheelguide.com/sizes/volkswagen/beetle/",
+"https://www.performanceplustire.com/Blog/classic-vw-beetle-wheels-tires"
+],
+"nota": "Cambio en 1968 según fuentes de EE.UU./Europa; no se confirmó la fecha para los de México o Brasil. Contar los huecos."
+},
+{
+"marca": "Volkswagen",
+"modelo": "Escarabajo (5 huecos)",
+"alias": [
+"escarabajo",
+"escarabajo viejo"
+],
+"desde": 1946,
+"hasta": 1967,
+"pernos": 5,
+"pcd": 205,
+"centro": null,
+"et_original": [],
+"aros_originales": [],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://www.performanceplustire.com/Blog/classic-vw-beetle-wheels-tires"
+],
+"nota": "Una fuente extiende el 5x205 hasta 1969."
+},
+{
+"marca": "Renault",
+"modelo": "Duster",
+"alias": [
+"duster",
+"renault duster"
+],
+"desde": 2010,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+48,
+50
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/renault/duster/",
+"https://cararac.com/bolts_sizes/renault/duster.html"
+],
+"nota": "OJO: Logan, Sandero y Stepway son 4x100."
+},
+{
+"marca": "Renault",
+"modelo": "Oroch",
+"alias": [
+"oroch",
+"duster oroch"
+],
+"desde": 2015,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+48,
+50
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/renault/duster-oroch/",
+"https://tirewheelguide.com/sizes/renault/oroch/",
+"https://cararac.com/bolts_sizes/renault/duster.html"
+],
+"nota": ""
+},
+{
+"marca": "Renault",
+"modelo": "Logan",
+"alias": [
+"logan",
+"renault logan"
+],
+"desde": 2004,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 60.1,
+"et_original": [
+40,
+50
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/renault/logan/"
+],
+"nota": ""
+},
+{
+"marca": "Renault",
+"modelo": "Sandero",
+"alias": [
+"sandero",
+"renault sandero"
+],
+"desde": 2007,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 60.1,
+"et_original": [
+40,
+50
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/renault/sandero/",
+"https://cararac.com/bolts_sizes/renault/sandero.html"
+],
+"nota": ""
+},
+{
+"marca": "Renault",
+"modelo": "Stepway",
+"alias": [
+"stepway",
+"sandero stepway",
+"step way"
+],
+"desde": 2008,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 60.1,
+"et_original": [
+36,
+43
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/renault/sandero-stepway/",
+"https://tirewheelguide.com/sizes/renault/stepway/"
+],
+"nota": ""
+},
+{
+"marca": "Renault",
+"modelo": "Kwid",
+"alias": [
+"kwid",
+"kuid"
+],
+"desde": 2016,
+"hasta": null,
+"pernos": 3,
+"pcd": 100,
+"centro": 60.1,
+"et_original": [
+37,
+40
+],
+"aros_originales": [
+13,
+14
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/renault/kwid/",
+"https://cararac.com/bolts_sizes/renault/kwid.html"
+],
+"nota": "Solo 3 huecos. La misma fuente lista 4x100 en variantes desde 2019 (posible eléctrico) y otra 4x114.3: contar los huecos."
+},
+{
+"marca": "Renault",
+"modelo": "Clio / Symbol",
+"alias": [
+"clio",
+"symbol",
+"clio symbol"
+],
+"desde": 1998,
+"hasta": 2020,
+"pernos": 4,
+"pcd": 100,
+"centro": 60.1,
+"et_original": [
+36,
+50
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/renault/clio/",
+"https://tirewheelguide.com/sizes/renault/symbol/",
+"https://cararac.com/bolts_sizes/renault/clio.html"
+],
+"nota": ""
+},
+{
+"marca": "Renault",
+"modelo": "Megane II",
+"alias": [
+"megane",
+"megan"
+],
+"desde": 2002,
+"hasta": 2009,
+"pernos": 4,
+"pcd": 100,
+"centro": 60.1,
+"et_original": [
+45,
+49
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/renault/megane/",
+"https://cararac.com/bolts_sizes/renault/megane.html"
+],
+"nota": "Las fuentes listan además 5x108 y 5x114.3. Contar los huecos."
+},
+{
+"marca": "Renault",
+"modelo": "Koleos",
+"alias": [
+"koleos"
+],
+"desde": 2007,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+35,
+40
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/renault/koleos/",
+"https://cararac.com/bolts_sizes/renault/koleos.html"
+],
+"nota": ""
+},
+{
+"marca": "Peugeot",
+"modelo": "206",
+"alias": [
+"206",
+"peugeot 206"
+],
+"desde": 1998,
+"hasta": 2010,
+"pernos": 4,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+25,
+34
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/peugeot/206/",
+"https://cararac.com/bolts_sizes/peugeot/206.html"
+],
+"nota": ""
+},
+{
+"marca": "Peugeot",
+"modelo": "207",
+"alias": [
+"207",
+"peugeot 207",
+"207 compact"
+],
+"desde": 2006,
+"hasta": 2014,
+"pernos": 4,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+20,
+34
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/peugeot/207/"
+],
+"nota": ""
+},
+{
+"marca": "Peugeot",
+"modelo": "208",
+"alias": [
+"208",
+"peugeot 208"
+],
+"desde": 2012,
+"hasta": null,
+"pernos": 4,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+15,
+32
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/peugeot/208/",
+"https://cararac.com/bolts_sizes/peugeot/208.html"
+],
+"nota": ""
+},
+{
+"marca": "Peugeot",
+"modelo": "301",
+"alias": [
+"301",
+"peugeot 301"
+],
+"desde": 2012,
+"hasta": 2023,
+"pernos": 4,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+23,
+29
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/peugeot/301/",
+"https://cararac.com/bolts_sizes/peugeot/301.html"
+],
+"nota": ""
+},
+{
+"marca": "Peugeot",
+"modelo": "2008",
+"alias": [
+"peugeot 2008"
+],
+"desde": 2013,
+"hasta": null,
+"pernos": 4,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+18,
+35
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/peugeot/2008/",
+"https://cararac.com/bolts_sizes/peugeot/2008.html"
+],
+"nota": ""
+},
+{
+"marca": "Peugeot",
+"modelo": "3008 (primera)",
+"alias": [
+"3008"
+],
+"desde": 2009,
+"hasta": 2016,
+"pernos": 4,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+25,
+32
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/peugeot/3008/",
+"https://cararac.com/bolts_sizes/peugeot/3008.html"
+],
+"nota": "OJO: desde 2017 es 5x108."
+},
+{
+"marca": "Peugeot",
+"modelo": "3008 (2017+)",
+"alias": [
+"3008",
+"3008 nueva"
+],
+"desde": 2017,
+"hasta": 2024,
+"pernos": 5,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+38,
+50
+],
+"aros_originales": [
+17,
+18,
+19
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/peugeot/3008/",
+"https://cararac.com/bolts_sizes/peugeot/3008.html"
+],
+"nota": ""
+},
+{
+"marca": "Peugeot",
+"modelo": "Landtrek",
+"alias": [
+"landtrek",
+"land trek"
+],
+"desde": 2020,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 106.1,
+"et_original": [
+30,
+30
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/peugeot/landtrek/"
+],
+"nota": ""
+},
+{
+"marca": "Citroën",
+"modelo": "C3",
+"alias": [
+"c3",
+"citroen c3"
+],
+"desde": 2002,
+"hasta": null,
+"pernos": 4,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+19,
+32
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/citroen/c3/",
+"https://cararac.com/bolts_sizes/citroen/c3.html"
+],
+"nota": "La C3 europea 2024+ lleva ET 42."
+},
+{
+"marca": "Citroën",
+"modelo": "C-Elysée",
+"alias": [
+"c elysee",
+"c-elysee",
+"celysee",
+"elysee"
+],
+"desde": 2012,
+"hasta": 2022,
+"pernos": 4,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+20,
+29
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/citroen/c-elysee/",
+"https://cararac.com/bolts_sizes/citroen/c-elysee.html"
+],
+"nota": ""
+},
+{
+"marca": "Datsun",
+"modelo": "1200 / 120Y",
+"alias": [
+"datsun",
+"datsun 1200",
+"datsun 120y",
+"camioneta datsun",
+"datsun 1000"
+],
+"desde": 1970,
+"hasta": 1985,
+"pernos": 4,
+"pcd": 114.3,
+"centro": null,
+"et_original": [],
+"aros_originales": [],
+"rosca": "M12x1.25",
+"confianza": "baja",
+"fuentes": [
+"https://ratsun.net/topic/59326-b110-correct-offset/"
+],
+"nota": "Única referencia: un aro de repuesto anunciado para Datsun 1000/1200. Las camionetas Datsun grandes (720) figuran 6x139.7. Medir."
+},
+{
+"marca": "Fiat",
+"modelo": "Uno / Palio / Siena / Mobi",
+"alias": [
+"fiat uno",
+"palio",
+"siena",
+"mobi",
+"palio adventure"
+],
+"desde": 1983,
+"hasta": null,
+"pernos": 4,
+"pcd": 98,
+"centro": 58.1,
+"et_original": [
+34,
+46
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/fiat/uno/",
+"https://tirewheelguide.com/sizes/fiat/palio/",
+"https://tirewheelguide.com/sizes/fiat/siena/",
+"https://tirewheelguide.com/sizes/fiat/mobi/",
+"https://cararac.com/bolts_sizes/fiat/uno.html"
+],
+"nota": "4x98 NO es 4x100: no se intercambian."
+},
+{
+"marca": "Fiat",
+"modelo": "500",
+"alias": [
+"fiat 500",
+"cinquecento"
+],
+"desde": 2007,
+"hasta": null,
+"pernos": 4,
+"pcd": 98,
+"centro": 58.1,
+"et_original": [
+35,
+41
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/fiat/500/",
+"https://cararac.com/bolts_sizes/fiat/500.html"
+],
+"nota": ""
+},
+{
+"marca": "Great Wall",
+"modelo": "Wingle 5",
+"alias": [
+"wingle",
+"wingle 5",
+"great wall wingle"
+],
+"desde": 2011,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100.1,
+"et_original": [
+38,
+40
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/great-wall/wingle-5/",
+"https://cararac.com/bolts_sizes/great-wall/wingle.html"
+],
+"nota": ""
+},
+{
+"marca": "Great Wall",
+"modelo": "Wingle 7",
+"alias": [
+"wingle 7"
+],
+"desde": 2018,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100.1,
+"et_original": [
+38,
+38
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/great-wall/wingle-7/"
+],
+"nota": ""
+},
+{
+"marca": "Great Wall",
+"modelo": "Poer",
+"alias": [
+"poer",
+"gwm poer",
+"great wall poer"
+],
+"desde": 2021,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100.1,
+"et_original": [
+42,
+42
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/great-wall/poer/"
+],
+"nota": ""
+},
+{
+"marca": "Great Wall",
+"modelo": "M4",
+"alias": [
+"m4",
+"great wall m4",
+"haval m4"
+],
+"desde": 2012,
+"hasta": 2023,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+39,
+39
+],
+"aros_originales": [
+16
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/great-wall/m4/"
+],
+"nota": ""
+},
+{
+"marca": "Great Wall",
+"modelo": "Haval H5 / Hover H5",
+"alias": [
+"h5",
+"haval h5",
+"hover h5",
+"great wall h5"
+],
+"desde": 2010,
+"hasta": 2023,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100.1,
+"et_original": [
+33,
+38
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/haval/h5/",
+"https://tirewheelguide.com/sizes/great-wall/hover-h5/"
+],
+"nota": "Es SUV con 6 huecos. La H5 nueva (2023+) también es 6x139.7, con rosca M12x1.5."
+},
+{
+"marca": "Great Wall",
+"modelo": "Hover / Hover H3",
+"alias": [
+"hover",
+"h3",
+"haval h3"
+],
+"desde": 2005,
+"hasta": 2015,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 100,
+"et_original": [
+35,
+46
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/great-wall/hover/"
+],
+"nota": "La fuente cubre Hover 2005-2010; H3 inferido."
+},
+{
+"marca": "Haval",
+"modelo": "H6 (hasta 2020)",
+"alias": [
+"h6",
+"haval h6",
+"h6 sport",
+"h6 coupe"
+],
+"desde": 2013,
+"hasta": 2020,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 64.1,
+"et_original": [
+35,
+50
+],
+"aros_originales": [
+17,
+18,
+19
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/haval/h6/",
+"https://cararac.com/bolts_sizes/haval/h6.html"
+],
+"nota": ""
+},
+{
+"marca": "Haval",
+"modelo": "H6 (tercera)",
+"alias": [
+"h6",
+"h6 nueva",
+"h6 hibrida",
+"h6 hev",
+"h6 gt"
+],
+"desde": 2021,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 66.6,
+"et_original": [
+35,
+40
+],
+"aros_originales": [
+18,
+19
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/haval/h6/"
+],
+"nota": ""
+},
+{
+"marca": "Haval",
+"modelo": "Jolion",
+"alias": [
+"jolion",
+"yolion",
+"haval jolion"
+],
+"desde": 2021,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 66.6,
+"et_original": [
+37,
+37
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/haval/jolion/"
+],
+"nota": ""
+},
+{
+"marca": "Haval",
+"modelo": "H2",
+"alias": [
+"h2",
+"haval h2"
+],
+"desde": 2014,
+"hasta": 2021,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+35,
+35
+],
+"aros_originales": [
+18
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/haval/h2/",
+"https://cararac.com/bolts_sizes/haval/h2.html"
+],
+"nota": ""
+},
+{
+"marca": "JAC",
+"modelo": "T6",
+"alias": [
+"t6",
+"jac t6"
+],
+"desde": 2015,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 106.1,
+"et_original": [
+30,
+30
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jac/t6/"
+],
+"nota": "La misma fuente lista una versión latinoamericana 2.0 (2015-2022) con 5x114.3; parece error de datos. Contar los huecos."
+},
+{
+"marca": "JAC",
+"modelo": "T8",
+"alias": [
+"t8",
+"jac t8",
+"t8 pro"
+],
+"desde": 2018,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 106.1,
+"et_original": [
+30,
+30
+],
+"aros_originales": [
+18
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jac/t8/",
+"https://tirewheelguide.com/sizes/jac/t8-pro/"
+],
+"nota": "Una T8 2014-2016 figura 5x120. La T8 Pro usa rosca M12x1.5."
+},
+{
+"marca": "JAC",
+"modelo": "S2",
+"alias": [
+"s2",
+"jac s2"
+],
+"desde": 2018,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 54.1,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": null,
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jac/s2/"
+],
+"nota": ""
+},
+{
+"marca": "JAC",
+"modelo": "S3",
+"alias": [
+"s3",
+"jac s3"
+],
+"desde": 2014,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 54.1,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jac/s3/"
+],
+"nota": ""
+},
+{
+"marca": "JAC",
+"modelo": "JS4",
+"alias": [
+"js4",
+"jac js4"
+],
+"desde": 2021,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 54.1,
+"et_original": [
+38,
+40
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jac/js4/"
+],
+"nota": ""
+},
+{
+"marca": "JAC",
+"modelo": "S5",
+"alias": [
+"s5",
+"jac s5"
+],
+"desde": 2013,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+42,
+48
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jac/s5/"
+],
+"nota": ""
+},
+{
+"marca": "Chery",
+"modelo": "Tiggo (primera)",
+"alias": [
+"tiggo",
+"tiggo viejo",
+"chery tiggo"
+],
+"desde": 2005,
+"hasta": 2016,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+33,
+45
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chery/tiggo/"
+],
+"nota": "OJO: los Tiggo 2, 4, 5, 7 y 8 son 5x108."
+},
+{
+"marca": "Chery",
+"modelo": "Tiggo 2 / 2 Pro",
+"alias": [
+"tiggo 2",
+"tigo 2",
+"tiggo 2 pro"
+],
+"desde": 2017,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+37,
+37
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chery/tiggo-2/",
+"https://tirewheelguide.com/sizes/chery/tiggo-2-pro/"
+],
+"nota": ""
+},
+{
+"marca": "Chery",
+"modelo": "Tiggo 3",
+"alias": [
+"tiggo 3",
+"tigo 3"
+],
+"desde": 2014,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 60.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chery/tiggo-3/",
+"https://cararac.com/bolts_sizes/chery/tiggo-3.html"
+],
+"nota": "La misma fuente lista también 5x114.3 alrededor de 2018. Medir."
+},
+{
+"marca": "Chery",
+"modelo": "Tiggo 4 / 4 Pro",
+"alias": [
+"tiggo 4",
+"tigo 4",
+"tiggo 4 pro"
+],
+"desde": 2017,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 60.1,
+"et_original": [
+33,
+33
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chery/tiggo-4/",
+"https://tirewheelguide.com/sizes/chery/tiggo-4-pro/"
+],
+"nota": "Las de 2024+ pueden traer centro 65.1 y rosca M14x1.5."
+},
+{
+"marca": "Chery",
+"modelo": "Tiggo 5",
+"alias": [
+"tiggo 5",
+"tigo 5"
+],
+"desde": 2014,
+"hasta": 2021,
+"pernos": 5,
+"pcd": 108,
+"centro": null,
+"et_original": [],
+"aros_originales": [],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chery/tiggo-5/",
+"https://cararac.com/bolts_sizes/chery/tiggo-5.html"
+],
+"nota": ""
+},
+{
+"marca": "Chery",
+"modelo": "Tiggo 7 / 7 Pro",
+"alias": [
+"tiggo 7",
+"tigo 7",
+"tiggo 7 pro",
+"tiggo 7 pro max"
+],
+"desde": 2016,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 60.1,
+"et_original": [
+33,
+52
+],
+"aros_originales": [
+17,
+18,
+19
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chery/tiggo-7/",
+"https://tirewheelguide.com/sizes/chery/tiggo-7-pro/"
+],
+"nota": "Las recientes pueden traer centro 65.1 y rosca M14x1.5."
+},
+{
+"marca": "Chery",
+"modelo": "Tiggo 8 / 8 Pro",
+"alias": [
+"tiggo 8",
+"tigo 8",
+"tiggo 8 pro",
+"tiggo 8 pro max"
+],
+"desde": 2018,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 60.1,
+"et_original": [
+45,
+47
+],
+"aros_originales": [
+17,
+18,
+19
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chery/tiggo-8/",
+"https://tirewheelguide.com/sizes/chery/tiggo-8-pro/"
+],
+"nota": ""
+},
+{
+"marca": "Chery",
+"modelo": "Arrizo 3 / 5 / 6",
+"alias": [
+"arrizo",
+"arrizo 3",
+"arrizo 5",
+"arrizo 6"
+],
+"desde": 2016,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 65.1,
+"et_original": [
+43,
+47
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chery/arrizo-3/",
+"https://tirewheelguide.com/sizes/chery/arrizo-5/",
+"https://tirewheelguide.com/sizes/chery/arrizo-6/"
+],
+"nota": ""
+},
+{
+"marca": "Chery",
+"modelo": "QQ / QQ3",
+"alias": [
+"qq",
+"chery qq",
+"qq3"
+],
+"desde": 2003,
+"hasta": 2023,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 69.1,
+"et_original": [
+45,
+53
+],
+"aros_originales": [
+13,
+14
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/chery/qq/",
+"https://tirewheelguide.com/sizes/chery/qq3/"
+],
+"nota": "El QQ6 es 4x100."
+},
+{
+"marca": "DFSK",
+"modelo": "Glory 580 / 560 / 500 / 600",
+"alias": [
+"glory 580",
+"glory",
+"dfsk 580",
+"glory 560",
+"glory 500",
+"glory 600"
+],
+"desde": 2018,
+"hasta": null,
+"pernos": 5,
+"pcd": 110,
+"centro": 67.1,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/dfsk/580/",
+"https://tirewheelguide.com/sizes/dfsk/560/",
+"https://tirewheelguide.com/sizes/dfsk/500/",
+"https://tirewheelguide.com/sizes/dfsk/600/"
+],
+"nota": "5x110 (no 5x108 ni 5x114.3). Una sola base de datos lo publica: medir el primero que llegue."
+},
+{
+"marca": "DFSK",
+"modelo": "Glory 330",
+"alias": [
+"glory 330",
+"dfsk 330",
+"330s"
+],
+"desde": 2014,
+"hasta": null,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+40,
+41
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/dfsk/330/",
+"https://tirewheelguide.com/sizes/dfsk/330s/"
+],
+"nota": ""
+},
+{
+"marca": "Changan",
+"modelo": "CS15",
+"alias": [
+"cs15",
+"changan cs15"
+],
+"desde": 2016,
+"hasta": null,
+"pernos": 5,
+"pcd": 110,
+"centro": 63.3,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/changan/cs15/",
+"https://cararac.com/bolts_sizes/changan/cs15.html"
+],
+"nota": ""
+},
+{
+"marca": "Changan",
+"modelo": "CS35",
+"alias": [
+"cs35",
+"changan cs35"
+],
+"desde": 2012,
+"hasta": 2023,
+"pernos": 5,
+"pcd": 110,
+"centro": 67.1,
+"et_original": [
+51,
+51
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/changan/cs35/"
+],
+"nota": ""
+},
+{
+"marca": "Changan",
+"modelo": "CS35 Plus",
+"alias": [
+"cs35 plus"
+],
+"desde": 2018,
+"hasta": null,
+"pernos": 5,
+"pcd": 110,
+"centro": 63.3,
+"et_original": [
+46,
+46
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/changan/cs35-plus/"
+],
+"nota": ""
+},
+{
+"marca": "Changan",
+"modelo": "CS55 / CS55 Plus",
+"alias": [
+"cs55",
+"cs55 plus",
+"changan cs55"
+],
+"desde": 2017,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+42,
+45
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/changan/cs55/",
+"https://tirewheelguide.com/sizes/changan/cs55-plus/"
+],
+"nota": "OJO: CS15 y CS35 son 5x110."
+},
+{
+"marca": "Changan",
+"modelo": "Hunter",
+"alias": [
+"hunter",
+"changan hunter"
+],
+"desde": 2019,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 106.1,
+"et_original": [],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/changan/hunter/"
+],
+"nota": ""
+},
+{
+"marca": "Changan",
+"modelo": "Alsvin / Benni",
+"alias": [
+"alsvin",
+"benni"
+],
+"desde": 2006,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+38,
+48
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/changan/alsvin/",
+"https://tirewheelguide.com/sizes/changan/benni/"
+],
+"nota": ""
+},
+{
+"marca": "Jetour",
+"modelo": "X70 / X70 Plus",
+"alias": [
+"x70",
+"jetour x70",
+"jetour",
+"x70 plus"
+],
+"desde": 2018,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 60.1,
+"et_original": [
+33,
+45
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jetour/x70/",
+"https://tirewheelguide.com/sizes/jetour/x70-plus/"
+],
+"nota": ""
+},
+{
+"marca": "Jetour",
+"modelo": "Dashing",
+"alias": [
+"dashing",
+"jetour dashing"
+],
+"desde": 2022,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 60.1,
+"et_original": [
+38,
+43
+],
+"aros_originales": [
+18,
+19
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jetour/dashing/"
+],
+"nota": ""
+},
+{
+"marca": "Jetour",
+"modelo": "T1 / T2",
+"alias": [
+"jetour t2",
+"jetour t1"
+],
+"desde": 2024,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 60.1,
+"et_original": [
+34,
+39
+],
+"aros_originales": [
+18,
+19
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jetour/t1/",
+"https://tirewheelguide.com/sizes/jetour/t2/"
+],
+"nota": ""
+},
+{
+"marca": "MG",
+"modelo": "3 (hasta 2024)",
+"alias": [
+"mg3",
+"mg 3"
+],
+"desde": 2011,
+"hasta": 2024,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.1,
+"et_original": [
+45,
+50
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mg/3/"
+],
+"nota": "El MG3 híbrido nuevo (2024+) es 5x112."
+},
+{
+"marca": "MG",
+"modelo": "3 (nuevo híbrido)",
+"alias": [
+"mg3 hibrido",
+"mg 3 hybrid",
+"mg3 nuevo",
+"mg3"
+],
+"desde": 2024,
+"hasta": null,
+"pernos": 5,
+"pcd": 112,
+"centro": 57.1,
+"et_original": [
+45,
+50
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mg/3/"
+],
+"nota": ""
+},
+{
+"marca": "MG",
+"modelo": "ZS",
+"alias": [
+"zs",
+"mg zs"
+],
+"desde": 2017,
+"hasta": 2024,
+"pernos": 5,
+"pcd": 100,
+"centro": null,
+"et_original": [
+38,
+41
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mg/zs/"
+],
+"nota": "Contradicción en el centro: 56.1 o 57.1. El PCD 5x100 coincide."
+},
+{
+"marca": "MG",
+"modelo": "ZS (nuevo)",
+"alias": [
+"zs nuevo",
+"zs hibrido",
+"mg zs 2025",
+"zs",
+"mg zs"
+],
+"desde": 2024,
+"hasta": null,
+"pernos": 5,
+"pcd": 112,
+"centro": 57.1,
+"et_original": [
+38,
+41
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mg/zs/"
+],
+"nota": "OJO: el ZS anterior es 5x100."
+},
+{
+"marca": "MG",
+"modelo": "5",
+"alias": [
+"mg5",
+"mg 5"
+],
+"desde": 2020,
+"hasta": null,
+"pernos": 5,
+"pcd": 112,
+"centro": 57.1,
+"et_original": [
+39,
+41
+],
+"aros_originales": [
+15,
+16,
+17
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mg/5/"
+],
+"nota": "El MG5 2012-2019 es 5x100."
+},
+{
+"marca": "MG",
+"modelo": "HS / RX5",
+"alias": [
+"hs",
+"mg hs",
+"rx5",
+"mg rx5"
+],
+"desde": 2018,
+"hasta": null,
+"pernos": 5,
+"pcd": 112,
+"centro": null,
+"et_original": [
+38,
+41
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mg/hs/",
+"https://tirewheelguide.com/sizes/mg/rx5/"
+],
+"nota": "Centro 57.1 o 66.6 según la versión."
+},
+{
+"marca": "BYD",
+"modelo": "F3 / F0",
+"alias": [
+"f3",
+"byd f3",
+"f0"
+],
+"desde": 2005,
+"hasta": 2022,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+38,
+46
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/byd/f3/",
+"https://tirewheelguide.com/sizes/byd/f0/",
+"https://cararac.com/bolts_sizes/byd/f3.html"
+],
+"nota": ""
+},
+{
+"marca": "BYD",
+"modelo": "Yuan Plus / Yuan Pro / Yuan Up",
+"alias": [
+"yuan",
+"yuan plus",
+"yuan pro",
+"byd yuan",
+"yuan up"
+],
+"desde": 2021,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+40,
+45
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/byd/yuan-plus/",
+"https://tirewheelguide.com/sizes/byd/yuan-pro/",
+"https://tirewheelguide.com/sizes/byd/yuan-up/"
+],
+"nota": ""
+},
+{
+"marca": "BYD",
+"modelo": "Song Plus / Song Pro",
+"alias": [
+"song",
+"song plus",
+"song pro",
+"byd song"
+],
+"desde": 2020,
+"hasta": null,
+"pernos": 5,
+"pcd": 120,
+"centro": 64.1,
+"et_original": [
+40,
+45
+],
+"aros_originales": [
+18,
+19
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/byd/song-plus/",
+"https://tirewheelguide.com/sizes/byd/song-pro/"
+],
+"nota": ""
+},
+{
+"marca": "BYD",
+"modelo": "Seagull / Dolphin Mini",
+"alias": [
+"seagull",
+"dolphin mini"
+],
+"desde": 2023,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 54.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/byd/seagull/",
+"https://tirewheelguide.com/sizes/byd/dolphin-mini/"
+],
+"nota": ""
+},
+{
+"marca": "BYD",
+"modelo": "Dolphin",
+"alias": [
+"dolphin",
+"byd dolphin"
+],
+"desde": 2021,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 60.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/byd/dolphin/"
+],
+"nota": "La fuente lista también 4x100. Contar los huecos."
+},
+{
+"marca": "BYD",
+"modelo": "Shark",
+"alias": [
+"shark",
+"byd shark"
+],
+"desde": 2024,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": null,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+18
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/byd/shark/",
+"https://tirewheelguide.com/sizes/byd/shark-6/"
+],
+"nota": "Centro 66.1 o 64.1 según la ficha."
+},
+{
+"marca": "GAC",
+"modelo": "GS3 / Emzoom",
+"alias": [
+"gs3",
+"gac gs3",
+"emzoom"
+],
+"desde": 2017,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 59.5,
+"et_original": [
+41,
+44
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/gac/trumpchi-gs3/",
+"https://tirewheelguide.com/sizes/gac/emzoom/"
+],
+"nota": ""
+},
+{
+"marca": "GAC",
+"modelo": "GS4 / Emkoo",
+"alias": [
+"gs4",
+"gac gs4",
+"emkoo"
+],
+"desde": 2015,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 59.5,
+"et_original": [
+49,
+51
+],
+"aros_originales": [
+18,
+19
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/gac/trumpchi-gs4/",
+"https://tirewheelguide.com/sizes/gac/emkoo/"
+],
+"nota": ""
+},
+{
+"marca": "GAC",
+"modelo": "GS8",
+"alias": [
+"gs8",
+"gac gs8"
+],
+"desde": 2016,
+"hasta": null,
+"pernos": 5,
+"pcd": 120,
+"centro": 59.5,
+"et_original": [
+41,
+45
+],
+"aros_originales": [
+18,
+19
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/gac/trumpchi-gs8/"
+],
+"nota": ""
+},
+{
+"marca": "Dongfeng",
+"modelo": "Rich (anterior)",
+"alias": [
+"dongfeng rich",
+"rich",
+"dongfeng"
+],
+"desde": 2005,
+"hasta": 2022,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+30,
+30
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/dongfeng/rich-pickup/"
+],
+"nota": ""
+},
+{
+"marca": "Dongfeng",
+"modelo": "Rich 6",
+"alias": [
+"rich 6",
+"dongfeng rich 6"
+],
+"desde": 2018,
+"hasta": null,
+"pernos": 6,
+"pcd": 114.3,
+"centro": 66.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.25",
+"confianza": "baja",
+"fuentes": [
+"https://tirewheelguide.com/sizes/dongfeng/rich-6/"
+],
+"nota": "La misma fuente lista también 6x139.7 (centro 108.1). Medir."
+},
+{
+"marca": "JMC",
+"modelo": "Vigus",
+"alias": [
+"vigus",
+"jmc vigus",
+"jmc"
+],
+"desde": 2015,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+38,
+38
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jmc/vigus/",
+"https://tirewheelguide.com/sizes/jmc/vigus-plus/"
+],
+"nota": ""
+},
+{
+"marca": "Foton",
+"modelo": "Tunland",
+"alias": [
+"tunland",
+"foton tunland",
+"foton"
+],
+"desde": 2012,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 108.1,
+"et_original": [
+30,
+30
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/foton/tunland/",
+"https://tirewheelguide.com/sizes/foton/tunland-g7/"
+],
+"nota": "La Tunland V9 figura con centro 100.1."
+},
+{
+"marca": "SWM",
+"modelo": "G01 / G05",
+"alias": [
+"swm",
+"g01",
+"g05",
+"swm g01"
+],
+"desde": 2019,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": null,
+"et_original": [],
+"aros_originales": [],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/swm/g01/",
+"https://tirewheelguide.com/sizes/swm/g05/"
+],
+"nota": "Dato leído en el resumen de búsqueda; el centro varía."
+},
+{
+"marca": "Zotye",
+"modelo": "5008 / Nomad / 2008",
+"alias": [
+"zotye",
+"zotye nomada",
+"nomada",
+"zotye 5008",
+"hunter zotye"
+],
+"desde": 2007,
+"hasta": 2015,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+36,
+36
+],
+"aros_originales": [
+15
+],
+"rosca": "M12x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/zotye/5008/",
+"https://tirewheelguide.com/sizes/zotye/nomad/",
+"https://tirewheelguide.com/sizes/zotye/2008/"
+],
+"nota": "La fuente cubre 2007-2010; el resto es extensión."
+},
+{
+"marca": "Zotye",
+"modelo": "T600 / Coupa",
+"alias": [
+"t600",
+"zotye t600",
+"coupa"
+],
+"desde": 2014,
+"hasta": null,
+"pernos": 5,
+"pcd": 108,
+"centro": 67.1,
+"et_original": [
+35,
+35
+],
+"aros_originales": [
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/zotye/t600/",
+"https://tirewheelguide.com/sizes/zotye/coupa/"
+],
+"nota": ""
+},
+{
+"marca": "Zotye",
+"modelo": "Z100",
+"alias": [
+"z100",
+"zotye z100"
+],
+"desde": 2013,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 60.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/zotye/z100/"
+],
+"nota": ""
+},
+{
+"marca": "Honda",
+"modelo": "Civic (hasta 2005)",
+"alias": [
+"civic",
+"honda civic",
+"civic viejo"
+],
+"desde": 1984,
+"hasta": 2005,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.1,
+"et_original": [
+45,
+45
+],
+"aros_originales": [
+13,
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/honda/civic/",
+"https://cararac.com/bolts_sizes/honda/civic.html"
+],
+"nota": "Versiones deportivas: 4x114.3 o 5x114.3."
+},
+{
+"marca": "Honda",
+"modelo": "Civic (2006+)",
+"alias": [
+"civic",
+"civic nuevo",
+"civic emotion"
+],
+"desde": 2006,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 64.1,
+"et_original": [
+45,
+50
+],
+"aros_originales": [
+15,
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/honda/civic/",
+"https://cararac.com/bolts_sizes/honda/civic.html"
+],
+"nota": "Una fuente lista 4x100 para algún FD asiático."
+},
+{
+"marca": "Honda",
+"modelo": "CR-V",
+"alias": [
+"crv",
+"cr-v",
+"honda crv"
+],
+"desde": 1997,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 64.1,
+"et_original": [
+35,
+50
+],
+"aros_originales": [
+15,
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/honda/cr-v/",
+"https://cararac.com/bolts_sizes/honda/cr-v.html"
+],
+"nota": "Algunas 2022+ figuran 5x120 con M14x1.5."
+},
+{
+"marca": "Honda",
+"modelo": "Fit / City",
+"alias": [
+"fit",
+"honda fit",
+"honda city"
+],
+"desde": 2001,
+"hasta": null,
+"pernos": 4,
+"pcd": 100,
+"centro": 56.1,
+"et_original": [
+45,
+55
+],
+"aros_originales": [
+14,
+15,
+16
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/honda/fit/",
+"https://tirewheelguide.com/sizes/honda/city/",
+"https://cararac.com/bolts_sizes/honda/fit.html"
+],
+"nota": ""
+},
+{
+"marca": "Honda",
+"modelo": "HR-V",
+"alias": [
+"hrv",
+"hr-v"
+],
+"desde": 1998,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 64.1,
+"et_original": [
+45,
+55
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/honda/hr-v/",
+"https://cararac.com/bolts_sizes/honda/hr-v.html"
+],
+"nota": ""
+},
+{
+"marca": "Honda",
+"modelo": "Accord (4 huecos)",
+"alias": [
+"accord viejo",
+"accord"
+],
+"desde": 1990,
+"hasta": 1997,
+"pernos": 4,
+"pcd": 114.3,
+"centro": 64.1,
+"et_original": [
+50,
+55
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/honda/accord/",
+"https://cararac.com/bolts_sizes/honda/accord.html"
+],
+"nota": "Los 1998-2002 pueden ser 4x114.3 o 5x114.3."
+},
+{
+"marca": "Honda",
+"modelo": "Accord (2003+)",
+"alias": [
+"accord"
+],
+"desde": 2003,
+"hasta": null,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 64.1,
+"et_original": [
+45,
+55
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/honda/accord/",
+"https://cararac.com/bolts_sizes/honda/accord.html"
+],
+"nota": ""
+},
+{
+"marca": "Honda",
+"modelo": "Pilot (2009+)",
+"alias": [
+"pilot",
+"honda pilot"
+],
+"desde": 2009,
+"hasta": null,
+"pernos": 5,
+"pcd": 120,
+"centro": 64.1,
+"et_original": [
+35,
+55
+],
+"aros_originales": [
+17,
+18,
+20
+],
+"rosca": "M14x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/honda/pilot/",
+"https://cararac.com/bolts_sizes/honda/pilot.html"
+],
+"nota": "La Pilot 2003-2008 es 5x114.3."
+},
+{
+"marca": "Jeep",
+"modelo": "Wrangler YJ / TJ",
+"alias": [
+"wrangler",
+"jeep wrangler",
+"wrangler tj"
+],
+"desde": 1987,
+"hasta": 2006,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 71.5,
+"et_original": [
+10,
+31
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "1/2-20 UNF",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jeep/wrangler/",
+"https://cararac.com/bolts_sizes/jeep/wrangler.html"
+],
+"nota": ""
+},
+{
+"marca": "Jeep",
+"modelo": "Wrangler JK / JL",
+"alias": [
+"wrangler",
+"rubicon",
+"wrangler jk",
+"wrangler jl"
+],
+"desde": 2007,
+"hasta": null,
+"pernos": 5,
+"pcd": 127,
+"centro": 71.5,
+"et_original": [
+35,
+50
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M14x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jeep/wrangler/",
+"https://cararac.com/bolts_sizes/jeep/wrangler.html"
+],
+"nota": "La JK (hasta 2018) usa rosca 1/2-20."
+},
+{
+"marca": "Jeep",
+"modelo": "Grand Cherokee (hasta 1998)",
+"alias": [
+"grand cherokee",
+"gran cherokee"
+],
+"desde": 1993,
+"hasta": 1998,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 71.5,
+"et_original": [
+25,
+32
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "1/2-20 UNF",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jeep/grand-cherokee/",
+"https://cararac.com/bolts_sizes/jeep/grand-cherokee.html"
+],
+"nota": ""
+},
+{
+"marca": "Jeep",
+"modelo": "Grand Cherokee (1999+)",
+"alias": [
+"grand cherokee",
+"gran cherokee"
+],
+"desde": 1999,
+"hasta": null,
+"pernos": 5,
+"pcd": 127,
+"centro": 71.5,
+"et_original": [
+33,
+56
+],
+"aros_originales": [
+16,
+17,
+18,
+20
+],
+"rosca": "M14x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jeep/grand-cherokee/",
+"https://cararac.com/bolts_sizes/jeep/grand-cherokee.html"
+],
+"nota": "Hasta 2010 usa rosca 1/2-20."
+},
+{
+"marca": "Jeep",
+"modelo": "Compass (hasta 2016)",
+"alias": [
+"compass",
+"jeep compass",
+"patriot"
+],
+"desde": 2006,
+"hasta": 2016,
+"pernos": 5,
+"pcd": 114.3,
+"centro": 67.1,
+"et_original": [
+35,
+43
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jeep/compass/",
+"https://tirewheelguide.com/sizes/jeep/patriot/",
+"https://cararac.com/bolts_sizes/jeep/compass.html"
+],
+"nota": ""
+},
+{
+"marca": "Jeep",
+"modelo": "Compass (2017+) / Renegade",
+"alias": [
+"compass",
+"compass nueva",
+"renegade"
+],
+"desde": 2017,
+"hasta": null,
+"pernos": 5,
+"pcd": 110,
+"centro": 65.1,
+"et_original": [
+40,
+40
+],
+"aros_originales": [
+16,
+17,
+18
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/jeep/compass/",
+"https://tirewheelguide.com/sizes/jeep/renegade/",
+"https://cararac.com/bolts_sizes/jeep/compass.html"
+],
+"nota": "Una fuente lista también 5x114.3 para la Compass 2017+."
+},
+{
+"marca": "Dodge",
+"modelo": "Journey",
+"alias": [
+"journey",
+"dodge journey"
+],
+"desde": 2008,
+"hasta": 2020,
+"pernos": 5,
+"pcd": 127,
+"centro": 71.6,
+"et_original": [
+38,
+44
+],
+"aros_originales": [
+17,
+18,
+19
+],
+"rosca": "M12x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/dodge/journey/",
+"https://cararac.com/bolts_sizes/dodge/journey.html"
+],
+"nota": "La Journey china (2021+) es 5x108."
+},
+{
+"marca": "Dodge",
+"modelo": "Durango (2011+)",
+"alias": [
+"durango",
+"dodge durango"
+],
+"desde": 2011,
+"hasta": null,
+"pernos": 5,
+"pcd": 127,
+"centro": 71.6,
+"et_original": [
+50,
+56
+],
+"aros_originales": [
+18,
+20
+],
+"rosca": "M14x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/dodge/durango/",
+"https://cararac.com/bolts_sizes/dodge/durango.html"
+],
+"nota": "1997-2003: 6x114.3. 2004-2009: 5x139.7."
+},
+{
+"marca": "Dodge",
+"modelo": "Dakota (hasta 2004)",
+"alias": [
+"dakota",
+"dodge dakota"
+],
+"desde": 1987,
+"hasta": 2004,
+"pernos": 6,
+"pcd": 114.3,
+"centro": 71.6,
+"et_original": [
+0,
+38
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "1/2-20 UNF",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/dodge/dakota/",
+"https://cararac.com/bolts_sizes/dodge/dakota.html"
+],
+"nota": "2005-2011: 5x139.7."
+},
+{
+"marca": "Ram",
+"modelo": "1500 (hasta 2018)",
+"alias": [
+"ram",
+"ram 1500",
+"dodge ram"
+],
+"desde": 1994,
+"hasta": 2018,
+"pernos": 5,
+"pcd": 139.7,
+"centro": 77.8,
+"et_original": [
+0,
+31
+],
+"aros_originales": [
+16,
+17,
+18,
+20
+],
+"rosca": "M14x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ram/1500/",
+"https://tirewheelguide.com/sizes/dodge/ram-1500/",
+"https://cararac.com/bolts_sizes/ram/1500.html"
+],
+"nota": "Antes de 2011 usa rosca 1/2-20 o 9/16-18. La 1500 Classic posterior no se verificó."
+},
+{
+"marca": "Ram",
+"modelo": "1500 (nueva)",
+"alias": [
+"ram 1500 nueva",
+"ram nueva",
+"ram laramie",
+"ram",
+"ram 1500"
+],
+"desde": 2019,
+"hasta": null,
+"pernos": 6,
+"pcd": 139.7,
+"centro": 77.8,
+"et_original": [
+19,
+19
+],
+"aros_originales": [
+18,
+20
+],
+"rosca": "M14x1.5",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ram/1500/",
+"https://cararac.com/bolts_sizes/ram/1500.html"
+],
+"nota": ""
+},
+{
+"marca": "Ram",
+"modelo": "2500",
+"alias": [
+"ram 2500"
+],
+"desde": 1994,
+"hasta": null,
+"pernos": 8,
+"pcd": 165.1,
+"centro": 121.3,
+"et_original": [
+19,
+57
+],
+"aros_originales": [
+16,
+17,
+18,
+20
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ram/2500/",
+"https://tirewheelguide.com/sizes/dodge/ram-2500/"
+],
+"nota": "Hasta 2010 usa rosca 9/16-18."
+},
+{
+"marca": "Ram",
+"modelo": "700",
+"alias": [
+"ram 700",
+"strada"
+],
+"desde": 2014,
+"hasta": null,
+"pernos": 4,
+"pcd": 98,
+"centro": 58.1,
+"et_original": [
+34,
+44
+],
+"aros_originales": [
+14,
+15
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/ram/700/"
+],
+"nota": ""
+},
+{
+"marca": "Mercedes-Benz",
+"modelo": "Sprinter (hasta 2006)",
+"alias": [
+"sprinter",
+"sprinter vieja",
+"sprinter 313",
+"sprinter 413"
+],
+"desde": 1995,
+"hasta": 2006,
+"pernos": 5,
+"pcd": 130,
+"centro": 84.1,
+"et_original": [
+75,
+83
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mercedes/sprinter/"
+],
+"nota": "No se confirmó si las de doble rueda usan el mismo patrón: contar los huecos."
+},
+{
+"marca": "Mercedes-Benz",
+"modelo": "Sprinter (2007+)",
+"alias": [
+"sprinter",
+"sprinter 315",
+"sprinter 515",
+"sprinter 516"
+],
+"desde": 2006,
+"hasta": null,
+"pernos": 6,
+"pcd": 130,
+"centro": 84.1,
+"et_original": [
+50,
+63
+],
+"aros_originales": [
+16,
+17
+],
+"rosca": "M14x1.5",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/mercedes/sprinter/"
+],
+"nota": "Las de doble rueda trasera son 6x205 (centro 161)."
+},
+{
+"marca": "Lada",
+"modelo": "Niva",
+"alias": [
+"niva",
+"lada niva",
+"lada"
+],
+"desde": 1977,
+"hasta": null,
+"pernos": 5,
+"pcd": 139.7,
+"centro": 98.5,
+"et_original": [
+40,
+58
+],
+"aros_originales": [
+15,
+16
+],
+"rosca": "M12x1.25",
+"confianza": "alta",
+"fuentes": [
+"https://tirewheelguide.com/sizes/lada/niva/",
+"https://tirewheelguide.com/sizes/lada/4x4/",
+"https://cararac.com/bolts_sizes/lada/4x4.html"
+],
+"nota": "Centro 98.1 en los recientes."
+},
+{
+"marca": "Lada",
+"modelo": "2107 y similares",
+"alias": [
+"lada 2107",
+"lada samara",
+"lada 2105"
+],
+"desde": 1982,
+"hasta": 2012,
+"pernos": 4,
+"pcd": 98,
+"centro": null,
+"et_original": [
+25,
+40
+],
+"aros_originales": [
+13
+],
+"rosca": "M12x1.25",
+"confianza": "media",
+"fuentes": [
+"https://tirewheelguide.com/sizes/lada/2107/",
+"https://tirewheelguide.com/sizes/lada/samara/"
+],
+"nota": ""
+}
+]
+}

@@ -13,6 +13,8 @@ import { Dashboard } from "./screens/Dashboard";
 import { Cotizador } from "./screens/Cotizador";
 import { Inbox } from "./screens/Inbox";
 import { Inventario } from "./screens/Inventario";
+import { Aros } from "./screens/Aros";
+import { useAros } from "./data/aros";
 import { Promociones } from "./screens/Promociones";
 import { ParaCerrar } from "./screens/ParaCerrar";
 import { Pipeline } from "./screens/Pipeline";
@@ -51,6 +53,8 @@ const NAV: readonly { id: string; label: string; icon: typeof IconInbox; requier
   //
   // Inventario y Promociones son trabajo de Excel: solo en la computadora.
   { id: "inventario", label: "Inventario", icon: IconDoc, requiere: null, soloEscritorio: true, herramienta: true },
+  // Aros (rines): solo en los negocios que los venden (`useAros().habilitada`).
+  { id: "aros", label: "Aros", icon: IconTire, requiere: null, soloEscritorio: true, herramienta: true },
   { id: "promociones", label: "Oferta y diseño", icon: IconEtiqueta, requiere: null, soloEscritorio: true, herramienta: true },
   // «Validar»: el vendedor valida el número de un comprador. Solo para quien
   // tiene el permiso en Ajustes → Usuarios (Depot no lo usa).
@@ -89,7 +93,8 @@ const PERMISO_DE_VISTA: Record<string, keyof Permisos> = {
  * Inventario no pide permiso (lo sube quien esté: Jenny, Carlos, un asesor),
  * solo que el negocio cargue el inventario por archivo.
  */
-function pantallaPermitida(vista: string, phases: PhaseFlags, permisos: Permisos, porArchivo = false): boolean {
+function pantallaPermitida(vista: string, phases: PhaseFlags, permisos: Permisos, porArchivo = false, vendeAros = false): boolean {
+  if (vista === "aros") return vendeAros;
   if (vista === "inventario") return porArchivo;
   const llave = PERMISO_DE_VISTA[vista];
   if (llave && !permisos[llave]) return false;
@@ -107,6 +112,7 @@ const TITULOS: Record<string, { titulo: string; sub: string }> = {
   avisos: { titulo: "Avisos", sub: "Lo que el bot le avisó al equipo, por día" },
   validar: { titulo: "Validar número", sub: "¿Este comprador vino por WhatsApp? Escriba su número y registre la factura" },
   inventario: { titulo: "Inventario", sub: "El Excel de Fénix con el que el bot cotiza: súbalo cada día" },
+  aros: { titulo: "Aros", sub: "Los rines que vende el bot: fotos, precios, ofertas y cotización a mano" },
   promociones: { titulo: "Oferta y diseño", sub: "Promociones, lo que incluye la compra y cómo se ve la cotización que recibe el cliente" },
   settings: { titulo: "Configuración técnica", sub: "WhatsApp, encendido y manual del bot" },
   "las-dos": { titulo: "Las dos marcas", sub: "Todo lo de las dos junto: cada chat, tarjeta y promoción lleva el logo de su marca" },
@@ -194,12 +200,17 @@ export default function App() {
     return () => clearInterval(t);
   }, [dataMode, conexion, usuario?.id, cargarInventario]);
   const porArchivo = inventario.porArchivo === true;
+  const arosHabilitados = useAros((s) => s.habilitada);
+  const cargarAros = useAros((s) => s.cargar);
+  useEffect(() => {
+    if (dataMode === "real" && conexion === "conectada") void cargarAros();
+  }, [dataMode, conexion, usuario?.id, cargarAros]);
 
   // «Las dos»: se mira el resumen de las dos marcas y nada más. Las pantallas
   // de siempre son de UNA marca; ahí se entra eligiéndola (data/marca.ts).
   const lasDos = dataMode === "real" && seleccionActual() === "ambas";
   const navVisible = lasDos ? [] : NAV.filter((item) =>
-    (!item.requiere || phases[item.requiere]) && pantallaPermitida(item.id, phases, permisos, porArchivo));
+    (!item.requiere || phases[item.requiere]) && pantallaPermitida(item.id, phases, permisos, porArchivo, arosHabilitados === true));
   const navMovil = navVisible.filter((item) => !item.soloEscritorio);
   // «Herramientas»: Inventario, Promociones, Validar y Cotizador, plegadas al final del rail.
   const herramientas = navVisible.filter((item) => item.herramienta);
@@ -232,13 +243,14 @@ export default function App() {
     if (lasDos) return;
     // Mientras no se sabe si el negocio va por archivo, no se echa a nadie de Inventario.
     if (route.vista === "inventario" && inventario.porArchivo === null) return;
-    if (!pantallaPermitida(route.vista, phases, permisos, porArchivo)) {
+    if (route.vista === "aros" && arosHabilitados === null) return;
+    if (!pantallaPermitida(route.vista, phases, permisos, porArchivo, arosHabilitados === true)) {
       // El refugio es la primera pantalla que este usuario SÍ puede ver.
       const refugio = NAV.find((n) =>
-        (!n.requiere || phases[n.requiere]) && pantallaPermitida(n.id, phases, permisos, porArchivo));
+        (!n.requiere || phases[n.requiere]) && pantallaPermitida(n.id, phases, permisos, porArchivo, arosHabilitados === true));
       navigate((refugio?.id ?? "inbox") as Parameters<typeof navigate>[0]);
     }
-  }, [route.vista, phases, permisos, porArchivo, inventario.porArchivo]);
+  }, [route.vista, phases, permisos, porArchivo, inventario.porArchivo, arosHabilitados]);
 
   // En el teléfono Pipeline, Cotizador, Inventario y Promociones no existen: un enlace viejo cae en el Inbox.
   useEffect(() => {
@@ -488,6 +500,7 @@ export default function App() {
               {route.vista === "ajustes" && <Ajustes />}
               {route.vista === "cotizador" && phases.fase3 && <Cotizador />}
               {route.vista === "inventario" && <Inventario />}
+              {route.vista === "aros" && <Aros />}
               {route.vista === "promociones" && <Promociones />}
               {route.vista === "validar" && <Validar />}
               {route.vista === "avisos" && <Avisos />}

@@ -17,6 +17,7 @@ import {
   type ResultadoEscalera,
 } from "../domain/catalog.js";
 import { cargarArosDelCatalogo } from "../domain/aroProducto.js";
+import { refrescarArosDeVenta } from "./arosDeVenta.js";
 import { ordenarPorCercania, type Direccion } from "../domain/equivalencia.js";
 import { mencionaProducto } from "../domain/guardianNoVendeSolo.js";
 import { formatTireSize, parseTireSize, type TireSize } from "../domain/tireSize.js";
@@ -194,6 +195,7 @@ async function armarCatalogo(resultado: ResultadoDeCatalogo, fuente: IdFuente): 
     deLaLista = [];
   }
   cargarArosDelCatalogo(resultado.aros);
+  await refrescarArosDeVenta();
   lastReport = resultado.report;
   lastError = null;
   return lastReport;
@@ -471,6 +473,9 @@ export function findByCode(code: string): CatalogItem | undefined {
 export function esDeLaListaDePedido(code: string): boolean {
   return Boolean(findByCode(code)?.deLaListaDePedido);
 }
+
+/** Las llantas del inventario propio, para buscar qué va en un aro (`agent/aros/`). */
+export const llantasParaVender = (): readonly CatalogItem[] => items;
 
 /** Cuántas llantas de la lista de pedido tiene cargadas el bot (para el panel). */
 export function llantasDeLaListaCargadas(): number {

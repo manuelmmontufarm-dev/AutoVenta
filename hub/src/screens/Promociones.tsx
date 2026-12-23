@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { IconAlert, IconCheck, IconDoc, IconEtiqueta, IconPlus } from "../components/icons";
 import { Panel, Segmented } from "../components/ui";
+import { useAros } from "../data/aros";
+import { navigate } from "../router";
 import { Cuentas, Insignia, Interruptor, SeccionBeneficios, SeccionDiseno, SeccionTemporada, VistaPrevia, usePiezas, type Piezas } from "../components/piezas";
 import {
   bajarExcel, cambiar, crear, detalle, leerExcel, listar, quitar,
@@ -173,6 +175,7 @@ export function Promociones() {
                 />
               ))}
 
+              {!creando && <ArosEnOferta />}
               {!creando && <SeccionTemporada onError={(e) => setError(e || null)} onCambio={refrescar} />}
             </>
           )}
@@ -184,6 +187,36 @@ export function Promociones() {
         <VistaPrevia p={piezas} />
       </div>
     </div>
+  );
+}
+
+/** Las ofertas de aros se prenden aro por aro en su pantalla; acá se ve cuáles hay (22-dic-2026). */
+function ArosEnOferta() {
+  const { habilitada, aros } = useAros();
+  if (!habilitada) return null;
+  const enOferta = aros.filter((a) => a.oferta && !a.oculto);
+  const precio = (n: number | null) => (n === null ? "Sin precio" : `$${n}`);
+  return (
+    <Panel className="flex flex-col gap-3 p-5 md:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Aros en oferta</h2>
+          <p className="mt-0.5 text-[13px] text-text2">{enOferta.length} modelos salen con el sello «OFERTA» y el bot los muestra primero.</p>
+        </div>
+        <button type="button" className="btn-quiet h-10 rounded-[6px] px-4 text-[13px] font-semibold" onClick={() => navigate("aros")}>Elegir los que van en oferta</button>
+      </div>
+      <div className="flex gap-2.5 overflow-x-auto pb-1">
+        {enOferta.map((a) => (
+          <div key={a.id} className="w-[112px] shrink-0 overflow-hidden rounded-[8px] border border-line">
+            {a.foto && <img src={a.foto} alt={`Aro ${a.codigo}`} loading="lazy" className="aspect-square w-full bg-[#eeeff1] object-cover" />}
+            <div className="p-2">
+              <p className="truncate text-[12px] font-semibold">{a.codigo}</p>
+              <p className="font-mono text-[12px]">{precio(a.precioSinServicio ?? a.precioConServicio)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 

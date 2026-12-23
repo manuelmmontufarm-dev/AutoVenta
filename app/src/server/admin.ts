@@ -10,6 +10,10 @@ import { TEMAS, TEMAS_LISTOS, nombreDelTema } from "../domain/temaDePieza.js";
 import { COLORES_LISTOS } from "../domain/coloresDePieza.js";
 import { cuentaDeSegundaLlanta, promocionVigente, segundaLlantaDe } from "../domain/promocionDeTemporada.js";
 import { randomBytes } from "node:crypto";
+import { crearRutasDeAros } from "./aros.js";
+import { esCotizacionDeAros, todosLosArosDeVenta } from "../domain/arosDeVenta.js";
+import { leerEstadoDeAros } from "../agent/aros/estado.js";
+import { lineaCotizada, redibujarCotizacionDeAros, redibujarOpcionesDeAros } from "../services/piezasDeAros.js";
 import express from "express";
 import { tel9 } from "../services/fuentes/contifico.js";
 import { asesorDelUsuario, miVentana } from "../services/ventanaDelAsesor.js";
@@ -1433,17 +1437,24 @@ export function createAdminRouter(): express.Router {
         `;
         const item = (Array.isArray(quote?.items) ? quote.items : [])[0] as
           { code?: string; quantity?: number } | undefined;
-        const producto = item?.code ? findByCode(item.code) : undefined;
-        if (!producto) {
+        const deAros = esCotizacionDeAros(quote?.items)
+          ? await redibujarCotizacionDeAros({ items: quote.items, numero: String(meta.quoteNumber ?? ""), fecha, total: Number(quote.total) }) : null;
+        const producto = item?.code && !deAros ? findByCode(item.code) : undefined;
+        if (deAros) png = deAros;
+        else if (!producto) {
           return res.status(404).json({ ok: false, error: "El producto de esa cotización ya no está en el catálogo" });
         }
-        png = await renderQuoteImage({
+        else png = await renderQuoteImage({
           number: String(meta.quoteNumber ?? ""), dateLabel: fecha,
           lines: [await toRenderLine(producto, Number(item?.quantity ?? 1))],
           subtotal: Number(quote.subtotal), iva: Number(quote.tax), total: Number(quote.total),
           benefits: await applicableBenefitTexts({ brands: [producto.brand], quantity: Number(item?.quantity ?? 1) }),
           ...tema,
         });
+      } else if (pieza === "aros_opciones") {
+        const lamina = await redibujarOpcionesDeAros(Array.isArray(meta.codigos) ? (meta.codigos as string[]) : [], fecha);
+        if (!lamina) return res.status(404).json({ ok: false, error: "Esos aros ya no están en la lista" });
+        png = lamina;
       } else {
         const productos = codes.map((c) => findByCode(c)).filter(Boolean) as NonNullable<ReturnType<typeof findByCode>>[];
         if (!productos.length) {
@@ -2105,16 +2116,17 @@ export function createAdminRouter(): express.Router {
   // ?desdeHermana=1 no se reenvía otra vez. Sin `politica.listaDePedido`
   // (Depot) estas rutas dicen que no existe.
   const reenviarALaHermana = async (
-    metodo: "POST" | "DELETE",
+    metodo: "POST" | "DELETE" | "PATCH",
     ruta: string,
     cuerpo?: Buffer,
+    tipo = "application/octet-stream",
   ): Promise<{ ok: boolean; error?: string } | null> => {
     const puente = configDelPuente();
     if (!puente) return null;
     try {
       const r = await fetch(`${puente.url}/api${ruta}`, {
         method: metodo,
-        headers: { "x-admin-key": puente.clave, ...(cuerpo ? { "content-type": "application/octet-stream" } : {}) },
+        headers: { "x-admin-key": puente.clave, ...(cuerpo ? { "content-type": tipo } : {}) },
         ...(cuerpo ? { body: new Uint8Array(cuerpo) } : {}),
         signal: AbortSignal.timeout(60_000),
       });
@@ -2218,6 +2230,14 @@ export function createAdminRouter(): express.Router {
     }
     res.status(403).json({ ok: false, error: "Su usuario no tiene permiso para manejar promociones (Ajustes → Usuarios)." });
   };
+  // ── Aros (rines), 22-dic-2026: Herramientas → Aros. Ver server/aros.ts ──
+  router.use("/aros", crearRutasDeAros({
+    exigirEdicion: exigirPromociones,
+    conHermana: () => Boolean(configDelPuente()),
+    reenviar: (metodo, ruta, cuerpo) => reenviarALaHermana(metodo, ruta, Buffer.from(JSON.stringify(cuerpo ?? {})),
+      ruta.includes("/foto?") ? "application/vnd.autoventa.foto+json" : "application/json"),
+  }));
+
   /** Lo que se subió y todavía no se guardó: el panel manda de vuelta solo la llave. */
   const subidasDePromocion = new Map<string, { tipo: TipoDePromocion; filas: FilaDePromocion[]; en: number }>();
   const guardarSubida = (tipo: TipoDePromocion, filas: FilaDePromocion[]): string => {
@@ -2645,6 +2665,70 @@ export function createAdminRouter(): express.Router {
     } catch (error) {
       console.error("❌ send-piece:", error);
       res.status(502).json({ ok: false, error: mensaje(error, "No se pudo enviar la pieza") });
+    }
+  });
+
+  // «Aros» desde el «+» del chat (22-dic-2026): opciones (hasta 4) o la
+  // cotización de un juego. Queda guardado igual que cuando lo manda el bot
+  // (`metadata.aros`): si después se reactiva, sabe qué aros vio el cliente.
+  const ArosDelChatSchema = z.object({
+    tipo: z.enum(["opciones", "cotizacion"]),
+    ids: z.array(z.string().min(1).max(80)).min(1).max(4),
+    servicio: z.enum(["completo", "solo_aros"]).default("completo"),
+    juegos: z.number().int().min(1).max(10).default(1),
+    vehiculo: z.string().trim().max(34).nullish(),
+  });
+  router.post("/conversations/:id/send-aros", async (req, res) => {
+    try {
+      const conversation = await conversacionParaAdjuntar(req, res, "image");
+      if (!conversation) return;
+      const pedido = ArosDelChatSchema.safeParse(req.body);
+      const aros = !politica.vendeAros || !pedido.success ? [] : pedido.data.ids.map((id) => todosLosArosDeVenta().find((x) => x.id === id && !x.oculto)).filter((x) => x !== undefined);
+      if (!pedido.success || !aros.length || (pedido.data.tipo === "cotizacion" && aros.length !== 1)) {
+        return res.status(400).json({ ok: false, error: "Elija entre 1 y 4 aros para las opciones, o uno para cotizar." });
+      }
+      const d = pedido.data;
+      const vehiculo = d.vehiculo || null;
+      const antes = await leerEstadoDeAros(conversation.id);
+      const estado = { ...antes, mostrados: aros.map((x) => x.id), vistos: [...new Set([...(antes?.vistos ?? []), ...aros.map((x) => x.id)])], vehiculo: vehiculo ?? antes?.vehiculo ?? null };
+      const base = { autor: quienEnElPanel(req), origen: "panel" };
+      let png: Buffer | null;
+      let filename: string;
+      let texto: string;
+      let pie: string | undefined;
+      let metadata: Record<string, unknown>;
+      let quote: ReturnType<typeof buildQuote> | null = null;
+      if (d.tipo === "opciones") {
+        png = await redibujarOpcionesDeAros(aros.map((x) => x.codigo), fechaDePieza(), undefined, vehiculo);
+        filename = `Aros-${business.name.replace(/\s/g, "")}.png`;
+        texto = `Lámina de aros: ${aros.map((x) => x.codigo).join(", ")}`;
+        metadata = { ...base, piece: "aros_opciones", filename, codigos: aros.map((x) => x.codigo), aros: estado };
+      } else {
+        const [aro] = aros;
+        const completo = d.servicio === "completo";
+        const precio = completo ? aro.precioConServicio ?? aro.precioSinServicio : aro.precioSinServicio ?? aro.precioConServicio;
+        if (precio === null) return res.status(400).json({ ok: false, error: `El ${aro.codigo} no tiene precio. Póngaselo en Herramientas → Aros.` });
+        quote = buildQuote([lineaCotizada(aro, d.juegos, precio, completo)], conversation.name ?? "Cliente", conversation.phone);
+        png = await redibujarCotizacionDeAros({ items: quote.lines, numero: quote.number, fecha: fechaDePieza(), total: quote.total, vehiculo });
+        filename = `Cotizacion-${business.name.replace(/\s/g, "")}-${quote.number}.png`;
+        texto = `Cotización ${quote.number} enviada por $${quote.total.toFixed(2)} · ${quote.lines[0].description}`;
+        pie = "Cotización lista 🛞";
+        metadata = { ...base, piece: "quote", filename, quoteNumber: quote.number, aros: { ...estado, mostrados: antes?.mostrados.length ? antes.mostrados : estado.mostrados, cotizado: aro.id, llanta: null, numero: quote.number } };
+      }
+      if (!png) return res.status(502).json({ ok: false, error: "No se pudo dibujar la imagen. Intente de nuevo." });
+      const providerId = await sendImage(conversation.id, conversation.phone, png, pie, filename, "owner");
+      if (quote) await logQuote(conversation.id, quote.lines, quote.subtotal, quote.tax, quote.total, quote.number);
+      await appendMessage(conversation.id, "assistant", texto, providerId, { type: "image", authorKind: "owner", status: "sent", metadata });
+      const [guardado] = providerId ? await sql<{ id: number }[]>`select id from messages where wa_message_id = ${providerId}` : [];
+      if (guardado) {
+        guardarPieza(`${Number(guardado.id)}:grande`, png);
+        guardarPieza(`${Number(guardado.id)}:chica`, achicarPieza(png, 560));
+      }
+      await trasAdjuntar(req, conversation.id, { adjunto: d.tipo === "opciones" ? "aros" : "cotizacion", aros: aros.map((x) => x.codigo), ...(quote ? { cotizacion: quote.number, total: quote.total } : {}) });
+      res.json({ ok: true, id: providerId ?? null, numero: quote?.number ?? null, total: quote?.total ?? null });
+    } catch (error) {
+      console.error("❌ send-aros:", error);
+      res.status(502).json({ ok: false, error: mensaje(error, "No se pudieron enviar los aros") });
     }
   });
 

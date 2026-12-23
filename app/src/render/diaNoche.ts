@@ -48,7 +48,7 @@ const IMPUESTOS_INCLUIDOS = sinPendiente(
 const CUOTAS = negocio.piezas.cuotasSinIntereses ?? [];
 
 /** El pie de locales de la IDENTIDAD de la pieza; sin identidad, el del negocio. */
-function perfilDeLaIdentidad(identidad?: string) {
+export function perfilDeLaIdentidad(identidad?: string) {
   return { ...negocio, locales: localesDeIdentidad(negocio, identidad) };
 }
 
@@ -83,12 +83,12 @@ export function resolverModo(modo: string | null | undefined, ahora: Date = new 
 // Colores de cada modo — los mismos valores de la maqueta aprobada
 // ===========================================================================
 
-const ROJO = "#e52c2a";
-const ORO = "#ffc93c";
-const ORO_GRAD = "linear-gradient(135deg, #f7e29a 0%, #eccd6f 35%, #c99a2e 70%, #b98a1e 100%)";
-const TINTA_ORO = "#211a08";
+export const ROJO = "#e52c2a";
+export const ORO = "#ffc93c";
+export const ORO_GRAD = "linear-gradient(135deg, #f7e29a 0%, #eccd6f 35%, #c99a2e 70%, #b98a1e 100%)";
+export const TINTA_ORO = "#211a08";
 
-interface Tokens {
+export interface Tokens {
   bg: string; glow1: string; glow2: string;
   txt: string; sub: string; tenue: string; line: string; line2: string;
   card: string; sombra: string | null; borde: string; bordeAncho: number;
@@ -162,20 +162,20 @@ const DIA: Tokens = {
   logo: "color",
 };
 
-const tokens = (modo: ModoPieza): Tokens => (modo === "dia" ? DIA : NOCHE);
+export const tokens = (modo: ModoPieza): Tokens => (modo === "dia" ? DIA : NOCHE);
 
 // ===========================================================================
 // Tipografía — fuentes registradas en loadFontsDiaNoche (assets.ts)
 // ===========================================================================
 
 /** Archivo ancho (wdth 112): títulos, cifras y nombres de llanta. */
-const ANCHO = (peso: 800 | 900 = 800) => ({ fontFamily: "DN Ancho", fontWeight: peso });
+export const ANCHO = (peso: 800 | 900 = 800) => ({ fontFamily: "DN Ancho", fontWeight: peso });
 /** Archivo de ancho normal: el título grande y los títulos de lo incluido. */
-const ARCHIVO = { fontFamily: "DN Archivo", fontWeight: 800 };
+export const ARCHIVO = { fontFamily: "DN Archivo", fontWeight: 800 };
 /** Chakra Petch: rótulos con letras separadas. */
-const CHAKRA = (peso: 600 | 700 = 700) => ({ fontFamily: "DN Chakra", fontWeight: peso });
+export const CHAKRA = (peso: 600 | 700 = 700) => ({ fontFamily: "DN Chakra", fontWeight: peso });
 /** Barlow: el texto corrido. */
-const BARLOW = (peso: 400 | 500 | 600 | 700 = 400) => ({ fontFamily: "DN Barlow", fontWeight: peso });
+export const BARLOW = (peso: 400 | 500 | 600 | 700 = 400) => ({ fontFamily: "DN Barlow", fontWeight: peso });
 /**
  * El nombre de la llanta. La Archivo ancha de siempre o, si el perfil pide
  * letra «deportiva», Kanit negrita itálica (más angosta: rinde un cuerpo mayor).
@@ -183,13 +183,13 @@ const BARLOW = (peso: 400 | 500 | 600 | 700 = 400) => ({ fontFamily: "DN Barlow"
 const DEPORTIVA = negocio.piezas.letraDelModelo === "deportiva";
 const MODELO = DEPORTIVA ? { fontFamily: "DN Deportiva", fontWeight: 700 } : ANCHO(800);
 
-const dinero = (n: number) =>
+export const dinero = (n: number) =>
   `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const sombra = (valor: string | null) => (valor ? { boxShadow: valor } : {});
+export const sombra = (valor: string | null) => (valor ? { boxShadow: valor } : {});
 
 /** Cifra que no se sale de su columna: baja el cuerpo cuando el número es largo. */
-const cuerpoQueCabe = (texto: string, base: number, ancho: number) =>
+export const cuerpoQueCabe = (texto: string, base: number, ancho: number) =>
   Math.min(base, Math.floor(ancho / (texto.length * 0.66)));
 
 const NUMERO = ["", "UNA", "DOS", "TRES", "CUATRO", "CINCO", "SEIS"];
@@ -218,10 +218,10 @@ const capitalizar = (marca: string) => {
 
 const forma = (type: string, props: Record<string, unknown>): SatoriNode => ({ type, props });
 
-type Icono = "escudo" | "escudoOk" | "medalla" | "rueda" | "ciclo" | "revision" | "local" | "regalo" | "estrella";
+export type Icono = "escudo" | "escudoOk" | "medalla" | "rueda" | "ciclo" | "revision" | "local" | "regalo" | "estrella";
 
 /** Íconos de trazo, los mismos de la maqueta. Van como SVG: satori no tiene fuente de íconos. */
-function icono(nombre: Icono, tam: number, color: string): SatoriNode {
+export function icono(nombre: Icono, tam: number, color: string): SatoriNode {
   const trazo = { fill: "none", stroke: color, strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" };
   const p = (d: string) => forma("path", { d, ...trazo });
   const ESCUDO = "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z";
@@ -352,7 +352,7 @@ export function fotoConFondo(dataUri: string): boolean {
   return cabecera[25] === 0 || cabecera[25] === 2;
 }
 
-function logoDepot(t: Tokens, alto: number, identidad?: string): SatoriNode {
+export function logoDepot(t: Tokens, alto: number, identidad?: string): SatoriNode {
   const logo = depotLogo(t.logo, identidad);
   return logo
     // La proporción real del archivo (IHDR): cada marca tiene la suya.
@@ -402,14 +402,14 @@ export function tarjetasDeBeneficios(beneficios: readonly string[] = []): Tarjet
     });
 }
 
-function cajaIcono(nombre: Icono, caja: number, tam: number, t: Tokens): SatoriNode {
+export function cajaIcono(nombre: Icono, caja: number, tam: number, t: Tokens): SatoriNode {
   return el({
     width: caja, height: caja, flexShrink: 0, borderRadius: Math.round(caja * 0.26), backgroundColor: t.icoBg,
     border: `1px solid ${t.icoBorde}`, alignItems: "center", justifyContent: "center",
   }, icono(nombre, tam, t.icoRojo));
 }
 
-function cabeceraSeccion(titulo: string, cuerpo: number, t: Tokens, gratis: boolean, marginTop = 0): SatoriNode {
+export function cabeceraSeccion(titulo: string, cuerpo: number, t: Tokens, gratis: boolean, marginTop = 0): SatoriNode {
   return el({ alignItems: "center", gap: 12, marginTop },
     text({ ...ANCHO(800), fontSize: cuerpo, color: t.txt, whiteSpace: "nowrap" }, titulo),
     el({ flex: 1, height: 1, backgroundColor: t.raya }),

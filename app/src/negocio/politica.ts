@@ -175,6 +175,13 @@ export interface PoliticaComercial {
    */
   listaDePedido?: boolean;
   /**
+   * OPCIONAL: el negocio vende AROS (rines) con catálogo propio (Competimotor y
+   * Mundillantas, 22-dic-2026). Prende el carril de aros del bot
+   * (`agent/aros/carril.ts`) y la pestaña Aros del panel. Sin el campo (Depot):
+   * nada cambia y «aro 15» sigue siendo solo la medida de una llanta.
+   */
+  vendeAros?: boolean;
+  /**
    * OPCIONAL: la pregunta de la lista numerada («¿Le cotizo la 1, la 2 o la
    * 3?», y su repregunta «¿Cuál le cotizo, la 1…?») sale como mensaje de
    * WhatsApp con botones «1 · KENDA KR29», «2 · …», «3 · …». Tocar uno entra

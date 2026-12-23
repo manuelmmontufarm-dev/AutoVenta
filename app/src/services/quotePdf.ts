@@ -104,6 +104,12 @@ export interface QuoteLine {
    * `quantity × unitPrice`. Ver `domain/promocionDeTemporada.ts`.
    */
   segundaLlanta?: SegundaLlanta | null;
+  /** «aro» = la línea es un juego de aros, no llantas (`agent/aros/`). Ausente = llanta. */
+  producto?: "aro";
+  /** Id del aro en `services/arosDeVenta.ts`, para redibujar la pieza. */
+  /** Qué lleva el precio de los aros: válvulas, tuercas, enllantaje… */
+  incluye?: string[];
+  aroId?: string;
 }
 
 export interface Quote {

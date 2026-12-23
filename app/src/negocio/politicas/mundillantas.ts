@@ -37,6 +37,8 @@ export const POLITICA_MUNDILLANTAS: PoliticaComercial = {
   precioDeCotizacion: "tarjeta",
   // Carlos, 2-dic-2026: la «lista de precio mayorista» de llantas que consiguen el mismo día.
   listaDePedido: true,
+  // Excel AROS2027 (22-dic-2026): juegos de 4 aros, del 13 al 20.
+  vendeAros: true,
   // Manuel, 20-nov-2026 (capacitación con Carlos): la lista de 2 o 3 opciones
   // cierra con botones 1 / 2 / 3 para tocar, en vez de escribir el número.
   botonesDeOpciones: true,
@@ -83,6 +85,8 @@ export const POLITICA_MUNDILLANTAS: PoliticaComercial = {
     // confirme, cambiar SOLO esta frase (p. ej. «…: el envío es gratis hasta el
     // 30-nov») y desplegar; nada más lo dice.
     ENVIO_A_OTRAS_CIUDADES,
+    // Excel AROS2027, 22-dic-2026. Los aros los atiende su propio carril; esto es para el turno de llantas.
+    "También venden AROS (rines de aluminio) por juego de 4, del 13 al 20. El precio de las llantas es solo de las llantas: no incluye los aros. Si pregunta por aros, dile que sí hay y pregúntale para qué vehículo y de qué número.",
     "Reciben aros y llantas usadas como parte de pago. Cuánto se le reconoce lo evalúa un asesor.",
     // Jenny, 18-nov (noche): «hora y media, porque se hace un chequeo general del carro».
     "Instalación: se atiende por orden de llegada y también con cita, y demora hora y media porque se hace un chequeo general del carro.",

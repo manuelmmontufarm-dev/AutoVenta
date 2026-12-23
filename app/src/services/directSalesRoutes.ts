@@ -1,3 +1,5 @@
+import { esCotizacionDeAros } from "../domain/arosDeVenta.js";
+import { redibujarCotizacionDeAros } from "./piezasDeAros.js";
 import { business, config } from "../config.js";
 import { negocio } from "../negocio/index.js";
 import { identidadDeLaPieza } from "../negocio/identidad.js";
@@ -118,6 +120,25 @@ function dateLabel(value: Date): string {
   });
 }
 
+async function reenviarCotizacionDeAros(
+  conversationId: number, phone: string,
+  quote: { id: number; quote_number: string; items: StoredQuoteLine[]; total: string | number; created_at: Date },
+): Promise<string | null> {
+  const [c] = await sql<{ nearest_store: string | null; vehicle: string | null }[]>`select nearest_store, vehicle from conversations where id=${conversationId}`;
+  const png = await redibujarCotizacionDeAros({
+    items: quote.items as Parameters<typeof redibujarCotizacionDeAros>[0]["items"], numero: quote.quote_number, fecha: dateLabel(quote.created_at),
+    total: Number(quote.total), identidad: identidadDeLaPieza(negocio, c?.nearest_store ?? null), vehiculo: c?.vehicle ?? null,
+  });
+  if (!png) return null;
+  const filename = `Cotizacion-${business.name.replace(/\s/g, "")}-${quote.quote_number}-reenvio.png`;
+  const providerId = await sendImage(conversationId, phone, png, "Aquí está de nuevo su cotización 🛞", filename);
+  await appendMessage(conversationId, "assistant", `Cotización ${quote.quote_number} reenviada`, providerId, {
+    type: "image", authorKind: "bot", status: "sent", metadata: { piece: "quote", filename, quoteNumber: quote.quote_number, resend: true },
+  });
+  await logQuoteArtifact({ conversationId, quoteId: quote.id, kind: "quote", products: quote.items, filename, providerId });
+  return "Se la envié nuevamente 👆";
+}
+
 /** Re-renderiza la cotización existente; no crea número, quote ni precio nuevo. */
 export async function resendLatestQuoteImage(
   conversationId: number,
@@ -142,6 +163,7 @@ export async function resendLatestQuoteImage(
   if (!quote || !stored?.code) return null;
 
   await ensureCatalogReady();
+  if (esCotizacionDeAros(quote.items)) return reenviarCotizacionDeAros(conversationId, phone, quote);
   const product = findByCode(stored.code);
   if (!product) return null;
   const quantity = Math.max(1, Number(stored.quantity ?? 1));

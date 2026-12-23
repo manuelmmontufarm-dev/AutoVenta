@@ -1,3 +1,4 @@
+import { esCotizacionDeAros } from "../domain/arosDeVenta.js";
 import { randomUUID } from "node:crypto";
 import { createHash } from "node:crypto";
 import { business, config } from "../config.js";
@@ -21,6 +22,8 @@ import {
 } from "../domain/followUpMessages.js";
 import { buildStoreLinksBlock } from "./quoteMessages.js";
 import { emitLiveEvent } from "./liveEvents.js";
+import type { EstadoDeAros } from "../agent/aros/estado.js";
+import { seguimientoDeAros } from "../agent/aros/seguimiento.js";
 import { aceptaElAsesor, pideUnAsesor } from "../domain/pideAsesor.js";
 import { motivoParaNoSeguir, sinVisitaDelSeguimiento, type MotivoSinSeguimiento } from "../domain/sinSeguimiento.js";
 import { parseTireSize } from "../domain/tireSize.js";
@@ -975,7 +978,7 @@ export async function scheduleConversationFollowUps(
       idempotencyKey: `${base}:in_window_first`,
       // `preview` es el borrador determinístico (costo cero). La redacción con IA
       // se hace perezosamente: al enviar, o cuando el asesor aplasta «Generar».
-      payload: { preview: buildFollowUpPreview(conversation, "in_window_first", contextoOpciones), stage: conversation.stage, aiPending: true },
+      payload: { preview: (await seguimientoDeAros(conversation, false))?.texto ?? buildFollowUpPreview(conversation, "in_window_first", contextoOpciones), stage: conversation.stage, aiPending: true },
     });
   }
   if (schedule.secondDueAt && !tope) {
@@ -986,7 +989,7 @@ export async function scheduleConversationFollowUps(
       dueAt: schedule.secondDueAt,
       windowClosesAt: schedule.windowClosesAt,
       idempotencyKey: `${base}:in_window_second`,
-      payload: { preview: buildFollowUpPreview(conversation, "in_window_second", contextoOpciones), stage: conversation.stage, aiPending: true },
+      payload: { preview: (await seguimientoDeAros(conversation, true))?.texto ?? buildFollowUpPreview(conversation, "in_window_second", contextoOpciones), stage: conversation.stage, aiPending: true },
     });
   }
 
@@ -1241,7 +1244,7 @@ export async function refreshConversationSummary(conversationId: number): Promis
   const need = [context.tire_size, context.vehicle].filter(Boolean).join(" · ");
   const latest = lastInbound[0]?.content.trim().replace(/\s+/g, " ").slice(0, 180) ?? "";
   const summary = [
-    need ? `Cliente busca llantas para ${need}.` : "Cliente mantiene una consulta comercial abierta.",
+    need ? `Cliente busca ${esCotizacionDeAros(quote[0]?.items) ? "aros" : "llantas"} para ${need}.` : "Cliente mantiene una consulta comercial abierta.",
     latest ? `Último mensaje: ${latest}` : "Aún no hay un mensaje reciente para resumir.",
   ].join(" ");
   const rawItems = Array.isArray(quote[0]?.items) ? quote[0].items : [];
@@ -1538,12 +1541,23 @@ export async function ensureFollowUpJobCopy(input: {
   force?: boolean;
   /** El reloj del trabajo. Ver `generateFollowUpCopy`. */
   now?: Date;
-}): Promise<{ text: string; generated: boolean; listaConPrecios?: ListaConPrecios | null }> {
+}): Promise<{ text: string; generated: boolean; listaConPrecios?: ListaConPrecios | null; aros?: EstadoDeAros }> {
   const { context, policy, force = false, now = new Date() } = input;
   const stored = String(context.job_payload.preview ?? "").trim();
   const kind = followUpJobCopyKind(context.job_type);
   if (!kind || (!context.job_payload.aiPending && !force)) {
     return { text: stored, generated: false, listaConPrecios: (context.job_payload.listaConPrecios as ListaConPrecios | null | undefined) ?? null };
+  }
+  // Quien se quedó en AROS recibe su propio texto fijo (agent/aros/seguimiento.ts).
+  const deAros = kind === "in_window_first" || kind === "in_window_second"
+    ? await seguimientoDeAros(context, kind === "in_window_second") : null;
+  if (deAros) {
+    await sql`
+      update follow_up_jobs
+      set payload = payload || jsonb_build_object('preview', ${deAros.texto}::text, 'aiPending', false, 'copySource', 'determinista_aros')
+      where id = ${context.job_id}
+    `;
+    return { text: deAros.texto, generated: true, listaConPrecios: null, aros: deAros.estado };
   }
   const copyContext = {
     ...jobCopyContext(context),
