@@ -19,15 +19,21 @@ vi.mock("../src/db/client.js", () => ({
   sql: Object.assign(async () => [], { end: async () => undefined, json: (v: unknown) => v }),
 }));
 
+// El catálogo lo fija cada prueba: no hay de dónde sincronizar.
+vi.mock("../src/services/catalog.js", async (original) => ({
+  ...(await original<typeof import("../src/services/catalog.js")>()), ensureCatalogReady: async () => ({}),
+}));
+
 const { clienteNombro } = await import("../src/domain/consultaConRespaldo.js");
 const { esDeLaMarcaPedida, esLaMismaMarca, nombraLaMarca } = await import("../src/domain/marcaPedida.js");
 const { prometeUnAsesor } = await import("../src/domain/casosSinAsesor.js");
-const { lineaDeMarcaPedida, sinMarcaEnEspera } = await import("../src/domain/sinNoHay.js");
+const { lineaDeMarcaPedida, sinMarcaEnEspera, sinNoHay } = await import("../src/domain/sinNoHay.js");
 const {
   extractConventionalSizes, extractFlotationSizes, extractTireSizes, formatConventionalSize, formatFlotationSize, parseTireSize,
 } = await import("../src/domain/tireSize.js");
 const { tipoDeProducto } = await import("../src/domain/tireTypes.js");
 const cat = await import("../src/services/catalog.js");
+const { buildTools } = await import("../src/agent/tools.js");
 
 const llanta = (code: string, brand: string, sizeLabel: string, extra: Partial<CatalogItem> = {}): CatalogItem => ({
   id: code, code, brand, design: "X1", name: `${brand} X1 ${sizeLabel}`, sizeLabel, size: parseTireSize(sizeLabel),
@@ -129,6 +135,33 @@ describe("la misma marca escrita de otra forma", () => {
     expect(esLaMismaMarca("KENDA", "FALKEN")).toBe(false);
     expect(esDeLaMarcaPedida("GENERAL", "GENERAL TIRE")).toBe(true);
     expect(clienteNombro([null, "hola"], "KENDA")).toBe(false);
+  });
+});
+
+describe("el punto de «5.50R13» no termina la oración (simulador, 23-dic-2026)", () => {
+  const AVISO = "⚠️ Ojo: en *5.50R13* no me queda disponibilidad exacta. KR608 en 255/60R18 es de otra medida.";
+  it("se cambia la oración entera, no la mitad", () => {
+    expect(sinNoHay(AVISO, { hayOpciones: true }))
+      .toBe("Claro, con gusto. Le recomiendo estas opciones: KR608 en 255/60R18 es de otra medida.");
+  });
+  it("tampoco parte un precio ni una medida en pulgadas", () => {
+    expect(sinNoHay("Le queda en $53.87 con IVA. En *33X12.5R18* no tengo stock. ¿Le busco otra?", { hayOpciones: true }))
+      .toBe("Le queda en $53.87 con IVA. Claro, con gusto. Le recomiendo estas opciones: ¿Le busco otra?");
+  });
+  it("buscar_catalogo con «5.50/13 para carga» trae la de esa medida, no una R18", async () => {
+    cat.fijarCatalogoParaPruebas(
+      [llanta("KR608-18", "KENDA", "255/60R18", { name: "KENDA KR608 255/60R18 CARGA" })],
+      [deLista("KC55", "KUMHO", "5.50R13", { name: "KUMHO KC55 5.50R13 CARGA" })],
+    );
+    const buscar = async (texto: string, consulta: string) => {
+      const ctx = { conversation: { id: 1, phone: "593999", stage: "nuevo", current_cycle: 1 }, customerPhone: "593999", currentUserText: texto };
+      const tool = buildTools(ctx as never).find((t) => t.function.name === "buscar_catalogo")!;
+      return JSON.stringify(await tool.execute({ consulta }));
+    };
+    expect(await buscar("5.50/13 para carga", "carga")).toContain("KC55");
+    expect(await buscar("5.50/13 para carga", "5.50/13 para carga")).toContain("KC55");
+    // La consulta por OTRA medida se respeta.
+    expect(await buscar("ya no la 5.50/13, la 255/60R18", "255/60R18")).toContain("KR608");
   });
 });
 

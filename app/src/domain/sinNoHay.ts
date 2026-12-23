@@ -177,9 +177,13 @@ export function diceNoHay(texto: string | null | undefined): boolean {
   return prueba(NIEGA_LLANTA) || prueba(LLANTA_LUEGO_NIEGA) || prueba(SIN_STOCK) || NO_PUEDO_PRECIO.test(t) || NO_SALE_EN_STOCK.test(t);
 }
 
-/** Parte un bloque en oraciones conservando la puntuación. */
+/**
+ * Parte un bloque en oraciones conservando la puntuación. El punto entre dos
+ * cifras no termina nada: «en *5.50R13* no me queda…» salía como «en *5.Claro,
+ * con gusto…» y dejaba suelto el «50R13*» (simulador, 23-dic-2026).
+ */
 function oraciones(bloque: string): string[] {
-  return bloque.match(/[^.?!\n]+[.?!]*\s*|\n/g) ?? [bloque];
+  return bloque.match(/(?:[^.?!\n]|(?<=\d)\.(?=\d))+[.?!]*\s*|\n/g) ?? [bloque];
 }
 
 /**
@@ -253,7 +257,7 @@ export function reglaDeLasMasCercanas(
 
 /** Un precio escrito en el mensaje («$143.75», «$ 575»). */
 const PRECIO_EN_EL_TEXTO = /\$\s?\d/;
-const VALOR_PROMOCIONAL = /[^.?!\n]*valor promocional con el que me lleg[^.?!\n]*[.?!]*\s*/gi;
+const VALOR_PROMOCIONAL = /(?:[^.?!\n]|(?<=\d)\.(?=\d))*valor promocional con el que me lleg(?:[^.?!\n]|(?<=\d)\.(?=\d))*[.?!]*\s*/gi;
 const HASTA_ESO = /\s*Hasta eso,?\s*le puedo recomendar estas opciones:?/gi;
 
 /** Quita la frase del «valor promocional» (y su «Hasta eso, le puedo recomendar…»). */
@@ -268,7 +272,7 @@ function sinFraseDelValorPromocional(texto: string): string {
     .join("\n---\n");
 }
 
-const ASESOR_REVISANDO = /[^.?!\n]*asesor ya (?:se la|le) est[aá] revisando[^.?!\n]*[.?!]*\s*/gi;
+const ASESOR_REVISANDO = /(?:[^.?!\n]|(?<=\d)\.(?=\d))*asesor ya (?:se la|le) est[aá] revisando(?:[^.?!\n]|(?<=\d)\.(?=\d))*[.?!]*\s*/gi;
 
 /**
  * LA FRASE DEL «SIN STOCK» QUE PUSO EL GUARDIÁN SOLO (simulador, 4-dic-2026).

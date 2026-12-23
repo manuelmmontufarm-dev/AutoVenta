@@ -14,13 +14,16 @@
   y probaba con otro modelo que el que atiende. `SIM_SILENCIO_MS` alarga cuánto espera una respuesta (25 s de fábrica).
   (6) El aviso al asesor de una llanta de la lista sale también si el bot la ofreció escrita, sin lámina (pasa con el modelo
   de respaldo). Una vez por llanta y visita.
+  (7) El punto de «5.50R13» o «33X12.5R18» ya no termina la oración al quitar un «no hay»: salía «en *5.Claro, con gusto…» y
+  un «50R13*» suelto (`oraciones` en `sinNoHay.ts`, y lo mismo en `insistirCierre.ts`). Y `buscar_catalogo` busca la medida en pulgadas o de
+  carga que escribió el cliente si las palabras trajeron otra. Los dos salieron con el modelo de respaldo, el 23-dic al integrar.
 - **Por qué:** reporte para Jenny del 22-dic: del 5 al 22-dic, 58 de 66 chats con una llanta para vender quedaron esperando a un
   asesor sin respuesta registrada, y en 12 la llanta estaba en la lista de Carlos (7 por marca, 5 por medida). Mundillantas
   2356 pidió Kapsen 31X10.5R15 y había dos.
 - **También cambia en Depot:** la lectura de esas cuatro escrituras, la búsqueda de medidas de carga («7.00R15») y que el
   seguimiento de una medida en pulgadas ya mira si hay stock, y se quita el aviso falso de «otro tipo» cuando hay una sola
   opción y es la correcta. Lo de la lista y la frase nueva, no.
-- **Pruebas:** `listaPorMarcaYPulgadas.test.ts` (23) con los textos reales. Simulador (`escenarios-lista-marca-pulgadas.mjs`, 10
+- **Pruebas:** `listaPorMarcaYPulgadas.test.ts` (26) con los textos reales. Simulador (`escenarios-lista-marca-pulgadas.mjs`, 10
   casos): última vuelta con el código final, 20 de 20 (2 por chat), con la configuración de Railway. La primera vuelta falló en 5 de 10 y mostró dos puertas que faltaban (el modelo no
   buscaba la marca, y «5,50r13» se pasaba como 140R13); otra mostró que la 5.50R13 salía como «de otro tipo». Suite: 5.613
   pasan y 8 fallan; los 8 fallan igual en 65ea527, sin este cambio.

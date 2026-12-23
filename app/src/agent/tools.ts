@@ -104,7 +104,7 @@ import { avisoDeMedidaEnOpciones, LINEA_SIN_STOCK_EXACTO, siguientePasoPorMedida
 import { CAMPO_EQUIVALENTES, equivalentesAMostrar, reglaDeMostrarEquivalentes } from "../domain/equivalentesPorMostrar.js";
 import { CAMPO_SIN_STOCK, lineaDeMarcaPedida, REGLA_SIN_NO_HAY_VENDEDOR, reglaDeLasMasCercanas, type PedidoSinStock } from "../domain/sinNoHay.js";
 import { esDeLaMarcaPedida, esLaMismaMarca } from "../domain/marcaPedida.js";
-import { extractConventionalSizes, extractFlotationSizes, extractTireSizes, formatConventionalSize, formatFlotationSize, formatTireSize, parseTireSize, type TireSize, type FlotationSize, flotacionIncompleta, medidaGuardable } from "../domain/tireSize.js";
+import { extractConventionalSizes, extractFlotationSizes, extractTireSizes, formatConventionalSize, formatFlotationSize, formatTireSize, parseTireSize, type TireSize, type FlotationSize, flotacionIncompleta, medidaCanonica, medidaGuardable } from "../domain/tireSize.js";
 import { clienteNombro, marcaPreguntada, pidioCotizacionExplicita, ultimaMarcaPedida } from "../domain/consultaConRespaldo.js";
 import { efectivoDeLaLlanta, extrasDeLaOpcionGuardada, promocionDeLaLlanta } from "../domain/preciosPorPago.js";
 import { metadataDeLaListaMostrada } from "../domain/listaMostrada.js";
@@ -1448,6 +1448,15 @@ export function buildTools(ctx: AgentContext) {
       // inventar un «no aparece en catálogo» (14-ago). Y no se escala al
       // asesor: con estos datos el bot arma solo una respuesta precisa.
       const escalera = searchWithLadder(consulta, 8);
+      // «5.50/13 para carga» buscado por palabras traía una 255/60R18 (simulador,
+      // 23-dic-2026). Si el cliente escribió una medida en pulgadas o de carga que
+      // hay con stock y ningún resultado es de ella, se busca esa medida.
+      const escrita = medidaCanonica(ctx.currentUserText ?? "");
+      if (escrita && !parseTireSize(escrita) && [null, escrita].includes(medidaCanonica(consulta))
+        && !escalera.resultados.some((r) => medidaCanonica(r.sizeLabel ?? "") === escrita)
+        && conStock(searchByLabel(escrita, { tipo: tipoSolicitadoEn([ctx.currentUserText]), dicho: [ctx.currentUserText] })).length) {
+        return buscarEtiqueta(escrita, Number(/R(\d+(?:\.5)?)/.exec(escrita)?.[1]));
+      }
       if (!escalera.sinCoincidenciaExacta) {
         // «Wrangler KR601» / «Kenda Klever KR601»: el catálogo encontró el modelo
         // descartando una palabra que ningún producto tiene (Sprint 4). No es una
