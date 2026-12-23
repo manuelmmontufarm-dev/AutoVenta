@@ -42,6 +42,50 @@ export const FRASE_SIN_STOCK_SIN_OPCIONES = "Claro, un asesor ya se la está rev
 /** La línea que se agrega cuando hubo aviso y el texto no lo dice. */
 export const LINEA_ASESOR_REVISANDO = "Un asesor también lo está revisando para conseguírsela.";
 
+/**
+ * PIDIÓ UNA MARCA QUE NO ESTÁ Y SÍ HAY OTRAS EN SU MEDIDA (22-dic-2026).
+ *
+ * La frase de antes («La YOKOHAMA en esa medida se la revisa un asesor;
+ * mientras tanto…») dejaba la venta esperando a una persona: del 5 al 22-dic, 26
+ * chats con otras marcas en la medida se quedaron ahí sin respuesta. Ahora se
+ * vende lo que hay, y el asesor entra solo si el cliente quiere esa marca y
+ * ninguna otra. El aviso al asesor sale igual que antes.
+ */
+export function lineaDeMarcaPedida(marca: string, medida: string | null | undefined): string {
+  return `${medida ? `Para su *${medida}*` : "Para su medida"} le recomiendo estas, listas para cotizar 👇 `
+    + `Si prefiere solo la *${marca}*, dígame y un asesor se la busca.`;
+}
+
+const ORACION = /[^.?!\n:]+[.?!:]*\s*/g;
+const PROMETE_REVISAR = /\b(?:revis|confirm|consult)\w*/;
+const LO_HACE_ALGUIEN = /\basesor\w*\b|\b(?:estoy|estamos)\s+(?:revisando|consultando|confirmando)\b/;
+
+/**
+ * Con otras marcas en la lámina, el texto no deja la venta en espera: la oración
+ * que promete revisar la MARCA pedida se cambia (una vez) por `lineaDeMarcaPedida`.
+ * Una promesa del asesor sobre otra cosa (el envío, las lonas) no se toca, y la
+ * frase del «valor promocional» que dictó el negocio (24-nov) tampoco.
+ */
+export function sinMarcaEnEspera(texto: string, marca: string, medida: string | null | undefined): string {
+  const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  // «Maxiis» y «maxxis» son la misma: letra doblada, una o más veces.
+  const nombre = new RegExp(`\\b${sinTildes(marca).replace(/(.)\1/g, "$1+")}`);
+  let puesta = false;
+  const salida = texto.replace(ORACION, (oracion) => {
+    const o = sinTildes(oracion);
+    const enEspera = PROMETE_REVISAR.test(o) && LO_HACE_ALGUIEN.test(o) && !/valor promocional/.test(o)
+      && (nombre.test(o) || /\bse la (?:esta(?:n)? )?revis/.test(o));
+    if (!enEspera) {
+      // Lo que seguía («Mientras tanto, le muestro estas:») ya no espera nada.
+      return puesta ? oracion.replace(/^\s*mientras tanto,?\s*(\p{L})/iu, (_, l: string) => l.toUpperCase()) : oracion;
+    }
+    if (puesta) return "";
+    puesta = true;
+    return `${lineaDeMarcaPedida(marca, medida)}${oracion.includes("\n") ? "\n\n" : " "}`;
+  });
+  return puesta ? salida.replace(/[ \t]+\n/g, "\n").trim() : texto;
+}
+
 /** Campo que las búsquedas ponen PRIMERO (la huella del Guardián corta a 500 caracteres). */
 export const CAMPO_SIN_STOCK = "sin_stock_en_lo_pedido";
 
@@ -60,11 +104,14 @@ export const REGLA_SIN_NO_HAY_VENDEDOR =
   + "y continúa con «Hasta eso, le puedo recomendar estas opciones:» y las más cercanas. NUNCA inventes un precio de lo que no tiene stock. "
   + "Esa frase es SOLO para una llanta con stock 0: si en el turno va la cotización o el precio de ESA llanta, no va. "
   + "Una llanta con stock de 1 o más SÍ se ofrece y se cotiza por lo que pide (el asesor consigue las que faltan): no es «sin stock». "
+  + "Si la MARCA que nombró no sale en los resultados y hay otras en su medida, la venta sigue con las que hay: PROHIBIDO dejarla «en revisión» "
+  + "(«un asesor ya se la está revisando», «mientras tanto»). Di que para su medida le recomiendas esas, que si prefiere solo la que nombró te diga y un asesor se la busca, "
+  + "y cierra preguntando con cuál se queda. "
   + "PROHIBIDO preguntar «¿le busco una medida equivalente?» o «¿le reviso alternativas?» y dejarlo ahí: si hay parecidas, se muestran "
   + "YA, en este mismo turno, con preparar_opciones. "
   + `Solo si no hay ninguna parecida: «${FRASE_SIN_STOCK_SIN_OPCIONES}». `
   + "«Claro» NO es afirmar que la tienes: PROHIBIDO decir que sí hay, que llegó o que se la consiguen, y prometer un plazo. "
-  + "El sistema ya le avisó al asesor: puedes decir que un asesor también lo está revisando.";
+  + "El sistema ya le avisó al asesor; decir que un asesor lo está revisando es SOLO para cuando no hay ninguna opción que mostrar.";
 
 /** Lo que el Guardián recibe como regla del negocio. */
 export const REGLA_SIN_NO_HAY_GUARDIAN =
@@ -130,9 +177,13 @@ export function diceNoHay(texto: string | null | undefined): boolean {
   return prueba(NIEGA_LLANTA) || prueba(LLANTA_LUEGO_NIEGA) || prueba(SIN_STOCK) || NO_PUEDO_PRECIO.test(t) || NO_SALE_EN_STOCK.test(t);
 }
 
-/** Parte un bloque en oraciones conservando la puntuación. */
+/**
+ * Parte un bloque en oraciones conservando la puntuación. El punto entre dos
+ * cifras no termina nada: «en *5.50R13* no me queda…» salía como «en *5.Claro,
+ * con gusto…» y dejaba suelto el «50R13*» (simulador, 23-dic-2026).
+ */
 function oraciones(bloque: string): string[] {
-  return bloque.match(/[^.?!\n]+[.?!]*\s*|\n/g) ?? [bloque];
+  return bloque.match(/(?:[^.?!\n]|(?<=\d)\.(?=\d))+[.?!]*\s*|\n/g) ?? [bloque];
 }
 
 /**
@@ -206,7 +257,7 @@ export function reglaDeLasMasCercanas(
 
 /** Un precio escrito en el mensaje («$143.75», «$ 575»). */
 const PRECIO_EN_EL_TEXTO = /\$\s?\d/;
-const VALOR_PROMOCIONAL = /[^.?!\n]*valor promocional con el que me lleg[^.?!\n]*[.?!]*\s*/gi;
+const VALOR_PROMOCIONAL = /(?:[^.?!\n]|(?<=\d)\.(?=\d))*valor promocional con el que me lleg(?:[^.?!\n]|(?<=\d)\.(?=\d))*[.?!]*\s*/gi;
 const HASTA_ESO = /\s*Hasta eso,?\s*le puedo recomendar estas opciones:?/gi;
 
 /** Quita la frase del «valor promocional» (y su «Hasta eso, le puedo recomendar…»). */
@@ -221,7 +272,7 @@ function sinFraseDelValorPromocional(texto: string): string {
     .join("\n---\n");
 }
 
-const ASESOR_REVISANDO = /[^.?!\n]*asesor ya (?:se la|le) est[aá] revisando[^.?!\n]*[.?!]*\s*/gi;
+const ASESOR_REVISANDO = /(?:[^.?!\n]|(?<=\d)\.(?=\d))*asesor ya (?:se la|le) est[aá] revisando(?:[^.?!\n]|(?<=\d)\.(?=\d))*[.?!]*\s*/gi;
 
 /**
  * LA FRASE DEL «SIN STOCK» QUE PUSO EL GUARDIÁN SOLO (simulador, 4-dic-2026).

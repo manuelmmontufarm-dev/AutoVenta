@@ -13,6 +13,7 @@
  * `laElegidaDespuesDeLaLamina` del Sprint 3) deberían leerla de acá.
  */
 import { politica } from "../negocio/politica.js";
+import { esDeLaMarcaPedida } from "./marcaPedida.js";
 import { eleccionDeLaVitrina, type OpcionDeVitrina } from "./eleccionDeVitrina.js";
 import {
   cantidadDelTexto, escalonContestado, esReferenciaPluralAlMenu, pideVariasOpciones, esLaListaNumerada,
@@ -69,7 +70,7 @@ export function marcaPedidaQueSigueVigente(input: { marcaPedida: string | null; 
   const { marcaPedida, marcaElegidaDespues } = input;
   if (!marcaPedida) return null;
   if (!marcaElegidaDespues) return marcaPedida;
-  return marcaElegidaDespues.toUpperCase().includes(marcaPedida.toUpperCase()) ? marcaPedida : null;
+  return esDeLaMarcaPedida(marcaElegidaDespues, marcaPedida) ? marcaPedida : null;
 }
 
 export interface Escalon { codigo?: string; nombre?: string; precio_con_iva?: number; segunda_llanta?: SegundaLlanta | null }

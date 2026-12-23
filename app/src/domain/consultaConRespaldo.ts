@@ -1,5 +1,8 @@
 import { MARCAS_DE_LLANTA_CONOCIDAS } from "./marcasDeLlanta.js";
+import { nombraLaMarca } from "./marcaPedida.js";
 import { negocio } from "../negocio/index.js";
+import { politica } from "../negocio/politica.js";
+import { lineaDeMarcaPedida } from "./sinNoHay.js";
 import { aroEnTexto } from "./medidaConfirmada.js";
 /**
  * Dos preguntas del cliente que el modelo contesta mal cuando se le deja solo,
@@ -61,8 +64,11 @@ export function ordenDeNombrarLaMarca(marca: string): string {
     `EL CLIENTE PREGUNTÓ POR LA MARCA ${marca} (fuente determinística). BUSCA EN EL CATÁLOGO EN ` +
     `ESTE TURNO (buscar_llanta / buscar_por_aro_y_tipo / buscar_catalogo) — PROHIBIDO afirmar o ` +
     `negar disponibilidad sin búsqueda. Tu respuesta DEBE decir explícitamente si hay ${marca} según los resultados: ` +
-    `si los resultados no la traen, dilo con claridad («De ${marca} no tengo disponibilidad en esa ` +
-    `medida») ANTES de ofrecer alternativas. PROHIBIDO mandar opciones de otras marcas sin nombrar ` +
+    (politica.nuncaDecirNoHay
+      ? `si los resultados no la traen, dilo así ANTES de las otras: «${lineaDeMarcaPedida(marca, null)}». `
+      : `si los resultados no la traen, dilo con claridad («De ${marca} no tengo disponibilidad en esa ` +
+        `medida») ANTES de ofrecer alternativas. `) +
+    `PROHIBIDO mandar opciones de otras marcas sin nombrar ` +
     `a ${marca} en el texto.`
   );
 }
@@ -207,6 +213,22 @@ export function ordenDeMostrarPorAro(aro: number): string {
   );
 }
 
+const NOMBRES_DE_LOCALES = negocio.locales.flatMap((l) => [l.nombre, l.nombreCorto]);
+
+/** El texto del cliente sin los nombres de los locales: «Mundillantas Kenda» no es pedir una Kenda. */
+export function sinNombresDeLocales(crudo: string | null | undefined, nombresDeLocales: readonly string[] = NOMBRES_DE_LOCALES): string {
+  const locales = [...new Set(nombresDeLocales.filter(Boolean).map((l) => normalizar(l)))]
+    .sort((a, b) => b.length - a.length);
+  let texto = normalizar(crudo ?? "");
+  for (const local of locales) texto = texto.split(local).join(" ");
+  return texto;
+}
+
+/** ¿El cliente nombró esta marca en alguno de sus mensajes? (sin contar los nombres de los locales) */
+export function clienteNombro(dicho: readonly (string | null | undefined)[], marca: string): boolean {
+  return dicho.some((texto) => nombraLaMarca(sinNombresDeLocales(texto), marca));
+}
+
 /**
  * La última marca que el cliente PIDIÓ en esta visita — la restricción viva
  * que una cotización tiene que respetar, igual que la medida.
@@ -227,14 +249,11 @@ export function ultimaMarcaPedida(
    * 118, 9-dic-2026): el cliente eligió ese local después de cotizar la Falken y
    * el candado leyó «Kenda» y llevó la recotización de «solo dos» a la Kenda.
    */
-  nombresDeLocales: readonly string[] = negocio.locales.flatMap((l) => [l.nombre, l.nombreCorto]),
+  nombresDeLocales: readonly string[] = NOMBRES_DE_LOCALES,
 ): string | null {
-  const locales = [...new Set(nombresDeLocales.filter(Boolean).map((l) => normalizar(l)))]
-    .sort((a, b) => b.length - a.length);
   let marca: string | null = null;
   for (const crudo of textosCronologicos) {
-    let texto = normalizar(crudo ?? "");
-    for (const local of locales) texto = texto.split(local).join(" ");
+    const texto = sinNombresDeLocales(crudo, nombresDeLocales);
     const n = texto;
     if (/cualquier\s+marca|la\s+que\s+sea|no\s+importa\s+la\s+marca|la\s+marca\s+no\s+importa|me\s+da\s+igual\s+la\s+marca/.test(n)) {
       marca = null;

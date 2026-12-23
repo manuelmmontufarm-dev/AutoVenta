@@ -14,6 +14,7 @@
  */
 import type { FotoDelProducto } from "./fotoDelProducto.js";
 import { politica } from "../negocio/politica.js";
+import { lineaDeMarcaPedida } from "./sinNoHay.js";
 import { MARCAS_DE_LLANTA_CONOCIDAS } from "./marcasDeLlanta.js";
 import { loQueEscribioElCliente } from "./medioDelCliente.js";
 
@@ -85,7 +86,7 @@ export function hechosDePreguntaDirecta(
     hechos.push(`PREGUNTA DIRECTA: el cliente pregunta si SOLO hay esa opción.${datos.opcionesEnLaLamina?.length ? ` En la lámina que ya vio hay ${datos.opcionesEnLaLamina.length}: ${datos.opcionesEnLaLamina.join(", ")}.` : ""} El borrador contesta sí o no primero y, si hay otras, las nombra. Contestar otra cosa (fotos, el precio) es ignora-pregunta ALTA.`);
   }
   if (datos.marcaPedidaSinStock) {
-    hechos.push(`PREGUNTA DIRECTA: el cliente pidió la marca ${datos.marcaPedidaSinStock} y en su medida no está en la lámina. El borrador lo dice en una línea ANTES de las otras opciones${politica.nuncaDecirNoHay ? ` sin decir «no hay» (p. ej. «La ${datos.marcaPedidaSinStock} en esa medida se la revisa un asesor; mientras tanto, estas son las que tengo:»)` : ""}. Mostrar otras marcas sin nombrar la que pidió es ignora-pregunta ALTA.`);
+    hechos.push(`PREGUNTA DIRECTA: el cliente pidió la marca ${datos.marcaPedidaSinStock} y en su medida no está en la lámina. El borrador lo dice en una línea ANTES de las otras opciones${politica.nuncaDecirNoHay ? ` sin decir «no hay» y SIN dejar la venta esperando al asesor («se la está revisando», «mientras tanto»): «${lineaDeMarcaPedida(datos.marcaPedidaSinStock, null)}»` : ""}. Mostrar otras marcas sin nombrar la que pidió es ignora-pregunta ALTA.`);
   }
   return hechos;
 }

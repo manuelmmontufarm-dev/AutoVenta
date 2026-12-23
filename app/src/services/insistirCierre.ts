@@ -75,7 +75,7 @@ function quitarPreguntaFinal(texto: string, esLaPregunta: (bloque: string) => bo
     // descuento, el aviso al asesor): se corta la oración, no el bloque
     // (revisión ronda 1 del sprint 5, m8). El último bloque sigue como antes.
     if (abre < 0 && i < bloques.length - 1) {
-      const oraciones = bloque.match(/[^.!?]+[.!?]+(?:\s*\p{Extended_Pictographic})*|[^.!?]+$/gu) ?? [bloque];
+      const oraciones = bloque.match(/(?:[^.!?]|(?<=\d)\.(?=\d))+[.!?]+(?:\s*\p{Extended_Pictographic})*|[^.!?]+$/gu) ?? [bloque];
       const quedan = oraciones.filter((o) => !esLaPregunta(o)).join("").trim();
       if (quedan) return composeBlocks(...bloques.slice(0, i), quedan, ...bloques.slice(i + 1));
     }

@@ -426,6 +426,18 @@ const RIM_LAST_FLOTATION_RE =
 const RIM_FIRST_FLOTATION_RE =
   /(?<!\d)(?:RIN|ARO|RON|RIM)\s*(\d{2})(?!\d)[^\d]{0,12}?(\d{2}(?:[.,]\d)?)(?!\d)\s*(?:[xX*×/\-]\s*)?(\d{1,2})(?:\s*(?:[.,xX]|\s)\s*(\d{1,2}))?(?!\d)/gi;
 
+/**
+ * El decimal separado con una barra o un asterisco: «31/10/50/15» (Mundillantas
+ * 2356, 21-dic-2026) y «33×12*50R18» (Competimotor 4657, 14-dic). Solo «50» y
+ * con el diámetro y el aro en rango: no hay métrica que empiece en dos dígitos.
+ */
+const DECIMAL_CON_BARRA_RE =
+  /(?<![\d.,/$])(\d{2})\s*[xX*×/]\s*(\d{1,2})\s*[xX*×/]\s*50(?!\d)[\s\-/]*(?:Z?R|RIN|ARO|RON|RIM)?\s*(\d{2})(?![\d/])/gi;
+
+/** «R15 *35*12.50» (Competimotor 4646, 14-dic): el aro adelante con la R sola; exige la equis y el decimal. */
+const R_PRIMERO_FLOTATION_RE =
+  /(?<![\w/])R\s?(\d{2})(?!\d)[^\d\n]{0,4}(\d{2})\s*[xX*×]\s*(\d{1,2}[.,]\d{1,2})(?!\d)(?!\s*[-/xX*×]?\s*(?:Z?R|RIN|ARO|RON|RIM)\s*\d)/gi;
+
 /** Rangos reales de una flotación; fuera de esto es otro número. */
 function flotacionValida(diameter: number, section: number, rim: number): boolean {
   return (
@@ -472,6 +484,8 @@ export function extractFlotationSizes(text: string): FlotationSize[] {
     for (const m of text.matchAll(RIM_LAST_FLOTATION_RE)) {
       agregar(Number(m[1]), anchoDeFlotacionConDecimal(m[2], m[3]), Number(m[4]));
     }
+    for (const m of text.matchAll(DECIMAL_CON_BARRA_RE)) agregar(Number(m[1]), Number(`${m[2]}.5`), Number(m[3]));
+    for (const m of text.matchAll(R_PRIMERO_FLOTATION_RE)) agregar(Number(m[2]), Number(m[3].replace(",", ".")), Number(m[1]));
   }
   return out;
 }
@@ -633,9 +647,10 @@ export interface ConventionalSize {
 // Dos formas: la de siempre, con los dos decimales y aro entero («7.00R15»), y
 // la de camión con aro de medio, donde el ancho se escribe como venga («11R22.5»,
 // «9.5R17.5», «12-22.5»). La segunda exige la R, el guion o la barra: con «rin»,
-// «12 rin 22.5» son doce llantas, no una medida.
+// «12 rin 22.5» son doce llantas, no una medida. La barra entró el 22-dic-2026
+// («5.50/13 para carga», Competimotor 5308); un precio («$12.50/15») no cuenta.
 const CONVENTIONAL_RE = new RegExp(
-  String.raw`(?<![\d.,])(?<![xX*×]\s?)(?:(\d{1,2}[.,]\d{2})\s*(?:Z?R\s*|[-\s]\s*)(\d{2})(?!\d|[.,]5(?!\d))`
+  String.raw`(?<![\d.,])(?<![xX*×$]\s?)(?:(\d{1,2}[.,]\d{2})\s*(?:Z?R\s*|[-/\s]\s*)(\d{2})(?!\d|[.,]5(?!\d))`
     + String.raw`|(?<!\/\s?)(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:Z?R|[-/])\s*(${ARO_CON_MEDIO}))`,
   "gi",
 );

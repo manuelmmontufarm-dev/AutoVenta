@@ -114,7 +114,7 @@ import {
   type MetadataDePieza,
 } from "../domain/equivalentePendiente.js";
 import { catalogoConPreciosPorPago, findByCode } from "./catalog.js";
-import { normalizeCatalogText } from "../domain/catalog.js";
+import { esLaMismaMarca } from "../domain/marcaPedida.js";
 import { preciosPorPagoDeLaConversacion } from "./preciosPorPago.js";
 import { preguntaPorPrecioSegunPago } from "../domain/preciosPorPago.js";
 import { afirmaUnaPromocion, esObjecionDePrecio, preguntaPorDescuentoOPromocion } from "../domain/objecionDePrecio.js";
@@ -123,7 +123,7 @@ import { contextoDeEquivalencias } from "./medidasDelPedido.js";
 import { sinEquivalenciasFalsas } from "../domain/equivalenciaEnTexto.js";
 import { equivalentesDevueltos } from "../domain/equivalentesPorMostrar.js";
 import { soloLoDelTurno } from "../pipeline/corteDelTurno.js";
-import { LINEA_ASESOR_REVISANDO, pedidoSinStockDelResultado, pideElPrecio, sinFraseInventadaDelSinStock, sinNoHay } from "../domain/sinNoHay.js";
+import { LINEA_ASESOR_REVISANDO, lineaDeMarcaPedida, pedidoSinStockDelResultado, pideElPrecio, sinFraseInventadaDelSinStock, sinMarcaEnEspera, sinNoHay } from "../domain/sinNoHay.js";
 import { avisarPedidoSinStock, codigosMostrados } from "./sinStockAlAsesor.js";
 import { avisarLlantaDePedido } from "./llantaDePedidoAlAsesor.js";
 
@@ -717,10 +717,10 @@ export const PASOS: readonly PasoDeSalida[] = [
         codigos = Array.isArray(pieza?.codes) ? pieza.codes.map(String) : [];
       }
       const lamina = codigos.map((c) => findByCode(c)).filter((p): p is NonNullable<typeof p> => Boolean(p));
-      if (!lamina.length || lamina.some((p) => normalizeCatalogText(p.brand ?? "") === marca)) return texto;
+      if (!lamina.length || lamina.some((p) => esLaMismaMarca(p.brand, marca))) return texto;
       const nombre = marca.toUpperCase();
-      // La frase dice que la revisa un asesor: el aviso existe de verdad (si no,
-      // `sin_aviso_inventado` la cambiaba por «Se lo consulto y le confirmo.»).
+      // El aviso al asesor sale siempre: por si el cliente quiere solo esa marca
+      // (y para que `sin_aviso_inventado` no cambie la frase).
       const ciclo = ctx.conversation.current_cycle;
       const dedupeKey = `${ctx.conversation.id}:${ciclo}:marca_pedida_${marca}`;
       const medida = lamina[0]?.sizeLabel ?? "";
@@ -737,8 +737,12 @@ export const PASOS: readonly PasoDeSalida[] = [
       }).catch(() => undefined);
       console.log(`🏷️ Conv ${ctx.conversation.id}: pidió ${nombre} y la lámina no la trae; se nombra y se avisa al asesor.`);
       const yaLaNombra = new RegExp(`\\b${marca.replace(/(.)\1/g, "$1+")}`, "i").test(texto.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
-      if (yaLaNombra) return texto;
-      return `La *${nombre}* en esa medida se la revisa un asesor; mientras tanto, estas son las que tengo 👇\n---\n${texto}`;
+      // 22-dic-2026: con otras marcas en la lámina la venta no espera al asesor.
+      const sinEspera = politica.nuncaDecirNoHay ? sinMarcaEnEspera(texto, nombre, medida) : texto;
+      if (yaLaNombra || sinEspera !== texto) return sinEspera;
+      return `${politica.nuncaDecirNoHay
+        ? lineaDeMarcaPedida(nombre, medida)
+        : `La *${nombre}* en esa medida se la revisa un asesor; mientras tanto, estas son las que tengo 👇`}\n---\n${texto}`;
     },
   },
   {
@@ -794,6 +798,7 @@ export const PASOS: readonly PasoDeSalida[] = [
         conversation: ctx.conversation,
         huella: ctx.huella ?? [],
         textoDelCliente: ctx.textoDelCliente,
+        textoDelBot: texto,
       }).catch((e: unknown) => {
         console.error(`⚠️ Conv ${ctx.conversation.id}: no salió el aviso de llanta de pedido:`, e instanceof Error ? e.message : e);
       });

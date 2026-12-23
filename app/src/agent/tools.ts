@@ -24,6 +24,7 @@ import {
   applyInterbotPrices,
   findByCode,
   searchAlternatives,
+  searchByLabel,
   searchBySize,
   searchByRim,
   searchByText,
@@ -31,7 +32,7 @@ import {
   type CatalogItem,
 } from "../services/catalog.js";
 
-import { aroDeMedida, enLaMedidaConfirmada, medidasEnPulgadasCercanas, normalizeCatalogText } from "../domain/catalog.js";
+import { aroDeLaMedidaDelCliente, aroDeMedida, enLaMedidaConfirmada, medidasEnPulgadasCercanas, normalizeCatalogText } from "../domain/catalog.js";
 import { anchoYAro } from "../domain/anchoYAro.js";
 import { arosDelCatalogo } from "../domain/aroProducto.js";
 import { herramientasDeAros } from "./herramientasAros.js";
@@ -101,9 +102,10 @@ import { hechoDePromocionPorCantidad, productoParaCantidad, textosDeRegalos, typ
 import { nombreConVigencia } from "../domain/preciosEspeciales.js";
 import { avisoDeMedidaEnOpciones, LINEA_SIN_STOCK_EXACTO, siguientePasoPorMedidaDistinta } from "../domain/equivalenciaEnTexto.js";
 import { CAMPO_EQUIVALENTES, equivalentesAMostrar, reglaDeMostrarEquivalentes } from "../domain/equivalentesPorMostrar.js";
-import { CAMPO_SIN_STOCK, REGLA_SIN_NO_HAY_VENDEDOR, reglaDeLasMasCercanas, type PedidoSinStock } from "../domain/sinNoHay.js";
-import { extractFlotationSizes, extractTireSizes, formatFlotationSize, formatTireSize, parseTireSize, type TireSize, type FlotationSize, flotacionIncompleta, medidaGuardable } from "../domain/tireSize.js";
-import { marcaPreguntada, pidioCotizacionExplicita, ultimaMarcaPedida } from "../domain/consultaConRespaldo.js";
+import { CAMPO_SIN_STOCK, lineaDeMarcaPedida, REGLA_SIN_NO_HAY_VENDEDOR, reglaDeLasMasCercanas, type PedidoSinStock } from "../domain/sinNoHay.js";
+import { esDeLaMarcaPedida, esLaMismaMarca } from "../domain/marcaPedida.js";
+import { extractConventionalSizes, extractFlotationSizes, extractTireSizes, formatConventionalSize, formatFlotationSize, formatTireSize, parseTireSize, type TireSize, type FlotationSize, flotacionIncompleta, medidaCanonica, medidaGuardable } from "../domain/tireSize.js";
+import { clienteNombro, marcaPreguntada, pidioCotizacionExplicita, ultimaMarcaPedida } from "../domain/consultaConRespaldo.js";
 import { efectivoDeLaLlanta, extrasDeLaOpcionGuardada, promocionDeLaLlanta } from "../domain/preciosPorPago.js";
 import { metadataDeLaListaMostrada } from "../domain/listaMostrada.js";
 import { marcaPedidaQueSigueVigente } from "../domain/eleccionDelCliente.js";
@@ -124,7 +126,7 @@ import {
   catalogoDeTipos, escalonDeMarca, infoTipo, normalizarTipo, ordenDeMarca, tipoDeProducto, usoDelModelo,
 } from "../domain/tireTypes.js";
 import { ejemplosDeLaEscalera, nivelDeLinea, ordenDeNivel, reglasEscalera } from "../domain/escalera.js";
-import { separarPorUso, tiposCompatibles, usoDeLosTextos, usoDeclarado, type UsoDeclarado } from "../domain/usoYTipo.js";
+import { separarPorUso, sinAvisoDeMas, tiposCompatibles, usoDeLosTextos, usoDeclarado, type UsoDeclarado } from "../domain/usoYTipo.js";
 import { condicionesDelRespaldo, costoPorKm, respaldoCompleto, respaldoDeMarca } from "../domain/respaldoMarcas.js";
 import { politica } from "../negocio/politica.js";
 import { pedidoDeMedidaSinDatos } from "../services/aperturaCorta.js";
@@ -603,7 +605,7 @@ export const escaleraParaPruebas = {
  *
  * Quien la llame debe haber hecho `ensureCatalogReady()` antes.
  */
-function opcionesEnAro(aro: number, tipo: string | null, medidaConfirmada?: string | null, soloDeCamioneta = false, uso: UsoDeclarado | null = null, ancho: number | null = null): {
+function opcionesEnAro(aro: number, tipo: string | null, medidaConfirmada?: string | null, soloDeCamioneta = false, uso: UsoDeclarado | null = null, ancho: number | null = null, dicho: readonly (string | null | undefined)[] = []): {
   pedido: string | null;
   enElAro: CatalogItem[];
   delTipo: CatalogItem[];
@@ -633,7 +635,7 @@ function opcionesEnAro(aro: number, tipo: string | null, medidaConfirmada?: stri
   // 30X9.5R15 = 235/75R15, `equivalenciasEnPulgadas`) no tiene ancho en mm y
   // el filtro la sacaba: entra igual, y la escalera la trata como equivalente.
   // La lista de pedido (Competimotor) se asoma según su medida, su ancho y el tipo pedido.
-  const delAro = searchByRim(aro, { tipo: pedido, medida: medidaConfirmada ?? null, ancho });
+  const delAro = searchByRim(aro, { tipo: pedido, medida: medidaConfirmada ?? null, ancho, dicho });
   const enElAro = ancho === null
     ? delAro
     : delAro.filter((item) => item.size?.width === ancho || equivalenciaEnPulgadas(medidaConfirmada, item.sizeLabel));
@@ -648,7 +650,9 @@ function opcionesEnAro(aro: number, tipo: string | null, medidaConfirmada?: stri
   // si el cliente CAMBIÓ de rines —el caso que esta misma herramienta invita a
   // atender— su medida vieja ya no aplica, y filtrar por ella dejaría la
   // búsqueda en cero. Fuera de ese caso, lo que él confirmó manda sobre el aro.
-  const suMedida = aroDeMedida(medidaConfirmada) === aro ? medidaConfirmada ?? null : null;
+  // Con lista de pedido también manda una convencional de carga («5.50R13»).
+  const aroDeSuMedida = politica.listaDePedido ? aroDeLaMedidaDelCliente(medidaConfirmada) : aroDeMedida(medidaConfirmada);
+  const suMedida = aroDeSuMedida === aro ? medidaConfirmada ?? null : null;
   // «Con stock» es parte del requisito: si en su medida el tipo existe pero
   // TODO está agotado, quedarse ahí dejaría al cliente con una sola opción
   // incotizable (generar_cotizacion bloquea agotadas) y le esconderíamos las
@@ -678,7 +682,10 @@ function opcionesEnAro(aro: number, tipo: string | null, medidaConfirmada?: stri
     delTipo.filter((item) => !deSuMedida.has(item.code)),
     medidaConfirmada ?? null,
   );
-  const deDondeElegir = enSuMedida.length ? enSuMedida : equivalentes;
+  // La marca que nombró, si salió de la lista de pedido, no se pierde entre las demás.
+  const deLaMarcaPedida = enSuMedida.filter((item) => item.deLaListaDePedido && clienteNombro(dicho, item.brand)
+    && !enSuMedida.some((p) => !p.deLaListaDePedido && clienteNombro(dicho, p.brand)));
+  const deDondeElegir = deLaMarcaPedida.length ? deLaMarcaPedida : enSuMedida.length ? enSuMedida : equivalentes;
   // Un tipo pedido EXPLÍCITO ya filtró `delTipo`: el uso solo manda sin él.
   const menu = escaleraPorUso(deDondeElegir, pedido ? null : uso);
   return {
@@ -1161,11 +1168,20 @@ export function buildTools(ctx: AgentContext) {
       [ctx.currentUserText, ...entrantesDeLaVisita.map((m) => m.content)], vendibles,
     );
     const pidioPorNombre = marcaNombradaEnLaMedida(ctx.currentUserText, vendibles);
+    // «En marca kapsen tiene» y la medida en el mensaje siguiente: una marca que
+    // SOLO está en la lista de pedido entró porque la nombró, así que es la que se
+    // muestra, mientras no haya visto otra lámina de esa medida (22-dic-2026).
+    const soloEnLaLista = vendibles.filter((p) => p.deLaListaDePedido
+      && !rechazadas.has(p.brand.trim().toUpperCase())
+      && !vendibles.some((q) => !q.deLaListaDePedido && esLaMismaMarca(q.brand, p.brand)));
+    const textoDeLaMarca = pidioPorNombre || vistos.size
+      ? ctx.currentUserText
+      : entrantesDeLaVisita.find((m) => soloEnLaLista.some((p) => clienteNombro([m.content], p.brand)))?.content ?? ctx.currentUserText;
     const sinRechazadas = rechazadas.size
       ? vendibles.filter((p) => !rechazadas.has(p.brand.trim().toUpperCase()) || p.brand.trim().toUpperCase() === pidioPorNombre)
       : vendibles;
     const aMostrar = sinRechazadas.length ? sinRechazadas : vendibles;
-    const r = recomendacionDeLaMedida(aMostrar, regla, { texto: ctx.currentUserText, yaMostrados: vistos });
+    const r = recomendacionDeLaMedida(aMostrar, regla, { texto: textoDeLaMarca, yaMostrados: vistos });
     if (r.modo === "primera" && enPantalla.length) {
       const siguen = enPantalla.map((c) => vendibles.find((p) => p.code === c)).filter((p): p is CatalogItem => Boolean(p));
       if (siguen.length === enPantalla.length) return { modo: "en_pantalla", opciones: siguen, vistos };
@@ -1187,6 +1203,30 @@ export function buildTools(ctx: AgentContext) {
     return `LA LÁMINA YA ESTÁ ELEGIDA por el sistema: llama preparar_opciones con TODOS estos códigos (${sel.opciones.map((p) => p.code).join(", ")}), sin quitar ni agregar. `
       + `Primero van ${regla.marcasPrimero.join(", ")} y la de mayor inventario entre las demás marcas, hasta ${regla.porLamina} por lámina; si el cliente pide más opciones, otra marca o algo más barato, vuelve a llamar buscar_llanta y preparar_opciones y salen las que todavía no vio (hasta ${regla.topeConMasOpciones} en total). `
       + "Si pide una marca concreta, búscala: esa marca manda. PROHIBIDO escribir estas opciones como lista en el chat: la herramienta manda la imagen y la lista con precios.";
+  };
+  /** Una medida en pulgadas o de carga se busca por su etiqueta exacta: no tiene ancho/perfil en mm. */
+  const buscarEtiqueta = async (etiqueta: string, aro: number): Promise<string> => {
+    const visita = await sql<{ content: string; created_at: Date }[]>`
+      select content, created_at from messages
+      where conversation_id=${ctx.conversation.id} and cycle=${ctx.conversation.current_cycle}
+        and direction='inbound' ${soloLoDelTurno()}
+      order by created_at desc limit 12
+    `;
+    const dicho = [ctx.currentUserText, ...mensajesDeLaVisitaActual(visita).map((m) => m.content)];
+    const encontradas = searchByLabel(etiqueta, { tipo: tipoSolicitadoEn(dicho), dicho });
+    await updateConversationFacts(ctx.conversation.id, { tireSize: etiqueta });
+    const conStockFlotacion = encontradas.some((i) => i.stock > 0);
+    // La marca que nombró, si está en su medida, es la que se muestra.
+    const porMarca = await seleccionPorMarca(opcionesQueAlcanzan(conStock(encontradas), await cantidadDeLaFicha(ctx)), etiqueta);
+    const elegidas = porMarca?.modo === "marca" ? porMarca.opciones : tresOpciones(encontradas);
+    return conSinNoHay(JSON.stringify({
+      medida: etiqueta,
+      resultados: elegidas.map(toolItemDe(await cantidadDeLaFicha(ctx))),
+      total_en_esa_medida: encontradas.length,
+      regla: encontradas.some((i) => i.stock > 0)
+        ? "PROHIBIDO listarlas en texto: llama preparar_opciones para que salga la imagen."
+        : "Ninguna tiene stock. Dilo claro y ofrece consultar con el asesor; no inventes que llegará.",
+    }), conStockFlotacion ? null : { medida: etiqueta, tipo: null, marca: null, aro });
   };
   const buscarLlanta = defineTool({
     name: "buscar_llanta",
@@ -1223,26 +1263,18 @@ export function buildTools(ctx: AgentContext) {
       // el modelo. Con «rin 15 la 31x10x50», el parser del inbound ya guardó
       // 31X10.5R15, pero el modelo llamó la tool como métrica 0R15 y la
       // sobrescribió. La fuente determinística evita esa degradación.
-      const buscarFlotacion = async (medida: FlotationSize): Promise<string> => {
-        const etiqueta = formatFlotationSize(medida);
-        const encontradas = searchByText(etiqueta.replace(/R\d+$/, ""), 40)
-          .filter((item) => item.sizeLabel === etiqueta);
-        await updateConversationFacts(ctx.conversation.id, { tireSize: etiqueta });
-        const conStockFlotacion = encontradas.some((i) => i.stock > 0);
-        return conSinNoHay(JSON.stringify({
-          medida: etiqueta,
-          resultados: tresOpciones(encontradas).map(toolItemDe(await cantidadDeLaFicha(ctx))),
-          total_en_esa_medida: encontradas.length,
-          regla: encontradas.some((i) => i.stock > 0)
-            ? "PROHIBIDO listarlas en texto: llama preparar_opciones para que salga la imagen."
-            : "Ninguna tiene stock. Dilo claro y ofrece consultar con el asesor; no inventes que llegará.",
-        }), conStockFlotacion ? null : { medida: etiqueta, tipo: null, marca: null, aro: medida.rim });
-      };
+      const buscarFlotacion = (medida: FlotationSize) => buscarEtiqueta(formatFlotationSize(medida), medida.rim);
       const flotacionDelCliente = extractFlotationSizes(ctx.currentUserText ?? "")[0];
       if (flotacionDelCliente || flotacion) {
         const medida = flotacionDelCliente ?? extractFlotationSizes(flotacion ?? "")[0];
         if (medida) return buscarFlotacion(medida);
       }
+      // «Tiene la llanta 5,50r13» (Mundillantas 1245): el modelo la pasó como
+      // 140R13 y salieron llantas de auto. Lo que escribió el cliente manda.
+      const convencionalDelCliente = extractTireSizes(ctx.currentUserText ?? "").length
+        ? undefined
+        : extractConventionalSizes(ctx.currentUserText ?? "")[0];
+      if (convencionalDelCliente) return buscarEtiqueta(formatConventionalSize(convencionalDelCliente), convencionalDelCliente.rim);
 
       // UNA MEDIDA QUE NO ES MEDIDA NO SE BUSCA NI SE GUARDA (familia 1-A, 28-sep).
       // Conv 23250 y 22421: el cliente había escrito una flotación, el modelo
@@ -1258,6 +1290,10 @@ export function buildTools(ctx: AgentContext) {
         `;
         const flotacionDeLaFicha = extractFlotationSizes(ficha?.tire_size ?? "")[0];
         if (flotacionDeLaFicha) return buscarFlotacion(flotacionDeLaFicha);
+        // «5.50R13», «7.00R16»: convencional de carga, tampoco es métrica
+        // (Competimotor 5308 y Mundillantas 1245, dic-2026).
+        const convencional = extractConventionalSizes(ficha?.tire_size ?? "")[0];
+        if (convencional) return buscarEtiqueta(formatConventionalSize(convencional), convencional.rim);
         return JSON.stringify({
           error: "medida_invalida",
           regla: `${medidaBuscada} no es una medida: el ancho ${width} no existe. Si el cliente dio una medida en pulgadas (31x10.50R15, 33x12.50R15), vuelve a llamar con \`flotacion\` y el texto tal cual lo escribió. Si no dio medida, pídela; PROHIBIDO decir que no hay stock.`,
@@ -1291,7 +1327,7 @@ export function buildTools(ctx: AgentContext) {
       }
 
       const size = { width, aspect, rim };
-      const exact = searchBySize(size);
+      const exact = searchBySize(size, { dicho: [ctx.currentUserText, ...entrantesDelCiclo.map((m) => m.content)] });
       // «ME GUSTARÍA UN POCO MÁS ANCHA» (conv 22975, 24-sep): la dirección que
       // pidió el cliente filtra las alternativas —y las pide aunque su medida
       // tenga stock, porque justamente quiere otra—. Antes volvía la 215/65R16,
@@ -1412,6 +1448,15 @@ export function buildTools(ctx: AgentContext) {
       // inventar un «no aparece en catálogo» (14-ago). Y no se escala al
       // asesor: con estos datos el bot arma solo una respuesta precisa.
       const escalera = searchWithLadder(consulta, 8);
+      // «5.50/13 para carga» buscado por palabras traía una 255/60R18 (simulador,
+      // 23-dic-2026). Si el cliente escribió una medida en pulgadas o de carga que
+      // hay con stock y ningún resultado es de ella, se busca esa medida.
+      const escrita = medidaCanonica(ctx.currentUserText ?? "");
+      if (escrita && !parseTireSize(escrita) && [null, escrita].includes(medidaCanonica(consulta))
+        && !escalera.resultados.some((r) => medidaCanonica(r.sizeLabel ?? "") === escrita)
+        && conStock(searchByLabel(escrita, { tipo: tipoSolicitadoEn([ctx.currentUserText]), dicho: [ctx.currentUserText] })).length) {
+        return buscarEtiqueta(escrita, Number(/R(\d+(?:\.5)?)/.exec(escrita)?.[1]));
+      }
       if (!escalera.sinCoincidenciaExacta) {
         // «Wrangler KR601» / «Kenda Klever KR601»: el catálogo encontró el modelo
         // descartando una palabra que ningún producto tiene (Sprint 4). No es una
@@ -1499,6 +1544,16 @@ export function buildTools(ctx: AgentContext) {
       // «235 RIN 15» (R-25): el ancho dicho con el aro filtra la búsqueda,
       // venga por el parámetro o leído del propio mensaje (la ruta directa
       // sin modelo llama sin ancho, y el cliente lo escribió igual).
+      // «5.50/13 para carga» (Competimotor 5308) es una medida COMPLETA: leída como
+      // «aro 13» salían llantas de auto. Si la hay, se busca esa.
+      const deCargaEscrita = extractTireSizes(ctx.currentUserText ?? "").length
+        ? undefined
+        : extractConventionalSizes(ctx.currentUserText ?? "").find((m) => m.rim === aro);
+      if (deCargaEscrita) {
+        const etiqueta = formatConventionalSize(deCargaEscrita);
+        const dicho = [ctx.currentUserText];
+        if (conStock(searchByLabel(etiqueta, { tipo: tipoSolicitadoEn(dicho), dicho })).length) return buscarEtiqueta(etiqueta, aro);
+      }
       const anchoDelTexto = anchoYAro(ctx.currentUserText ?? "");
       const anchoPedido = ancho ?? (anchoDelTexto?.aro === aro ? anchoDelTexto.ancho : null);
       // MEDIA MEDIDA EN PULGADAS NO SE CONTESTA CON MÉTRICAS (12-sep, conv 3,
@@ -1551,7 +1606,8 @@ export function buildTools(ctx: AgentContext) {
       );
       const {
         pedido, enElAro: enElAroTodas, delTipo: delTipoTodas, seleccion: seleccionTodas, avisoTipo, suMedida, sinTipoEnSuMedida, sinEquivalenteQueCalce,
-      } = opcionesEnAro(aro, tipoQueFiltra, ficha?.tire_size, esDeCamioneta, usoDelCliente, anchoPedido);
+      } = opcionesEnAro(aro, tipoQueFiltra, ficha?.tire_size, esDeCamioneta, usoDelCliente, anchoPedido,
+        [ctx.currentUserText, ...dichoEnLaVisita.map((m) => m.content)]);
       // LLANTA DE CARGA (F-06, chat 1717: «195R15C» → 195/45R15 y 195/60R15 de
       // auto). Con C / LT / furgoneta / «para cargar» solo pasan las de carga del
       // aro; si no queda ninguna, se dice y va al asesor. Solo Competimotor.
@@ -2346,7 +2402,7 @@ export function buildTools(ctx: AgentContext) {
         ? coherentes[0]
         : null;
       const poolDeLaMedida = reglaPorMarca && medidaUnica?.size
-        ? searchBySize(medidaUnica.size, { tipo: tipoPedido }).filter(
+        ? searchBySize(medidaUnica.size, { tipo: tipoPedido, dicho: textosDeLaVisita }).filter(
             (p) => p.sizeLabel === medidaUnica.sizeLabel && !violaRestriccionesDeLlanta(p.sizeLabel, restricciones),
           )
         : null;
@@ -2440,7 +2496,7 @@ export function buildTools(ctx: AgentContext) {
         // (Competimotor, conv 469: 235/75R15 «tipo pantaneras» → FALKEN
         // WILDPEAK M/T 30X9.5R15). Antes de rellenar con otro tipo.
         const enPulgadas = pulgadasEquivalentes(vendibles[0].sizeLabel).flatMap((etiqueta) =>
-          searchByText(etiqueta.replace(/R\d+$/, ""), 40).filter((item) => item.sizeLabel === etiqueta));
+          searchByLabel(etiqueta));
         const extras = opcionesQueAlcanzan(
           conStock([...searchBySize(vendibles[0].size), ...enPulgadas]).filter((p) => !yaEstan.has(p.code)),
           cantidadResuelta.cantidad,
@@ -2453,6 +2509,7 @@ export function buildTools(ctx: AgentContext) {
           if (sumados.length) porUso = separarPorUso([...vendibles, ...sumados], usoDelCliente, tipoDe);
         }
       }
+      porUso = sinAvisoDeMas(porUso);
       if (porUso.avisoTipo) avisoTipo = [avisoTipo, porUso.avisoTipo].filter(Boolean).join(" ");
       const delUso = porUso.avisoTipo ? [...porUso.compatibles, ...porUso.otros] : porUso.compatibles;
       // La regla por marca reemplaza el tope de tres por escalón: Falken, Winrun,
@@ -3014,8 +3071,8 @@ export function buildTools(ctx: AgentContext) {
       // mensaje sale de esta plantilla, así que el aviso tiene que nacer aquí.
       const marcaPedida = marcaPreguntada(ctx.currentUserText ?? "");
       const avisoMarcaCliente =
-        marcaPedida && !products.some((p) => (p.brand ?? "").toUpperCase().includes(marcaPedida))
-          ? `De *${marcaPedida}* no tengo disponibilidad en esta medida por ahora; estas son las alternativas que sí le puedo entregar:`
+        marcaPedida && !products.some((p) => esDeLaMarcaPedida(p.brand, marcaPedida))
+          ? politica.nuncaDecirNoHay ? lineaDeMarcaPedida(marcaPedida, medidaUnica?.sizeLabel) : `De *${marcaPedida}* no tengo disponibilidad en esta medida por ahora; estas son las alternativas que sí le puedo entregar:`
           : null;
       const clientePidioIncluye = requestsBenefitsAgain(ctx.currentUserText);
       // El INCLUYE escrito ya NO va con las opciones (auditoría 9-dic-2026, Santo
@@ -3621,7 +3678,7 @@ export function buildTools(ctx: AgentContext) {
         // «Sigue vigente» SOLO si la vigente es de la marca que el cliente
         // está pidiendo: la de KENDA no responde un pedido de FALKEN.
         const marcaCoincide = !marcaPedidaVigente
-          || lineasPrevias.some((l) => String(l.brand ?? "").toUpperCase().includes(marcaPedidaVigente));
+          || lineasPrevias.some((l) => esDeLaMarcaPedida(String(l.brand ?? ""), marcaPedidaVigente));
         // UN «OK» NO PIDE QUE LE REPITAN LA COTIZACIÓN (conv 3, 18-sep; conv
         // 19879): si lo que escribió es un acuse y la cotización idéntica ya
         // salió, no hay nada que reenviar ni que volver a preguntar.
@@ -3789,13 +3846,13 @@ export function buildTools(ctx: AgentContext) {
             ? consienteEsta(ofertaLeida, { codigo: product.code, medida: product.sizeLabel }, ctx.currentUserText ?? "")
             : preguntaPorEsta && acepta)
         );
-        if (marcaPedidaVigente && !(product.brand ?? "").toUpperCase().includes(marcaPedidaVigente) && eligioDeLaPantalla) {
+        if (marcaPedidaVigente && !esDeLaMarcaPedida(product.brand, marcaPedidaVigente) && eligioDeLaPantalla) {
           console.log(`✅ Cambio de marca aceptado en pantalla en la conv ${ctx.conversation.id}: ${marcaPedidaVigente} → ${product.brand} ${product.design}`);
         }
-        if (marcaPedidaVigente && !(product.brand ?? "").toUpperCase().includes(marcaPedidaVigente) && !eligioDeLaPantalla) {
+        if (marcaPedidaVigente && !esDeLaMarcaPedida(product.brand, marcaPedidaVigente) && !eligioDeLaPantalla) {
           const presentadosDeLaMarca = presentados.filter(
             (candidato) =>
-              (candidato.brand ?? "").toUpperCase().includes(marcaPedidaVigente)
+              esDeLaMarcaPedida(candidato.brand, marcaPedidaVigente)
               && candidato.availability !== "out"
               && !violaRestriccionesDeLlanta(candidato.sizeLabel, restricciones)
               && (permitidas.length === 0 || medidaEstaPedida(candidato.sizeLabel, permitidas)),

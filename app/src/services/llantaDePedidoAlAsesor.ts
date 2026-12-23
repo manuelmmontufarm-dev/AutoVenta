@@ -12,7 +12,9 @@
  */
 import { politica } from "../negocio/politica.js";
 import type { HuellaHerramienta } from "./guardian.js";
-import { findByCode } from "./catalog.js";
+import { sql } from "../db/client.js";
+import { medidaCanonica } from "../domain/tireSize.js";
+import { deLaListaEnElTexto, findByCode } from "./catalog.js";
 import { cantidadDelCliente } from "./lineasConPromo.js";
 import { notifyAdvisor } from "./advisorNotifications.js";
 import { createBotAlert } from "./followUps.js";
@@ -29,6 +31,28 @@ export function codigosCotizados(huella: readonly HuellaHerramienta[]): string[]
   return [...new Set(codigos)];
 }
 
+/**
+ * Las que el bot ofreció ESCRITAS, sin lámina: el modelo de respaldo a veces las
+ * lista en el texto (Competimotor 4657 en el simulador, 22-dic-2026) y el asesor no
+ * se enteraba. Las que ya se le avisaron en esta visita no se repiten.
+ */
+async function ofrecidasEnElTexto(
+  conversation: { id: number; current_cycle: number }, textoDelBot: string, textoDelCliente: string | null | undefined,
+): Promise<string[]> {
+  const [ficha] = await sql<{ tire_size: string | null }[]>`select tire_size from conversations where id=${conversation.id}`;
+  const medidas = [textoDelCliente, ficha?.tire_size, textoDelBot]
+    .map((t) => medidaCanonica(t ?? "")).filter((m): m is string => Boolean(m));
+  const codigos = deLaListaEnElTexto(textoDelBot, medidas).map((p) => p.code);
+  if (!codigos.length) return [];
+  const previas = await sql<{ dedupe_key: string | null }[]>`
+    select dedupe_key from bot_alerts
+    where conversation_id=${conversation.id}
+      and dedupe_key like ${`${conversation.id}:${conversation.current_cycle}:llanta_de_pedido:%`}
+  `;
+  const avisados = new Set(previas.flatMap((a) => (a.dedupe_key ?? "").split(":").at(-1)?.split(",") ?? []));
+  return codigos.filter((c) => !avisados.has(c));
+}
+
 export interface AvisoDeLlantaDePedido {
   avisado: boolean;
   cotizada: boolean;
@@ -39,6 +63,8 @@ export async function avisarLlantaDePedido(input: {
   conversation: { id: number; current_cycle: number };
   huella: readonly HuellaHerramienta[];
   textoDelCliente: string | null | undefined;
+  /** Lo que se le va a mandar al cliente: por si ofreció la llanta escrita, sin lámina. */
+  textoDelBot?: string | null;
 }): Promise<AvisoDeLlantaDePedido> {
   const nada: AvisoDeLlantaDePedido = { avisado: false, cotizada: false, llantas: [] };
   if (!politica.listaDePedido) return nada;
@@ -47,7 +73,9 @@ export async function avisarLlantaDePedido(input: {
   const cotizadas = deLaLista(codigosCotizados(input.huella));
   const mostradas = deLaLista(codigosMostrados(input.huella));
   const cotizada = cotizadas.length > 0;
-  const llantas = cotizada ? cotizadas : mostradas;
+  const llantas = cotizada ? cotizadas
+    : mostradas.length || !input.textoDelBot ? mostradas
+      : deLaLista(await ofrecidasEnElTexto(input.conversation, input.textoDelBot, input.textoDelCliente));
   if (!llantas.length) return nada;
 
   const nombres = llantas.map((p) => `${p.brand} ${p.design} ${p.sizeLabel ?? ""}`.trim());

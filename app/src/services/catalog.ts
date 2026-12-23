@@ -11,6 +11,8 @@ import { config } from "../config.js";
 import {
   buscarConEscalera,
   buscarPorAro,
+  aroDeLaMedidaDelCliente,
+  normalizeCatalogText,
   resolveCatalogCandidates,
   searchCatalog,
   type CatalogItem,
@@ -19,7 +21,10 @@ import {
 import { cargarArosDelCatalogo } from "../domain/aroProducto.js";
 import { ordenarPorCercania, type Direccion } from "../domain/equivalencia.js";
 import { mencionaProducto } from "../domain/guardianNoVendeSolo.js";
-import { formatTireSize, parseTireSize, type TireSize } from "../domain/tireSize.js";
+import { clienteNombro } from "../domain/consultaConRespaldo.js";
+import { esDeLaMarcaPedida, esLaMismaMarca } from "../domain/marcaPedida.js";
+import { marcasRechazadas } from "../domain/recomendacionPorMarca.js";
+import { formatTireSize, medidaCanonica, parseTireSize, type TireSize } from "../domain/tireSize.js";
 import { normalizarTipo, tipoDeProducto } from "../domain/tireTypes.js";
 import { itemsDeLaLista, itemsDeProveedores, leerListaDeProveedoresGuardada, leerListaGuardada } from "./fuentes/listaDePedido.js";
 import { aplicarPreciosEspeciales, msHastaElProximoCambio } from "../domain/preciosEspeciales.js";
@@ -341,20 +346,41 @@ const tipoNormalizado = (item: CatalogItem) => normalizarTipo(tipoDeProducto(ite
  *    lista de eso entra.
  *  - Tiene, pero el cliente pidió un tipo (A/T, M/T…) que no está con stock →
  *    entran solo las de ese tipo de la lista.
+ *  - El cliente NOMBRÓ una marca que el inventario no tiene con stock ahí y la
+ *    lista sí → entran las de esa marca (22-dic-2026). Mundillantas 2356: «En
+ *    marca kapsen tiene» en 31X10.5R15 quedó en «un asesor ya se la está
+ *    revisando» con dos Kapsen de esa medida en la lista. Siete chats así del 5
+ *    al 22-dic, ninguno contestado.
  *  - Si no, la lista no aparece: se vende lo que hay.
+ *
+ * `dicho` son los mensajes del cliente en esta visita, cada uno por separado.
  */
 export function secundariasVisibles(
   principal: readonly CatalogItem[],
   candidatas: readonly CatalogItem[],
   tipo: string | null | undefined,
+  dicho: readonly (string | null | undefined)[] = [],
 ): CatalogItem[] {
   if (!candidatas.length) return [];
   const conStock = principal.filter((item) => item.stock > 0);
   if (!conStock.length) return [...candidatas];
   const pedido = tipo ? normalizarTipo(tipo) : "";
-  if (!pedido) return [];
-  if (conStock.some((item) => tipoNormalizado(item) === pedido)) return [];
-  return candidatas.filter((item) => tipoNormalizado(item) === pedido);
+  const faltaElTipo = Boolean(pedido) && !conStock.some((item) => tipoNormalizado(item) === pedido);
+  const rechazadas = dicho.length ? marcasRechazadas(dicho, candidatas) : new Set<string>();
+  const deLaMarcaPedida = (item: CatalogItem) =>
+    clienteNombro(dicho, item.brand)
+    && !rechazadas.has(item.brand.trim().toUpperCase())
+    && !conStock.some((p) => esLaMismaMarca(p.brand, item.brand));
+  return candidatas.filter((item) =>
+    // Con un tipo pedido, nunca entra una de otro tipo por ser de la marca.
+    (!pedido || tipoNormalizado(item) === pedido) && (faltaElTipo || deLaMarcaPedida(item)));
+}
+
+/** Lo que el cliente pidió además de la medida: decide si la lista de pedido se asoma. */
+export interface OpcionesDeLaLista {
+  tipo?: string | null;
+  /** Mensajes del cliente en esta visita (para la marca que nombró). */
+  dicho?: readonly (string | null | undefined)[];
 }
 
 /**
@@ -362,10 +388,27 @@ export function secundariasVisibles(
  * Con la lista de pedido, sus llantas de esa medida van DESPUÉS, y solo si el
  * inventario no tiene la medida (o el `tipo` pedido) con stock.
  */
-export function searchBySize(size: TireSize, opciones: { tipo?: string | null } = {}): CatalogItem[] {
+export function searchBySize(size: TireSize, opciones: OpcionesDeLaLista = {}): CatalogItem[] {
   const principal = items.filter(deLaMedida(size));
   if (!deLaLista.length) return principal;
-  return [...principal, ...secundariasVisibles(principal, deLaLista.filter(deLaMedida(size)), opciones.tipo)];
+  return [...principal, ...secundariasVisibles(principal, deLaLista.filter(deLaMedida(size)), opciones.tipo, opciones.dicho)];
+}
+
+/**
+ * Búsqueda exacta por ETIQUETA, para las medidas que no son métricas: pulgadas
+ * («33X12.5R18») y convencionales de carga («5.50R13»), que no tienen `size`.
+ *
+ * Antes se buscaban por texto y SIN el aro («33X12.5»): en el inventario salía
+ * otra 33X12.5 con stock (la R15, la R20), la lista de pedido no se abría y el
+ * filtro de después dejaba la respuesta vacía. Cinco chats del 5 al 22-dic-2026
+ * (Competimotor 353, 4646, 4657, 5308; Mundillantas 1245) con la llanta en la lista.
+ */
+export function searchByLabel(etiqueta: string, opciones: OpcionesDeLaLista = {}): CatalogItem[] {
+  const deLaEtiqueta = (item: CatalogItem) => item.sizeLabel === etiqueta;
+  const principal = items.filter(deLaEtiqueta)
+    .sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0) || a.minimumPriceWithTax - b.minimumPriceWithTax);
+  if (!deLaLista.length) return principal;
+  return [...principal, ...secundariasVisibles(principal, deLaLista.filter(deLaEtiqueta), opciones.tipo, opciones.dicho)];
 }
 
 /**
@@ -388,25 +431,29 @@ export function searchByText(query: string, limit = 40): CatalogItem[] {
  */
 export function searchByRim(
   aro: number,
-  opciones: { tipo?: string | null; medida?: string | null; ancho?: number | null } = {},
+  opciones: OpcionesDeLaLista & { medida?: string | null; ancho?: number | null } = {},
 ): CatalogItem[] {
   const principal = buscarPorAro(items, aro);
   if (!deLaLista.length) return principal;
+  // Con la medida del cliente (de este aro): la lista se asoma según SU medida.
+  // En pulgadas o convencional («5.50R13») no hay `size`: manda la etiqueta.
+  if (opciones.medida && aroDeLaMedidaDelCliente(opciones.medida) === aro) {
+    const metrica = parseTireSize(opciones.medida);
+    const etiqueta = medidaCanonica(opciones.medida);
+    const deSuMedida = metrica ? deLaMedida(metrica) : (item: CatalogItem) => item.sizeLabel === etiqueta;
+    // `buscarPorAro` no lee las convencionales: las de su medida entran aparte.
+    const suya = items.filter(deSuMedida);
+    return [...new Set([...principal, ...suya, ...secundariasVisibles(suya, deLaLista.filter(deSuMedida), opciones.tipo, opciones.dicho)])];
+  }
   const listaDelAro = buscarPorAro(deLaLista, aro);
   if (!listaDelAro.length) return principal;
-  // Con la medida del cliente (de este aro): la lista se asoma según SU medida.
-  const medida = opciones.medida ? parseTireSize(opciones.medida) : null;
-  if (medida && medida.rim === aro) {
-    const deSuMedida = deLaMedida(medida);
-    return [...principal, ...secundariasVisibles(principal.filter(deSuMedida), listaDelAro.filter(deSuMedida), opciones.tipo)];
-  }
   // «235 rin 15» sin medida completa: según ese ancho.
   if (opciones.ancho) {
     const delAncho = (item: CatalogItem) => item.size?.width === opciones.ancho;
-    return [...principal, ...secundariasVisibles(principal.filter(delAncho), listaDelAro.filter(delAncho), opciones.tipo)];
+    return [...principal, ...secundariasVisibles(principal.filter(delAncho), listaDelAro.filter(delAncho), opciones.tipo, opciones.dicho)];
   }
   // Solo el aro: la lista entra si el aro entero está vacío, o si falta el tipo pedido.
-  return [...principal, ...secundariasVisibles(principal, listaDelAro, opciones.tipo)];
+  return [...principal, ...secundariasVisibles(principal, listaDelAro, opciones.tipo, opciones.dicho)];
 }
 
 /**
@@ -422,9 +469,34 @@ export function productosDelCatalogoMencionados(texto: string): CatalogItem[] {
   return [...items, ...deLaLista].filter((item) => mencionaProducto(texto, item));
 }
 
-/** Búsqueda en escalera sobre el catálogo cargado (ver domain/catalog.ts). */
+/** Las llantas de la lista de pedido que un texto nombra (marca y modelo) en alguna de estas medidas. */
+export function deLaListaEnElTexto(texto: string, medidas: readonly string[]): CatalogItem[] {
+  const n = ` ${normalizeCatalogText(texto)} `;
+  return deLaLista.filter((item) => item.sizeLabel && medidas.includes(item.sizeLabel)
+    && item.design.trim() && n.includes(` ${normalizeCatalogText(item.design)} `)
+    && n.includes(` ${normalizeCatalogText(item.brand)} `));
+}
+
+/** Las llantas con stock de UNA marca en la medida del cliente, también las de la lista de pedido. */
+export function deLaMarcaEnSuMedida(marca: string, medida: string, texto: string | null = null): CatalogItem[] {
+  const size = parseTireSize(medida);
+  // El mensaje entero también: «triangle no, gracias» la rechaza.
+  const opciones = { dicho: [marca, texto] };
+  return (size ? searchBySize(size, opciones) : searchByLabel(medidaCanonica(medida) ?? medida, opciones))
+    .filter((item) => item.stock > 0 && esDeLaMarcaPedida(item.brand, marca));
+}
+
+/**
+ * Búsqueda en escalera sobre el catálogo cargado (ver domain/catalog.ts). Si el
+ * inventario no tiene lo escrito con stock, contesta la lista de pedido, y solo
+ * con una coincidencia exacta: «kapsen 31x10.5R15» no es «esa marca la
+ * manejamos en otras medidas» cuando la lista la trae en la suya (2356).
+ */
 export function searchWithLadder(query: string, limit = 8): ResultadoEscalera {
-  return buscarConEscalera(items, query, limit);
+  const principal = buscarConEscalera(items, query, limit);
+  if (!deLaLista.length || principal.resultados.some((item) => item.stock > 0)) return principal;
+  const lista = buscarConEscalera(deLaLista, query, limit);
+  return lista.sinCoincidenciaExacta || lista.palabrasIgnoradas?.length ? principal : lista;
 }
 
 /**

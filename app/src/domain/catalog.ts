@@ -1,5 +1,5 @@
 import { MARCAS_DE_LLANTA_CONOCIDAS } from "./marcasDeLlanta.js";
-import { extractFlotationSizes, extractTireSizes, formatFlotationSize, medidaCanonica, type TireSize } from "./tireSize.js";
+import { extractConventionalSizes, extractFlotationSizes, extractTireSizes, formatFlotationSize, medidaCanonica, type TireSize } from "./tireSize.js";
 import { resolveCatalogMedia } from "./catalogMedia.js";
 import { extractLoadSpeed, type TireLoadSpeed } from "./tireSpecs.js";
 import { stockCortoSeVende } from "./stockCorto.js";
@@ -882,4 +882,9 @@ export function medidasEnPulgadasCercanas<T extends { stock: number; sizeLabel: 
     .sort(([, a], [, b]) => Math.abs(a - diametro) - Math.abs(b - diametro))
     .map(([etiqueta]) => etiqueta)
     .slice(0, max);
+}
+
+/** El aro de la medida del cliente, también si es convencional de carga («5.50R13»). */
+export function aroDeLaMedidaDelCliente(medida: string | null | undefined): number | null {
+  return aroDeMedida(medida) ?? extractConventionalSizes(medida ?? "")[0]?.rim ?? null;
 }

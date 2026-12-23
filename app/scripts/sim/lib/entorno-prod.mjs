@@ -74,7 +74,9 @@ export function variablesDeProduccion({ entorno = "Depot_Tire", servicio = "Auto
     crudo = execFileSync(
       "railway",
       ["variables", "--environment", entorno, "--service", servicio, "--json"],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 25_000 },
+      // Con la máquina cargada tarda ~25 s; si vence, el simulador prueba con OTRO
+      // modelo que el que atiende (22-dic-2026, dos vueltas perdidas así).
+      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 90_000 },
     );
   } catch (error) {
     return { ok: false, variables: {}, deriva: [], motivo: mensajeDeFallo(error) };

@@ -196,3 +196,15 @@ export function separarPorUso<T extends { stock: number }>(
     `lo que sí tengo es ${tiposOtros.length ? tiposOtros.join(" / ") : "de otro tipo"}, y es lo que le puedo ofrecer.`;
   return { compatibles, otros, avisoTipo, avisoAlCliente, uso };
 }
+
+/**
+ * Una sola opción, y es del tipo que le sirve: no hay nada que advertir. Sin
+ * esto, a quien pidió «5.50/13 para carga» se le ofrecía la única llanta
+ * comercial de su medida con «de COMERCIAL no me queda; lo que tengo es de otro
+ * tipo» (simulador, 22-dic-2026). Se mira DESPUÉS de buscar más compatibles.
+ */
+export function sinAvisoDeMas<T extends { stock: number }>(separado: SeparadoPorUso<T>): SeparadoPorUso<T> {
+  return !separado.otros.length && separado.compatibles.some((p) => p.stock > 0)
+    ? { ...separado, avisoTipo: null, avisoAlCliente: null }
+    : separado;
+}

@@ -33,7 +33,6 @@ import { loQueDijoElCliente } from "../domain/fechaDeVisita.js";
 import { porQueNoPasaPorElLocal } from "./dondeEstaElCliente.js";
 import { hechosDePreguntaDirecta, marcaQueNombro } from "../domain/preguntaDirecta.js";
 import { codigosMostrados } from "./sinStockAlAsesor.js";
-import { normalizeCatalogText } from "../domain/catalog.js";
 import { hechoDelLocalLejano, localesQueLeQuedanLejos } from "../domain/localLejano.js";
 import { cantidadValidaDeLaFicha } from "../domain/cantidadGrande.js";
 import { hechoDeEquivalentesDevueltos } from "../domain/equivalentesPorMostrar.js";
@@ -66,8 +65,9 @@ import { hechoDelAvisoAlAsesor } from "../domain/avisoAlAsesor.js";
 import { CIERRE_COTIZAR } from "../domain/preguntasProhibidas.js";
 import { medidaEnDisputaDelPedido, medidasDelPedido } from "./medidasDelPedido.js";
 import { clienteDioSuMedida, hechoDeCamionetaVigente, medidasDelMensaje } from "../domain/medidaDelCliente.js";
-import { ensureCatalogReady, findByCode, searchBySize, searchByText } from "./catalog.js";
-import { flotacionIncompleta, parseTireSize } from "../domain/tireSize.js";
+import { ensureCatalogReady, findByCode, searchByLabel, searchBySize, searchByText } from "./catalog.js";
+import { esLaMismaMarca } from "../domain/marcaPedida.js";
+import { flotacionIncompleta, medidaCanonica, parseTireSize } from "../domain/tireSize.js";
 import { fotoEnLaHuella } from "../domain/fotoDelProducto.js";
 import { respaldoCompleto } from "../domain/respaldoMarcas.js";
 import { conocimientoParaElTurno } from "../domain/conocimientoProducto.js";
@@ -536,14 +536,19 @@ async function registrarFalloAbierto(input: {
  * lista y la pieza de opciones salen de la misma celda. Falla en silencio a
  * propósito: un guardián sin catálogo revisa como antes, no revienta el turno.
  */
-async function catalogoParaElGuardian(pedidas: readonly string[], cantidadDelClienteDicha: number | null = null): Promise<string[]> {
+async function catalogoParaElGuardian(
+  pedidas: readonly string[], cantidadDelClienteDicha: number | null = null, dicho: readonly (string | null)[] = [],
+): Promise<string[]> {
   if (!pedidas.length) return [];
   try {
     await ensureCatalogReady();
     const filas: string[] = [];
     for (const medida of pedidas.slice(0, 3)) {
       const size = parseTireSize(medida);
-      const encontrados = size ? searchBySize(size) : searchByText(medida, 12);
+      // `dicho`: la marca que nombró abre la lista de pedido igual que en las
+      // herramientas; sin eso el revisor tacha una llanta que el bot sí puede vender.
+      const deLaEtiqueta = size ? [] : searchByLabel(medidaCanonica(medida) ?? medida, { dicho });
+      const encontrados = size ? searchBySize(size, { dicho }) : deLaEtiqueta.length ? deLaEtiqueta : searchByText(medida, 12);
       const vendibles = new Set(
         opcionesQueAlcanzan(encontrados, JUEGO_COMPLETO).map((p) => p.code),
       );
@@ -686,7 +691,9 @@ export async function armarContexto(
   const cantidadCliente = promocionVigente(politica.promocionDeTemporada)
     ? (await cantidadDelCliente(conversationId)).cantidad
     : null;
-  const catalogoHoy = await catalogoParaElGuardian(pedidas, cantidadCliente);
+  const catalogoHoy = await catalogoParaElGuardian(
+    pedidas, cantidadCliente, mensajes.filter((m) => m.direction === "inbound").map((m) => m.content),
+  );
 
   // El rechazo de medida como HECHO, no como deducción. 31-ago (conv 3 c20):
   // el cliente escribió «ya no 185, ¿qué otras tiene?» y el revisor aprobó una
@@ -808,7 +815,7 @@ export async function armarContexto(
   const marcaPedida = marcaQueNombro(turnoDelCliente);
   const laminaDelTurno = codigosMostrados(huella).map((c: string) => findByCode(c)).filter((p): p is NonNullable<typeof p> => Boolean(p));
   const marcaPedidaSinStock = marcaPedida && laminaDelTurno.length
-    && !laminaDelTurno.some((p) => normalizeCatalogText(p.brand ?? "") === marcaPedida)
+    && !laminaDelTurno.some((p) => esLaMismaMarca(p.brand, marcaPedida))
     ? marcaPedida.toUpperCase() : null;
   const [laminaDelCiclo] = await sql<{ codes: unknown }[]>`
     select metadata->'codes' as codes from messages

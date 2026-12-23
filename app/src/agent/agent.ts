@@ -39,6 +39,7 @@ import {
   ordenDeRecotizarCantidad, ordenDeResponderElEscalon, pidioCotizacionExplicita,
   pidioHumanoExplicito, preguntaTecnicaDeRespaldo,
 } from "../domain/consultaConRespaldo.js";
+import { esDeLaMarcaPedida } from "../domain/marcaPedida.js";
 import { esAcuseSimple, hechoDeMenuSinElegir, menuDeCotizarAbierto } from "../domain/ofertaAceptada.js";
 import { aceptaLaOferta, opcionesDelMenuAbierto } from "../domain/ofertaVigente.js";
 import { leerOfertaVigente } from "../services/ofertaVigente.js";
@@ -48,7 +49,7 @@ import { conocimientoParaElTurno } from "../domain/conocimientoProducto.js";
 import { preguntaElLocal, preguntamosElLocal } from "../domain/storeSelection.js";
 import { preguntaElDia, preguntamosElDia, respondeAlDiaDeLaVisita } from "../domain/customerCommitment.js";
 import { ordenDeNoReusarLaVitrina, vitrinaQueNoEsSuMedida } from "../domain/vitrinaVieja.js";
-import { extractTireSizes, formatTireSize, loQueFaltaDeLaMedida } from "../domain/tireSize.js";
+import { extractTireSizes, formatTireSize, loQueFaltaDeLaMedida, medidaCanonica } from "../domain/tireSize.js";
 import { getHistory, logAiRun, olvidarMedidaDeTrabajo, updateConversationFacts } from "../services/conversations.js";
 import { hechoParaElChat } from "../domain/anuncio.js";
 import { getAnunciosVigentes } from "../services/anunciosActivos.js";
@@ -78,7 +79,7 @@ import {
   extractVehicleYear, respuestaDePreferencia, type Escalones,
   esLaListaNumerada,
 } from "../domain/salesIntent.js";
-import { findByCode, searchByText } from "../services/catalog.js";
+import { deLaMarcaEnSuMedida, findByCode, searchByText } from "../services/catalog.js";
 import { preguntaDeEquivalente } from "../domain/equivalentePendiente.js";
 import { chatReasoningEffort } from "./aiRequestPolicy.js";
 import { elegirFaseOperativa } from "./faseOperativa.js";
@@ -435,12 +436,28 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
   let hechoDeMarca: string | null = null;
   if (marcaDelTurno && !salesFacts.tireSize && extractTireSizes(userText).length === 0) {
     const deLaMarca = searchByText(marcaDelTurno, 40).filter((p) =>
-      (p.brand ?? "").toUpperCase().includes(marcaDelTurno));
+      esDeLaMarcaPedida(p.brand, marcaDelTurno));
     usedTools.push("buscar_catalogo");
     const aros = [...new Set(deLaMarca.map((p) => p.sizeLabel).filter(Boolean))].slice(0, 5);
     hechoDeMarca = deLaMarca.length
       ? `CATÁLOGO CONSULTADO (fuente determinística): SÍ hay ${marcaDelTurno} disponible — ${deLaMarca.length} llantas (ej. ${aros.join(", ")}). Dile que sí la manejan y pide la medida, foto o vehículo para afinar.`
       : `CATÁLOGO CONSULTADO (fuente determinística): NO hay ${marcaDelTurno} en el catálogo ahora. Dilo con claridad y ofrece las marcas que sí maneja (${business.brands.join(", ")}).`;
+  }
+  // …Y CON LA MEDIDA YA SABIDA (22-dic-2026): «De pronto dispone en marca
+  // triangle ?» (3449) y «En marca kapsen tiene» (Mundillantas 2356) recibieron la
+  // misma lámina sin buscar nada, con esa marca en la lista de pedido. La
+  // búsqueda se hace aquí y el modelo recibe los códigos.
+  let marcaEnSuMedida = false;
+  const medidaConMarca = medidaCanonica(userText) ?? salesFacts.tireSize;
+  if (politica.listaDePedido && marcaDelTurno && medidaConMarca) {
+    const enSuMedida = deLaMarcaEnSuMedida(marcaDelTurno, medidaConMarca, userText).slice(0, 3);
+    if (enSuMedida.length) {
+      marcaEnSuMedida = true;
+      usedTools.push("buscar_llanta");
+      hechoDeMarca = `CATÁLOGO CONSULTADO (fuente determinística): SÍ hay ${marcaDelTurno} en ${medidaConMarca}: `
+        + `${enSuMedida.map((p) => `${p.brand} ${p.design} (código ${p.code})`).join(", ")}. `
+        + "Muéstrasela AHORA con preparar_opciones y esos códigos; no repitas las opciones anteriores ni digas que un asesor la revisa.";
+    }
   }
   // EL DESCANSO DEL ACUSE (T115 conv 9887 turno 10, 30-ago): el turno pasado
   // el bot ya preguntó local o día y el cliente respondió un puro acuse. El
@@ -526,7 +543,7 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
     : null;
   const marcaElegida = marcaNombrada
     && extractTireSizes(userText).length === 0
-    && vitrina.some((o) => o.marca.toUpperCase().includes(marcaNombrada.toUpperCase()))
+    && vitrina.some((o) => esDeLaMarcaPedida(o.marca, marcaNombrada))
     ? marcaNombrada
     : null;
   const pidioCotizar = !pidioHumano && (pidioCotizacionExplicita(userText) || marcaElegida !== null || eleccion?.tipo === "una");
@@ -696,7 +713,7 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
       : []),
     // Marca preguntada y dato técnico: los dos hechos de T115 conv 11274
     // (30-ago). Ver domain/consultaConRespaldo.ts.
-    ...((marcaDelTurno) ? [{ role: "system" as const, content: ordenDeNombrarLaMarca(marcaDelTurno) }] : []),
+    ...(marcaDelTurno && !marcaEnSuMedida ? [{ role: "system" as const, content: ordenDeNombrarLaMarca(marcaDelTurno) }] : []),
     ...(hechoDeMarca ? [{ role: "system" as const, content: hechoDeMarca }] : []),
     // Un anuncio que solo trae el id (sin título ni texto) no le dice nada al
     // vendedor: no se le manda el hecho, igual que antes de guardar el id. Los

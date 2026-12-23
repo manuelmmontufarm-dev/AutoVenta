@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { rutaDeAsset } from "../negocio/assets.js";
+import { extractConventionalSizes, extractFlotationSizes, extractTireSizes } from "./tireSize.js";
 
 const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets");
 
@@ -173,7 +174,17 @@ export function tipoDeProducto(codigo: string, modelo?: string, nombre?: string)
   if (porCodigo) return porCodigo.tipo;
   const porModelo = modelo ? b.porModelo.get(normalizarModelo(modelo)) ?? null : null;
   if (porModelo || b.porCodigo.size > 0) return porModelo;
-  return tipoEnElNombre(modelo, nombre);
+  return tipoEnElNombre(modelo, nombre) ?? (esMedidaDeCarga(nombre) ? "COMERCIAL" : null);
+}
+
+/**
+ * «5.50R13», «7.00R16»: la medida convencional solo existe en llantas de carga.
+ * Sin esto, a quien pidió «5.50/13 para carga» se le ofrecía la KUMHO KC55 LT como
+ * «de otro tipo, no comercial» (simulador, 22-dic-2026; Competimotor 5308).
+ */
+function esMedidaDeCarga(nombre: string | null | undefined): boolean {
+  const n = nombre ?? "";
+  return extractConventionalSizes(n).length > 0 && !extractTireSizes(n).length && !extractFlotationSizes(n).length;
 }
 
 export function infoTipo(tipo: string): TipoLlanta | null {
