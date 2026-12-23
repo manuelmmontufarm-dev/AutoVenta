@@ -232,6 +232,24 @@ async function supervisarChatsOlvidados(signal: AbortSignal): Promise<void> {
 }
 
 /**
+ * El cliente al que se le dijo «un asesor ya la está revisando» y nadie le
+ * escribió en una hora de atención: aviso a soporte por la app (22-dic-2026).
+ * Corre aunque el bot esté apagado: esos clientes siguen esperando.
+ */
+async function supervisarCasosSinAsesor(signal: AbortSignal): Promise<void> {
+  while (!signal.aborted) {
+    try {
+      const { avisarCasosSinAsesor } = await import("../services/casosSinAsesor.js");
+      const casos = await avisarCasosSinAsesor();
+      if (casos.length) console.log(`⏰ ${casos.length} cliente(s) esperando a un asesor, avisado a soporte: ${casos.join(", ")}`);
+    } catch (error) {
+      console.warn("⚠️ La vigilancia de casos sin asesor falló:", error instanceof Error ? error.message : error);
+    }
+    await esperar(VISITAS_MS, signal);
+  }
+}
+
+/**
  * Bucle de las ventanas de 24 h de los asesores.
  *
  * Comparte el ritmo de las visitas y el motivo para no depender del bot: si el
@@ -392,6 +410,7 @@ export function startEmbeddedFollowUpWorker(): void {
   // de hacer nada, y es justo entonces cuando hay que vigilar y avisar.
   void supervisarBotApagado(controller.signal);
   void supervisarChatsOlvidados(controller.signal);
+  void supervisarCasosSinAsesor(controller.signal);
   void supervisarVisitas(controller.signal);
   void supervisarVentanas(controller.signal);
   void supervisarAvisoDeLaManana(controller.signal);

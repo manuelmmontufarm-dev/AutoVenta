@@ -9,7 +9,7 @@
 import { extractTireSizes, formatTireSize, parseTireSize } from "./tireSize.js";
 import { negocio } from "../negocio/index.js";
 
-const SIZE_RE = /\b\d{3}\/\d{2}R\d{2}\b/gi;
+const SIZE_RE = /\b\d{3}\/\d{2}R(?:(?:1[79]|2[24])\.5|\d{2})\b/gi;
 
 export function extractTireSizesFromUnknown(value: unknown): string[] {
   const seen = new Set<string>();

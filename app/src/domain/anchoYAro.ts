@@ -11,6 +11,8 @@
  * completa (235/60R15) NO es de esta ruta: esa ya tiene la suya.
  */
 
+import { ARO_SUELTO as ARO, leerAro } from "./tireSize.js";
+
 export interface AnchoYAro {
   ancho: number;
   aro: number;
@@ -18,7 +20,6 @@ export interface AnchoYAro {
 
 /** Anchos métricos reales: 125–355, terminados en 5. */
 const ANCHO = "(?:1[2-9]5|2[0-9]5|3[0-5]5)";
-const ARO = "(?:1[2-9]|2[0-4])";
 
 export function anchoYAro(texto: string): AnchoYAro | null {
   const n = (texto ?? "")
@@ -27,18 +28,18 @@ export function anchoYAro(texto: string): AnchoYAro | null {
     .replace(/\p{Diacritic}/gu, "");
   // Una medida completa manda por su propia ruta: se tacha antes de buscar,
   // para que «mejor 235/60R15» no caiga aquí por el «235 … 15» que contiene.
-  const sinCompletas = n.replace(/\d{2,3}\s*\/\s*\d{2,3}\s*z?r?\s*\d{2}/g, " ").replace(/\d{2}\s*x\s*\d{1,2}[.,]?\d{0,2}\s*r?\s*\d{2}/g, " ");
+  const sinCompletas = n.replace(/\d{2,3}\s*\/\s*\d{2,3}\s*z?r?\s*\d{2}(?:[.,]5\b)?/g, " ").replace(/\d{2}\s*x\s*\d{1,2}[.,]?\d{0,2}\s*r?\s*\d{2}/g, " ");
   // «235 rin 15», «235 r15», «235 aro 15» — y con un separador en medio:
   // «175 x. Rin 16», «175 × rin 16», «175*rin 16» (auditoría 9-nov, 39897: no se
   // leía el ancho y la lámina salió con tres medidas distintas del aro 16).
   const directo = sinCompletas.match(
     new RegExp(`\\b(${ANCHO})\\s*(?:[x×*]\\s*\\.?|\\.)?\\s*(?:en\\s+)?(?:z?r|rin(?:es)?|aros?|ring)\\s*\\.?\\s*(${ARO})\\b`),
   );
-  if (directo) return { ancho: Number(directo[1]), aro: Number(directo[2]) };
+  if (directo) return { ancho: Number(directo[1]), aro: leerAro(directo[2]) };
   // «rin 15 235»
   const invertido = sinCompletas.match(
     new RegExp(`\\b(?:rin(?:es)?|aros?|ring)\\s*(${ARO})\\b[^0-9]{0,12}\\b(${ANCHO})\\b`),
   );
-  if (invertido) return { ancho: Number(invertido[2]), aro: Number(invertido[1]) };
+  if (invertido) return { ancho: Number(invertido[2]), aro: leerAro(invertido[1]) };
   return null;
 }

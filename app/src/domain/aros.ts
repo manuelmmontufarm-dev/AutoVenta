@@ -9,6 +9,7 @@
  * Vive aquí y no en tools.ts porque es puro formato (sin base ni catálogo) y así
  * se puede probar sin levantar nada — mismo criterio que opcionesCandados.
  */
+import { ARO_SUELTO, esAroDeCamion, leerAro } from "./tireSize.js";
 
 /**
  * "13 al 20" cuando los aros son corridos; "13, 15 y 17" cuando hay huecos.
@@ -19,7 +20,10 @@
  * nada que nombrar, para que quien llame decida callarse en vez de prometer.
  */
 export function rangoDeAros(aros: readonly number[]): string | null {
-  const limpios = [...new Set(aros)].sort((a, b) => a - b);
+  // Los de camión (17.5, 22.5) no entran en la frase: partirían «13 al 20» en una
+  // lista larga, y quien los busca llega con su medida completa.
+  const deAuto = aros.filter((aro) => !esAroDeCamion(aro));
+  const limpios = [...new Set(deAuto.length ? deAuto : aros)].sort((a, b) => a - b);
   if (!limpios.length) return null;
   if (limpios.length === 1) return String(limpios[0]);
   const corridos = limpios.every((aro, i) => i === 0 || aro === limpios[i - 1] + 1);
@@ -40,11 +44,11 @@ export function rangoDeAros(aros: readonly number[]): string | null {
  */
 export function aroEnTexto(texto: string): number | null {
   const n = (texto ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  const completas = [...n.matchAll(/\b\d{3}\/\d{2,3}\s*z?r?\s*(1[2-9]|2[0-4])\b/g)]
-    .map((m) => Number(m[1]));
+  const completas = [...n.matchAll(new RegExp(String.raw`\b\d{3}\/\d{2,3}\s*z?r?\s*(${ARO_SUELTO})\b`, "g"))]
+    .map((m) => leerAro(m[1]));
   if (completas.length) return completas[completas.length - 1];
-  const sueltos = [...n.matchAll(/\b(?:rin(?:es)?|aros?|ring)\s*(1[2-9]|2[0-4])\b|\br(1[2-9]|2[0-4])\b/g)]
-    .map((m) => Number(m[1] ?? m[2]));
+  const sueltos = [...n.matchAll(new RegExp(String.raw`\b(?:rin(?:es)?|aros?|ring)\s*(${ARO_SUELTO})\b|\br(${ARO_SUELTO})\b`, "g"))]
+    .map((m) => leerAro(m[1] ?? m[2]));
   return sueltos.length ? sueltos[sueltos.length - 1] : null;
 }
 

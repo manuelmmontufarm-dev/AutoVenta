@@ -15,11 +15,15 @@
  */
 import { anchoYAro } from "./anchoYAro.js";
 import { medidasEnTexto, medidasPermitidas } from "./medidaPedida.js";
-import { extractFlotationSizes, extractTireSizes, flotacionIncompleta, medidaIncompleta } from "./tireSize.js";
+import { ARO_SUELTO, extractFlotationSizes, extractTireSizes, flotacionIncompleta, leerAro, medidaIncompleta } from "./tireSize.js";
 
 // Puntos, comas y asteriscos también se pelan: «205 x55. X16» (Competimotor
 // 3810, 9-dic) es 205/55R16 escrita a mano.
-const pelar = (texto: string) => texto.toLowerCase().replace(/[\s\-/x×r.,*]/g, "");
+// El medio de un aro de camión se conserva: sin él, «215/75R17.5» pelado contiene
+// a «215/75R17» y la medida cortada pasaba por confirmada (Competimotor 4843).
+const pelar = (texto: string) => texto.toLowerCase()
+  .replace(/(1[79]|2[24])[.,]5(?!\d)/g, "½$1")
+  .replace(/[\s\-/x×r.,*]/g, "");
 
 export function medidaConfirmadaPorCliente(
   tireSize: string | null | undefined,
@@ -88,6 +92,13 @@ export function aroDadoPorElCliente(textosDelCliente: readonly (string | null | 
   return aro;
 }
 
+const ARO_CON_PALABRA = new RegExp(
+  String.raw`\b(?:rin(?:es)?|ron|rim(?:s)?|ring|aro(?:s)?|arillo(?:s)?|llanta(?:s)?\s+de)\s*[.,:]?\s*(?:de\s+|del\s+|numero\s+|n[°º]?\s*)?(${ARO_SUELTO})\b`,
+);
+const ARO_CON_R = new RegExp(String.raw`\br\s?(${ARO_SUELTO})\b`);
+const ARO_EN_PULGADAS = new RegExp(String.raw`(?<![\d.,])(${ARO_SUELTO})\s*(?:pulgadas|pulg\.?|")`);
+const ARO_SOLO = new RegExp(String.raw`^(?:el\s+|aro\s+|rin\s+)?(${ARO_SUELTO})\s*$`);
+
 const normalizarAro = (t: string | null | undefined) =>
   (t ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -117,10 +128,10 @@ export function aroEnTexto(texto: string | null | undefined): number | null {
   if (extractFlotationSizes(n).length || flotacionIncompleta(n) || medidaIncompleta(n)) return null;
   const m =
     // «Rin. 16» (chat 29900): el punto o la coma tras la palabra no cambian nada.
-    n.match(/\b(?:rin(?:es)?|ron|rim(?:s)?|ring|aro(?:s)?|arillo(?:s)?|llanta(?:s)?\s+de)\s*[.,:]?\s*(?:de\s+|del\s+|numero\s+|n[°º]?\s*)?(1[2-9]|2[0-4])\b/)
-    ?? n.match(/\br\s?(1[2-9]|2[0-4])\b/)
-    ?? n.match(/\b(1[2-9]|2[0-4])\s*(?:pulgadas|pulg\.?|")/);
-  return m ? Number(m[1]) : null;
+    n.match(ARO_CON_PALABRA)
+    ?? n.match(ARO_CON_R)
+    ?? n.match(ARO_EN_PULGADAS);
+  return m ? leerAro(m[1]) : null;
 }
 
 /**
@@ -131,11 +142,26 @@ export function aroRespondido(texto: string | null | undefined, ultimoMensajeNue
   const directo = aroEnTexto(texto);
   if (directo !== null) return directo;
   const n = normalizarAro(texto).trim();
-  const m = n.match(/^(?:el\s+|aro\s+|rin\s+)?(1[2-9]|2[0-4])\s*$/);
+  const m = n.match(ARO_SOLO);
   if (!m) return null;
   const bot = normalizarAro(ultimoMensajeNuestro);
   const pregunto = /\?/.test(bot) && /\b(?:aro|rin|medida)\b/.test(bot) && !/prioriza|costo|premium|cuantas|cantidad/.test(bot);
-  return pregunto ? Number(m[1]) : null;
+  return pregunto ? leerAro(m[1]) : null;
+}
+
+/**
+ * EL MODELO MANDÓ EL ARO SIN SU MEDIO: buscar 215/75R17 cuando el cliente (o la
+ * ficha) dice 215/75R17.5. Devuelve el aro completo; si no hay de qué leerlo, el
+ * mismo que llegó. Competimotor 4843, 17-dic-2026.
+ */
+export function aroConSuMedio(
+  medida: { width: number; aspect: number | null; rim: number },
+  textos: readonly (string | null | undefined)[],
+): number {
+  const { width, aspect, rim } = medida;
+  const leidas = textos.flatMap((t) => (t ? extractTireSizes(t) : []));
+  const misma = (aro: number) => leidas.some((s) => s.width === width && s.aspect === aspect && s.rim === aro);
+  return !misma(rim) && misma(rim + 0.5) ? rim + 0.5 : rim;
 }
 
 /**

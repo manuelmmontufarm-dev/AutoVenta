@@ -12,6 +12,7 @@
  * elegida, o las candidatas cuando el nombre no alcanza para distinguirlas
  * (dos R380 en dos medidas), o null si el texto no es una elección.
  */
+import { ARO_SUELTO } from "./tireSize.js";
 
 export interface OpcionDeVitrina {
   codigo: string;
@@ -53,7 +54,7 @@ export function eleccionDeLaVitrina(texto: string, opciones: readonly OpcionDeVi
   // palabras: «4 llantas 265 65 17 winrun maxclaw at» son tres palabras.
   if (!palabras.length || palabras.filter((p) => !/^\d/.test(p)).length > 5) return null;
   const medidaEscrita = normalizar(texto).match(/\b(\d{3})\s*[\/x-]?\s*(\d{2})\s*(?:r|-|\/)?\s*(\d{2})?\b/);
-  const aroEscrito = normalizar(texto).match(/\b(?:rin|aro|ring)\s*(1[2-9]|2[0-4])\b/)?.[1] ?? null;
+  const aroEscrito = texto.toLowerCase().match(new RegExp(String.raw`\b(?:rin|aro|ring)\s*(${ARO_SUELTO})\b`))?.[1].replace(/[.,]/, "") ?? null;
   const senaladas = new Map<string, OpcionDeVitrina>();
   const sinDueno: string[] = [];
   // EL TIPO AFINA ENTRE DISEÑOS DEL MISMO NOMBRE (simulador Competimotor, CM18):

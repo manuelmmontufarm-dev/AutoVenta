@@ -185,7 +185,7 @@ function nombreEnLaPregunta(texto: string): string[] {
   const desde = linea.search(/cot[ií]z/i);
   const pregunta = linea.slice(desde).split("?")[0].replace(/^cot[ií]z\w*/i, "");
   return pregunta
-    .replace(/\b\d{3}\s*[/x]\s*\d{2}(?:[.,]\d+)?\s*[a-z]*\s*r?\s*\d{2}\b|\b\d{2}x\d{1,2}[.,]?\d*\s*r?\s*\d{2}\b/gi, " ")
+    .replace(/\b\d{3}\s*[/x]\s*\d{2}(?:[.,]\d+)?\s*[a-z]*\s*r?\s*\d{2}(?:[.,]5)?\b|\b\d{2}x\d{1,2}[.,]?\d*\s*r?\s*\d{2}\b/gi, " ")
     .replace(/[*_~¿?¡!.,;:()😊]/g, " ")
     .split(/\s+/)
     .filter((p) => p && !PALABRAS_QUE_NO_SON_LLANTA.has(p.toLowerCase()))

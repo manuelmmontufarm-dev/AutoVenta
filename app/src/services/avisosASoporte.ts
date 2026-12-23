@@ -55,7 +55,7 @@ export const USUARIOS_DE_SOPORTE: readonly string[] = ["manuel"];
 export const esUsuarioDeSoporte = (id: string | null | undefined): boolean =>
   Boolean(id && USUARIOS_DE_SOPORTE.includes(id));
 
-export type ClaseDeAviso = "caida" | "recordatorio" | "vuelta" | "saldo_bajo" | "prueba" | "claude_respaldo" | "cuenta_meta";
+export type ClaseDeAviso = "caida" | "recordatorio" | "vuelta" | "saldo_bajo" | "prueba" | "claude_respaldo" | "cuenta_meta" | "caso_sin_asesor";
 
 export interface ResultadoDelAviso {
   /** A cuántos teléfonos salió por la app. */
@@ -112,15 +112,17 @@ export async function avisarASoporte(input: {
   texto: TextoDeAviso;
   conversationId?: number | null;
   incidenteId?: number | null;
+  /** No manda WhatsApp aunque soporte no haya pedido «todo por la app» (los casos sin asesor: varios al día). */
+  soloPorApp?: boolean;
 }): Promise<ResultadoDelAviso> {
   const ruta = input.conversationId ? `#/ticket/${input.conversationId}` : "#/avisos";
   const link = `${config.hub.publicUrl}/${ruta}`;
   // Sin etiqueta compartida: con la misma, el teléfono reemplaza el aviso
   // anterior en silencio y el recordatorio no suena.
-  const etiqueta = `soporte-${input.clase}-${input.incidenteId ?? "x"}-${Date.now()}`;
+  const etiqueta = `soporte-${input.clase}-${input.incidenteId ?? input.conversationId ?? "x"}-${Date.now()}`;
   const [push, whatsapp] = await Promise.all([
     enviarPushAUsuarios(USUARIOS_DE_SOPORTE, { titulo: input.texto.titulo, cuerpo: input.texto.cuerpo, ruta, etiqueta }),
-    mandarWhatsApp(input.texto, link).catch((error) => ({
+    input.soloPorApp ? { estado: "solo_app" as const, detalle: null } : mandarWhatsApp(input.texto, link).catch((error) => ({
       estado: "fallo" as const, detalle: error instanceof Error ? error.message : String(error),
     })),
   ]);
