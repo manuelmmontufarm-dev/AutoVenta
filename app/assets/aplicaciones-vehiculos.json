@@ -115,7 +115,7 @@
     {
       "marca": "Hyundai",
       "modelo": "Tucson",
-      "anios": "2019-2027",
+      "anios": "2022-2027",
       "medidas_de_fabrica": [
         {
           "medida": "235/65R17",
@@ -145,7 +145,86 @@
         19
       ],
       "confianza": "alta",
-      "verificado_contra_fuente": false
+      "verificado_contra_fuente": false,
+      "nota": "Generación NX4. La 2016-2020 (TL) y el año de cambio 2021 tienen su propia ficha."
+    },
+    {
+      "marca": "Hyundai",
+      "modelo": "Tucson",
+      "anios": "2016-2020",
+      "medidas_de_fabrica": [
+        {
+          "medida": "225/60R17",
+          "ancho": 225,
+          "perfil": 60,
+          "aro": 17,
+          "diametro_mm": 701.8
+        },
+        {
+          "medida": "225/55R18",
+          "ancho": 225,
+          "perfil": 55,
+          "aro": 18,
+          "diametro_mm": 704.7
+        },
+        {
+          "medida": "245/45R19",
+          "ancho": 245,
+          "perfil": 45,
+          "aro": 19,
+          "diametro_mm": 703.1
+        }
+      ],
+      "aros_de_fabrica": [
+        17,
+        18,
+        19
+      ],
+      "confianza": "media",
+      "verificado_contra_fuente": false,
+      "nota": "Generación TL (sizemytires.com y goodyear.com, 24-dic-2026). Hasta hoy estaba con las medidas de la NX4. Confirmar con la medida escrita o la foto."
+    },
+    {
+      "marca": "Hyundai",
+      "modelo": "Tucson",
+      "anios": "2021",
+      "medidas_de_fabrica": [
+        {
+          "medida": "225/60R17",
+          "ancho": 225,
+          "perfil": 60,
+          "aro": 17,
+          "diametro_mm": 701.8
+        },
+        {
+          "medida": "225/55R18",
+          "ancho": 225,
+          "perfil": 55,
+          "aro": 18,
+          "diametro_mm": 704.7
+        },
+        {
+          "medida": "235/65R17",
+          "ancho": 235,
+          "perfil": 65,
+          "aro": 17,
+          "diametro_mm": 737.3
+        },
+        {
+          "medida": "235/60R18",
+          "ancho": 235,
+          "perfil": 60,
+          "aro": 18,
+          "diametro_mm": 739.2
+        }
+      ],
+      "aros_de_fabrica": [
+        17,
+        18
+      ],
+      "confianza": "media",
+      "verificado_contra_fuente": false,
+      "nota": "Año de cambio: la TL lleva 225/60R17 o 225/55R18; la NX4, 235/65R17 o 235/60R18 (ficha de Hyundai Chile). Las dos se vendieron como 2021: confirmar siempre."
     },
     {
       "marca": "Hyundai",

@@ -117,8 +117,8 @@ import { catalogoConPreciosPorPago, findByCode } from "./catalog.js";
 import { esLaMismaMarca } from "../domain/marcaPedida.js";
 import { preciosPorPagoDeLaConversacion } from "./preciosPorPago.js";
 import { preguntaPorPrecioSegunPago } from "../domain/preciosPorPago.js";
-import { afirmaUnaPromocion, esObjecionDePrecio, preguntaPorDescuentoOPromocion } from "../domain/objecionDePrecio.js";
-import { respuestaAObjecionDeLaConversacion } from "./objecionDePrecio.js";
+import { afirmaUnaPromocion, diceLaMasBarata, esObjecionDePrecio, preguntaAlgoMasQueElPrecio, preguntaPorDescuentoOPromocion } from "../domain/objecionDePrecio.js";
+import { masBaratasParaLaObjecion, respuestaAObjecionDeLaConversacion } from "./objecionDePrecio.js";
 import { contextoDeEquivalencias } from "./medidasDelPedido.js";
 import { sinEquivalenciasFalsas } from "../domain/equivalenciaEnTexto.js";
 import { equivalentesDevueltos } from "../domain/equivalentesPorMostrar.js";
@@ -1418,11 +1418,28 @@ export const PASOS: readonly PasoDeSalida[] = [
     // barata de su medida que alcance y lo incluido (`domain/objecionDePrecio.ts`).
     // Va DESPUÉS del Guardián y de las respuestas de pago/descuento: el texto del
     // modelo se reemplaza entero, así que no depende de que no calque la lista.
-    // Sin la perilla `ventaConDosPrecios` (Depot) no hace nada.
+    // Sin la perilla `ventaConDosPrecios` (Depot) hay un solo precio: van las más
+    // baratas de su medida (23-dic-2026), ver `masBaratasParaLaObjecion`.
     nombre: "la_objecion_de_precio_se_responde",
     corre: ["respuesta", "retomada"],
     async aplicar(texto, ctx) {
-      if (politica.ventaConDosPrecios !== true || !esObjecionDePrecio(ctx.textoDelCliente)) return texto;
+      if (!esObjecionDePrecio(ctx.textoDelCliente)) return texto;
+      if (politica.ventaConDosPrecios !== true) {
+        if (ctx.suprimirEmpujeComercial) return texto;
+        // Un solo precio (Depot): las más baratas reales de su medida, de una vez.
+        // Si en este turno ya salió una cotización, eso es lo que pidió.
+        if ((ctx.huella ?? []).some((h) => h.herramienta === "generar_cotizacion" && h.resultado.includes('"enviada":true'))) return texto;
+        const barata = await masBaratasParaLaObjecion(ctx.conversation.id, ctx.conversation.current_cycle, ctx.textoDelCliente!)
+          .catch((error) => { console.error("⚠️ No se pudieron buscar las más baratas:", error); return null; });
+        if (!barata) return texto;
+        // El vendedor ya le dijo cuál es la más barata y a cuánto: su texto se queda.
+        if (diceLaMasBarata(texto, barata.nombreClave)) return texto;
+        console.log(`💸 Conv ${ctx.conversation.id}: objeción de precio; van las más baratas de su medida (${barata.nombreClave}).`);
+        ctx.ofertaDelTurno = barata.oferta;
+        if (!preguntaAlgoMasQueElPrecio(ctx.textoDelCliente)) return barata.texto;
+        const [bloque, pregunta] = barata.texto.split("\n---\n");
+        return `${bloque}\n---\n${texto.split(/\n-{3,}\n/)[0]}\n---\n${pregunta}`;
+      }
       const respuesta = await respuestaAObjecionDeLaConversacion(ctx.conversation.id, ctx.conversation.current_cycle).catch((error) => {
         console.error("⚠️ No se pudo armar la respuesta al «está caro»:", error);
         return null;

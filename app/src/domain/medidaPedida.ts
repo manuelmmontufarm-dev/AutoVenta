@@ -16,6 +16,7 @@
  * Vive aquí, puro y sin base ni catálogo, para poder probarlo sin levantar nada
  * — mismo criterio que opcionesCandados y aros.
  */
+import { sinMedidasAjenas } from "./medidaAjena.js";
 import { extractFlotationSizes, extractTireSizes, medidasCanonicas } from "./tireSize.js";
 
 /**
@@ -125,7 +126,9 @@ export function mensajesDeLaVisitaActual<T extends { created_at: Date | string }
     }
     dentro.push(mensaje);
   }
-  return dentro;
+  // Y la medida de una pregunta anterior no es la del carro del que ahora dice
+  // que no sabe la medida (23-dic-2026). Ver `domain/medidaAjena.ts`.
+  return sinMedidasAjenas(dentro);
 }
 
 /** Normaliza una etiqueta del catálogo («LT265/75R16 123/120S») a «265/75R16». */

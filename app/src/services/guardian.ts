@@ -64,6 +64,9 @@ import { comproADistanciaSegunLoDicho } from "../domain/compraADistancia.js";
 import { hechoDelAvisoAlAsesor } from "../domain/avisoAlAsesor.js";
 import { CIERRE_COTIZAR } from "../domain/preguntasProhibidas.js";
 import { medidaEnDisputaDelPedido, medidasDelPedido } from "./medidasDelPedido.js";
+import { sinMedidasAjenas } from "../domain/medidaAjena.js";
+import { hechoDelPedidoVigente } from "./variasMedidas.js";
+import { loQuePreguntaElCliente } from "./loQuePreguntaElCliente.js";
 import { clienteDioSuMedida, hechoDeCamionetaVigente, medidasDelMensaje } from "../domain/medidaDelCliente.js";
 import { ensureCatalogReady, findByCode, searchByLabel, searchBySize, searchByText } from "./catalog.js";
 import { esLaMismaMarca } from "../domain/marcaPedida.js";
@@ -828,9 +831,14 @@ export async function armarContexto(
   const hechosDeLaPregunta = hechosDePreguntaDirecta(turnoDelCliente, {
     marcaPedidaSinStock, opcionesEnLaLamina, fotoDelProducto: fotoEnLaHuella(huella),
   });
+  const deSuPregunta = await loQuePreguntaElCliente(conversationId, cycle, turnoDelCliente).catch(() => null);
+  const pedidoDeVarias = await hechoDelPedidoVigente(conversationId, cycle, turnoDelCliente).catch(() => null);
   return [
     "== HECHOS REGISTRADOS ==",
     ...hechosDeLaPregunta,
+    // Los mismos hechos que tuvo el vendedor: sin ellos el revisor borra el dato.
+    ...(deSuPregunta?.hechos ?? []),
+    pedidoDeVarias,
     `El bot se presenta como ${FIRMA_DE_PRESENTACION.replace(/^Soy /, "")}: es su nombre oficial (decisión del negocio, 14-sep), no un dato inventado. Si el cliente pregunta si habla con un bot o una persona, el borrador NO puede negar que es un asistente virtual.`,
     `Medidas que el cliente pidió: ${pedidas.length ? pedidas.join(", ") : "(ninguna todavía)"}`,
     // HECHO DURO (familia 1-B, 22-24 sep): qué es una equivalente. Sin él, el
@@ -899,7 +907,7 @@ export async function armarContexto(
     // `generar_cotizacion` (domain/medidaConfirmada), sobre los mensajes del
     // cliente de este ciclo.
     (opciones.medidaSinConfirmar ?? (hechos?.vehicle
-      && !clienteDioSuMedida(hechos.tire_size, [...mensajes.filter((m) => m.direction === "inbound").map((m) => m.content), ...entrantesDeLaVisita])
+      && !clienteDioSuMedida(hechos.tire_size, [...sinMedidasAjenas(mensajes.filter((m) => m.direction === "inbound")).map((m) => m.content), ...entrantesDeLaVisita])
       && !aroDadoPorElCliente(mensajes.filter((m) => m.direction === "inbound").map((m) => m.content))))
       ? "MEDIDA NO CONFIRMADA POR EL CLIENTE: el cliente no escribió ninguna medida completa ni mandó foto en esta visita. Toda medida en juego la dedujo el bot. Opciones sí; cotización no; el cierre pide la medida (UNA vez, nombrando la medida que se le mostró). Contarle al cliente que «la cotización se bloqueó» o que «el sistema pide» algo es **otro** ALTA: es la trastienda."
       : null,
@@ -1085,13 +1093,13 @@ export async function armarContexto(
     // Sin esta línea el revisor tiene que deducirlo cruzando dos datos sueltos,
     // y lo que hizo en vivo fue corregir el texto y dejar que el bot prometiera
     // una cotización que nadie iba a mandar.
-    cotizacion && item?.sizeLabel && pedidas.length && !medidaEstaPedida(item.sizeLabel, pedidas)
+    cotizacion && item?.sizeLabel && pedidas.length && !(cotizacion.items ?? []).some((i) => medidaEstaPedida(i.sizeLabel, pedidas))
       ? `COTIZACIÓN DESALINEADA: la cotización vigente es de ${item.sizeLabel} y el cliente está comprando ${pedidas.join(" o ")}. ` +
         "Esa cotización NO le sirve y el bot NO puede arreglarla escribiendo: la única salida es generar una nueva."
       : null,
     cotizacion
       ? `Cotización vigente: ${cotizacion.quote_number} · total $${Number(cotizacion.total).toFixed(2)}` +
-        lineaDeLaCotizacionVigente(item, politica.promocionDeTemporada)
+        (cotizacion.items ?? []).map((i) => lineaDeLaCotizacionVigente(i, politica.promocionDeTemporada)).join("")
       : "Cotización vigente: ninguna",
     // SIN ESTA LÍNEA EL REVISOR BORRA EL DESCUENTO (26-ago). El texto y su
     // historia viven en `domain/promocion.ts`, que también lo nombra como 3x4

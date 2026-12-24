@@ -7,12 +7,22 @@
  * `domain/objecionDePrecio.ts`. Sin la perilla `politica.ventaConDosPrecios`
  * (Depot) no se llama.
  */
+import { totalQueSeFirma } from "./quotePdf.js";
+import { business } from "../config.js";
 import { sql } from "../db/client.js";
+import type { CatalogItem } from "../domain/catalog.js";
+import { productoParaCantidad } from "../domain/promociones.js";
+import { segundaLlantaDe } from "../domain/promocionDeTemporada.js";
+import { politica } from "../negocio/politica.js";
+import type { OfertaDeCotizar } from "../domain/ofertaVigente.js";
+import { getActiveDiscountOffer } from "./discountOffers.js";
 import { updateConversationFacts } from "./conversations.js";
 import { findByCode, searchBySize } from "./catalog.js";
 import { parseTireSize } from "../domain/tireSize.js";
 import { efectivoDeLaLlanta } from "../domain/preciosPorPago.js";
-import { cantidadDichaConTolerancia, respuestaAObjecionDePrecio, type OpcionMasBarata, type OpcionVista } from "../domain/objecionDePrecio.js";
+import {
+  cantidadDichaConTolerancia, esObjecionDePrecio, respuestaAObjecionDePrecio, respuestaConLasMasBaratas, type AlternativaConPrecio,
+  type OpcionMasBarata, type OpcionVista } from "../domain/objecionDePrecio.js";
 import { buildBenefitsBlock } from "./benefits.js";
 import { MAX_NUMERADA } from "../domain/listaDeOpciones.js";
 import { extractExplicitQuantity } from "../domain/salesIntent.js";
@@ -23,6 +33,8 @@ interface Guardada { codigo?: string; nombre?: string; precio_con_iva?: number; 
 /** Lo que el cliente tiene a la vista: la lámina o la cotización, la más nueva del ciclo. */
 export async function loQueVioElCliente(conversationId: number, cycle: number): Promise<{
   vistas: Array<OpcionVista & { codigo: string | null }>; cantidad: number; medida: string | null;
+  /** Cuándo vio eso y si era una cotización. */
+  desde: Date; esCotizacion: boolean;
   /** El cliente dijo, después de la cotización, otra cantidad que la cotizada (1974). */
   cantidadCambio?: boolean;
 } | null> {
@@ -60,6 +72,8 @@ export async function loQueVioElCliente(conversationId: number, cycle: number): 
     return item ? efectivoDeLaLlanta(item) : null;
   };
   if (cotizacion?.items?.length && (!lamina || new Date(cotizacion.created_at) > new Date(lamina.created_at))) {
+    // Una proforma de varias medidas no tiene UNA llanta que rebatir: la contesta el vendedor.
+    if (cotizacion.items.length > 1) return null;
     const linea = cotizacion.items[0];
     const codigo = typeof linea.code === "string" ? linea.code : null;
     const tarjeta = Number(linea.salePriceWithTax);
@@ -78,6 +92,7 @@ export async function loQueVioElCliente(conversationId: number, cycle: number): 
       }],
       cantidad: dicha ?? cotizada,
       medida: typeof linea.sizeLabel === "string" ? linea.sizeLabel : item?.sizeLabel ?? null,
+      desde: new Date(cotizacion.created_at), esCotizacion: true,
       ...(dicha !== null && dicha !== cotizada ? { cantidadCambio: true } : {}),
     };
   }
@@ -102,6 +117,7 @@ export async function loQueVioElCliente(conversationId: number, cycle: number): 
   const cantidadDeLaPieza = Number.isInteger(md.cantidad) && Number(md.cantidad) >= 1 ? Number(md.cantidad) : 4;
   const medidaDeLaPieza = typeof md.sizeLabel === "string" && md.sizeLabel ? md.sizeLabel : null;
   return {
+    desde: new Date(lamina.created_at), esCotizacion: false,
     vistas: unicas.map((o, i) => ({
       ...(numeradas ? { n: i + 1 } : {}),
       codigo: o.codigo ?? null,
@@ -147,4 +163,67 @@ export async function respuestaAObjecionDeLaConversacion(conversationId: number,
     await updateConversationFacts(conversationId, { selectedQuantity: vio.cantidad }).catch(() => undefined);
   }
   return respuesta;
+}
+
+/** Lo que el cliente paga por esa cantidad, con la promoción que le toque: la misma cuenta que firma la cotización. */
+export function precioDeAlternativa(item: CatalogItem, cantidad: number): AlternativaConPrecio {
+  const p = productoParaCantidad(item, cantidad);
+  const segunda = segundaLlantaDe(politica.promocionDeTemporada, p.brand, cantidad,
+    { hoyConIva: p.minimumPriceWithTax, listaConIva: p.customerPriceWithTax });
+  const firma = segunda ? segunda.precioNormalConIva : p.minimumPriceWithTax;
+  // Al centavo lo que saldrá en la cotización: ofrecer $242.68 y firmar $242.70 se nota.
+  const total = totalQueSeFirma({
+    code: p.code, description: "", quantity: cantidad, unitPrice: firma / (1 + business.taxRate), brand: p.brand, design: p.design,
+    listPriceWithTax: Math.max(p.customerPriceWithTax, firma), salePriceWithTax: firma, segundaLlanta: segunda,
+  });
+  return {
+    nombre: `${p.brand} ${p.design}`.trim(), total,
+    unitario: segunda ? Math.round((total / cantidad) * 100) / 100 : Number(p.minimumPriceWithTax.toFixed(2)),
+  };
+}
+
+/**
+ * «Está caro» con un solo precio (Depot): las más baratas REALES de su medida.
+ * Null si no hay con qué comparar, si ya objetó antes sobre lo mismo (repetir la
+ * misma lista no convence: ahí sigue el vendedor) o si tiene un descuento
+ * autorizado, que cambia la cuenta.
+ */
+export async function masBaratasParaLaObjecion(conversationId: number, cycle: number, texto: string): Promise<{
+  texto: string; oferta: OfertaDeCotizar; nombreClave: string;
+} | null> {
+  const vio = await loQueVioElCliente(conversationId, cycle);
+  const size = vio?.medida ? parseTireSize(vio.medida) : null;
+  if (!vio || !vio.medida || !size || await getActiveDiscountOffer(conversationId)) return null;
+  const desdeQueVio = await sql<{ content: string | null }[]>`
+    select content from messages
+    where conversation_id=${conversationId} and cycle=${cycle} and direction='inbound' and created_at > ${vio.desde}
+    order by created_at asc
+  `;
+  if (desdeQueVio.filter((m) => m.content !== texto && !texto.includes(m.content ?? "\u0000") && esObjecionDePrecio(m.content)).length) return null;
+  const { medida, cantidad } = vio;
+  const vistas = vio.vistas.map((v) => {
+    const item = v.codigo ? findByCode(v.codigo) : undefined;
+    return { codigo: v.codigo, ...(item ? precioDeAlternativa(item, cantidad) : { nombre: v.nombre, unitario: v.tarjeta, total: v.tarjeta * cantidad }) };
+  }).sort((a, b) => a.total - b.total);
+  const nombresVistos = new Set(vistas.map((v) => v.nombre));
+  const candidatas = searchBySize(size)
+    .filter((i) => i.sizeLabel === medida && i.stock >= minimoParaMostrar(cantidad) && i.minimumPriceWithTax > 0)
+    .map((i) => ({ codigo: i.code, marca: i.brand, ...precioDeAlternativa(i, cantidad) }))
+    .filter((i) => !nombresVistos.has(i.nombre) && i.total < vistas[0].total)
+    .sort((a, b) => a.total - b.total)
+    .filter((i, k, todas) => todas.findIndex((o) => o.nombre === i.nombre) === k)
+    .slice(0, 2);
+  const principal = candidatas[0] ?? vistas[0];
+  const incluye = await buildBenefitsBlock({
+    brands: [principal.nombre.split(" ")[0]], quantity: cantidad,
+  }).catch(() => "");
+  return {
+    texto: respuestaConLasMasBaratas({
+      medida, cantidad, masBaratas: candidatas, vista: vistas[0], yaCotizada: vio.esCotizacion, incluye: incluye || null,
+    }),
+    nombreClave: principal.nombre,
+    oferta: {
+      tipo: "oferta_de_cotizar", clase: "una", ...(principal.codigo ? { codigo: principal.codigo } : {}), medida, cantidad,
+    },
+  };
 }

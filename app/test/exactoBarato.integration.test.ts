@@ -159,6 +159,19 @@ describe.sequential("Canary del turno exacto (OPENAI_EXACT_TOOL_MODEL)", () => {
       expect(run.model).toBe(MODELO_BARATO);
     }, 30_000);
 
+    // Pruebas del 23-dic-2026: el turno termina en el texto fijo de la herramienta y lo
+    // demás que preguntó se perdía (velocímetro, presión). El dato va primero.
+    it("(a2) el texto fijo de la herramienta no se lleva la pregunta de la presión", async () => {
+      llamadas = [];
+      guion = [{ tool: "guia_medida", args: JSON.stringify({ aro: null, lo_pidio_el_cliente: true }) }];
+      const id = await conversacionNueva(sql, "593990000411");
+      const respuesta = await agent.runAgent(contexto(id, "593990000411"),
+        "necesito 4 llantas y no sé mi medida, ¿dónde la veo? y la llanta dice 44 psi max, ¿le pongo eso?");
+
+      expect(respuesta).toMatch(/^No le ponga 44: \*44 psi es el máximo\*/);
+      expect(respuesta).toContain("aro");
+    }, 30_000);
+
     it("(b) el texto del barato NUNCA llega al cliente: la misma ronda la repite el principal", async () => {
       llamadas = [];
       guion = [

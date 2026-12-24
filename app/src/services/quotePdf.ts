@@ -226,6 +226,9 @@ export function lineaEn4x3(line: QuoteLine): boolean {
   return seMuestraComo3x4(modoDelCodigo(line.code), pct, line.quantity);
 }
 
+/** Lo que firma la cotización de esa sola línea, al centavo (en 4x3, tres llantas a precio normal). */
+export const totalQueSeFirma = (line: QuoteLine): number => buildQuote([line], "", "").total;
+
 /** El total con IVA de una línea: con la promo, el de `segundaLlanta`; si no, cantidad × unitario. */
 export function totalDeLineaConIva(line: QuoteLine): number {
   return line.segundaLlanta

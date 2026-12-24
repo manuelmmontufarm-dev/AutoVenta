@@ -1344,3 +1344,99 @@ export function quotePosterDiaNoche(data: QuoteDiaNocheData, modo: ModoPieza): S
     ),
   );
 }
+
+// ===========================================================================
+// COTIZACIÓN DE VARIAS MEDIDAS (24-dic-2026)
+// ===========================================================================
+
+export interface QuoteVariasData extends Omit<QuoteDiaNocheData, "line"> {
+  lines: ReadonlyArray<{ line: PosterLine; total: number }>;
+}
+
+/** Una proforma con una tarjeta por medida y un solo total: mismas letras y colores que la de una llanta. */
+export function quoteVariasPosterDiaNoche(data: QuoteVariasData, modo: ModoPieza): SatoriNode {
+  const t = tokens(modo);
+  const beneficios = tarjetasDeBeneficios(data.benefits);
+  const llantas = data.lines.reduce((s, { line }) => s + Math.max(1, Math.round(line.quantity || 1)), 0);
+  const total = dinero(data.total);
+  const tarjeta = ({ line, total: subtotal }: { line: PosterLine; total: number }): SatoriNode => {
+    const n = Math.max(1, Math.round(line.quantity || 1));
+    const disenio = line.design.toUpperCase();
+    return el({
+      alignItems: "center", marginTop: 12, padding: "12px 18px 12px 14px", borderRadius: 14, gap: 16,
+      border: `${t.bordeAncho}px solid ${t.borde}`, backgroundImage: t.hero, ...sombra(t.sombra),
+    },
+      el({
+        width: 132, height: 132, flexShrink: 0, borderRadius: 12, overflow: "hidden", position: "relative",
+        alignItems: "center", justifyContent: "center",
+        ...(fotoConFondo(line.photoUri) ? { backgroundColor: "#ffffff", border: `1px solid ${t.line}` } : {}),
+      }, img(line.photoUri, { width: 124, height: 124, objectFit: "contain" }), rotuloReferencial(line, 8)),
+      el({ flex: 1, minWidth: 0, flexDirection: "column" },
+        el({}, pildoraMarca(line.brand, t, 24, 15, 96)),
+        text({ ...MODELO, fontSize: disenio.length <= 9 ? 28 : disenio.length <= 14 ? 22 : 17, lineHeight: 1, marginTop: 8, color: t.txt }, disenio),
+        el({ gap: 7, marginTop: 10, alignItems: "center" },
+          text({ ...ANCHO(800), fontSize: 13, backgroundColor: ORO, color: "#16130a", borderRadius: 999, padding: "6px 13px" }, line.sizeLabel),
+          line.loadSpeedLabel
+            ? text({ ...ANCHO(800), fontSize: 11, border: `1px solid ${t.cargaBorde}`, borderRadius: 999, padding: "5px 10px", color: t.txt }, line.loadSpeedLabel)
+            : null,
+        ),
+        line.golpesMeses
+          ? text({ ...BARLOW(600), fontSize: 10.5, marginTop: 9, color: t.sub }, `${line.golpesMeses} meses de seguro contra golpes`)
+          : null,
+      ),
+      el({ flexDirection: "column", alignItems: "flex-end", flexShrink: 0 },
+        text({ ...CHAKRA(700), fontSize: 12, letterSpacing: 1.4, color: t.txt }, `${n} ${n === 1 ? "LLANTA" : "LLANTAS"}`),
+        text({ ...ANCHO(800), fontSize: 27, lineHeight: 1, marginTop: 8, color: t.txt }, dinero(subtotal)),
+        text({ ...BARLOW(600), fontSize: 11.5, marginTop: 7, color: t.sub }, `${dinero(Math.round((subtotal / n) * 100) / 100)} c/u`),
+        line.pvpConIva && line.pvpConIva * n > subtotal
+          ? text({ ...ARCHIVO, fontSize: 11, marginTop: 5, color: t.antes, textDecoration: "line-through" }, dinero(line.pvpConIva * n))
+          : null,
+      ),
+    );
+  };
+  return el({
+    flexDirection: "column", width: DIA_NOCHE_ANCHO.cotizacion, padding: "26px 25px 20px",
+    backgroundColor: t.bg, backgroundImage: `radial-gradient(300px 260px at 100% 0%, ${t.glow1}, transparent 70%)`,
+    fontFamily: "DN Barlow", color: t.txt,
+  },
+    el({ justifyContent: "space-between", alignItems: "center", height: 36 },
+      logoDepot(t, 32, data.identidad),
+      el({ alignItems: "center", gap: 10 },
+        text({ ...BARLOW(400), fontSize: 8.5, color: t.sub }, data.dateLabel),
+        text({
+          ...CHAKRA(600), fontSize: 9.5, letterSpacing: 0.6, color: t.cotTxt, border: `1px solid ${t.cotBorde}`,
+          borderRadius: 999, padding: "5px 11px",
+        }, data.number),
+      ),
+    ),
+    cintaDeTema(cintaDelTema(data.tema, { hayFranjaDeTemporada: false }), { escala: 1, fuenteTitulo: ANCHO(900), fuenteBajada: BARLOW(600) }),
+    ...data.lines.map(tarjeta),
+    el({
+      alignItems: "center", justifyContent: "space-between", marginTop: 14, borderRadius: 14, padding: "18px 22px", color: "#ffffff",
+      backgroundImage: "radial-gradient(220px 140px at 85% 10%, rgba(255,120,110,0.35), transparent 70%), linear-gradient(135deg, #ea3a36, #c81e24 70%, #b3171e)",
+      boxShadow: "0 10px 30px rgba(229,44,42,0.25)",
+    },
+      el({ flexDirection: "column" },
+        text({ ...CHAKRA(700), fontSize: 13, letterSpacing: 1.7, color: "#ffffff" }, `TOTAL · ${llantas} LLANTAS`),
+        text({ ...BARLOW(400), fontSize: 10, marginTop: 6, color: "#ffffff" }, IMPUESTOS_INCLUIDOS),
+      ),
+      text({ ...ANCHO(800), fontSize: cuerpoQueCabe(total, 44, 330), lineHeight: 1, letterSpacing: -0.5, color: "#ffffff" }, total),
+    ),
+    beneficios.length ? cabeceraSeccion("INCLUIDO SIN COSTO", 19, t, true, 22) : null,
+    ...enFilas(beneficios, 2).map((fila, i) => el({ gap: 10, marginTop: i === 0 ? 14 : 10 },
+      ...fila.filter((b): b is TarjetaBeneficio => Boolean(b)).map((b) => el({
+        flex: 1, minWidth: 0, alignItems: "center", gap: 12, padding: "13px 14px", borderRadius: 14,
+        border: `${t.bordeAncho}px solid ${t.borde}`, backgroundImage: t.card, ...sombra(t.sombra),
+      },
+        cajaIcono(b.icono, 34, 17, t),
+        el({ flex: 1, minWidth: 0, flexDirection: "column" },
+          text({ ...ARCHIVO, fontSize: 14, lineHeight: 1.2, color: t.txt }, b.titulo),
+          b.detalle ? text({ ...BARLOW(400), fontSize: 12, lineHeight: 1.33, marginTop: 4, color: t.incP }, b.detalle) : null,
+        ),
+      )))),
+    el({ justifyContent: "space-between", marginTop: 16, paddingTop: 12, borderTop: `1px solid ${t.line}` },
+      text({ ...BARLOW(400), fontSize: 8.5, color: t.sub }, MEDIOS_DE_PAGO_DIA_NOCHE),
+      text({ ...BARLOW(600), fontSize: 8.5, color: t.pieB }, localesEnUnaLinea(perfilDeLaIdentidad(data.identidad))),
+    ),
+  );
+}

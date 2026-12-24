@@ -7,6 +7,7 @@ import { etiquetaDePromocion, modoDelCodigo, paresEnPalabras, type ModoPromocion
 import { cuentaDeSegundaLlanta, precioDeLaLinea, precioDeLaOpcionGuardada, segundaGuardadaVigente, type SegundaLlanta } from "../domain/promocionDeTemporada.js";
 import { politica } from "../negocio/politica.js";
 import { localAtiendeALaHora, piecesConfigEnMemoria, storeHoursEnMemoria } from "./settings.js";
+import { PREGUNTA_CUAL_DE_ESAS } from "../domain/medidasDelVehiculo.js";
 import { CIERRE_PIDE_MEDIDA_SIN_VEHICULO } from "../domain/aperturaCorta.js";
 import { ETIQUETA_DEL_ESCALON } from "../domain/salesIntent.js";
 import { preguntaDeEquivalente } from "../domain/equivalentePendiente.js";
@@ -241,6 +242,18 @@ export function buildCierreOpciones(input: {
    */
   vehiculoDicho?: boolean;
   /**
+   * «Su Hyundai Tucson 2021 puede llevar…» (`domain/medidasDelVehiculo.ts`): sabiendo
+   * las medidas del carro, el cierre las dice y pide confirmar cuál (24-dic-2026). Va
+   * desde el borrador: cuando faltaba, el Guardián tenía que reescribirlo y se pasaba
+   * de sus 20 s.
+   */
+  medidasDeSuVehiculo?: string | null;
+  /**
+   * No se encontró la medida de su vehículo y lo que se muestra es una muestra del
+   * stock o del aro: decir «las que más se usan en su vehículo» sería inventarlo.
+   */
+  vehiculoSinDato?: boolean;
+  /**
    * El cliente pidió recomendación o contó su uso, pero no pidió la cotización
    * ni eligió del menú: se le entrega la recomendación y se le OFRECE cotizar
    * (Manuel, 1-sep). Un «sí» a esa oferta es lo que la autoriza al turno
@@ -259,7 +272,9 @@ export function buildCierreOpciones(input: {
   incluye?: string | null;
 }): string {
   if (input.pedirMedida) {
-    const cierre = politica.aperturaCorta && input.vehiculoDicho === false
+    const cierre = input.medidasDeSuVehiculo
+      ? `${input.medidasDeSuVehiculo} ${PREGUNTA_CUAL_DE_ESAS}`
+      : input.vehiculoSinDato || (politica.aperturaCorta && input.vehiculoDicho === false)
       ? CIERRE_PIDE_MEDIDA_SIN_VEHICULO
       : CIERRE_PIDE_MEDIDA;
     if (!input.entregarRecomendacion) return cierre;

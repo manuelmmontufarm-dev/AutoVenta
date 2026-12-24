@@ -118,6 +118,8 @@ import { esLlantaDeCarga, pideLlantaDeCarga } from "../domain/llantaDeCarga.js";
 import { leerOfertaVigente } from "../services/ofertaVigente.js";
 import { traeMarcaDelMenu, autorizaCotizacionEnEsteTurno, canGenerateFinalQuote, cantidadParaPrepararOpciones, describeUso, escalonesDeOpciones, pideAlternativaMasBarata, pideRecomendacion, respuestaDePreferencia, pideOpcionesNoCotizacion } from "../domain/salesIntent.js";
 import { equivalenteSinConsentimiento, preguntaDeEquivalente } from "../domain/equivalentePendiente.js";
+import { lineaDeCotizacion } from "../services/lineaDeCotizacion.js";
+import { medidasAjenasDelChat } from "../services/medidaAjena.js";
 import { aroConSuMedio, aroDadoPorElCliente, medidaParaElSello, medidaNoDada, medidasDelAro } from "../domain/medidaConfirmada.js";
 import { eleccionDeLaVitrina } from "../domain/eleccionDeVitrina.js";
 import { cantidadDelTexto, esLaListaNumerada, pideVerOpciones } from "../domain/salesIntent.js";
@@ -135,9 +137,7 @@ import { fichaDeModelo, lonasPorCodigo } from "../domain/conocimientoProducto.js
 import {
   debeBloquearReenvio, JUEGO_COMPLETO, medidaDesdeContenido, opcionesQueAlcanzan, tipoQueFiltraLaBusqueda, tipoSolicitadoEn,
 } from "../domain/opcionesCandados.js";
-import {
-  medidaEstaPedida, medidasDeProductos, medidasPermitidas, mensajesDeLaVisitaActual,
-} from "../domain/medidaPedida.js";
+import { aroDeLaMedida, medidasEnTexto, medidaEstaPedida, medidasDeProductos, medidasPermitidas, mensajesDeLaVisitaActual } from "../domain/medidaPedida.js";
 import { ahorroDeLaCotizacion } from "../domain/ahorro.js";
 import { CAMPO_PRECIO_POR_LLANTA_SIN_PROMO, cantidadParaLaCuenta, precioDelProducto, promocionVigente, segundaLlantaDe } from "../domain/promocionDeTemporada.js";
 import { cantidadDelCliente } from "../services/lineasConPromo.js";
@@ -214,6 +214,12 @@ export interface AgentContext {
    * (solo con `politica.aperturaCorta`). Lo calcula `agent.ts`.
    */
   vehiculoEnFicha?: boolean;
+  /** Medidas que nombró en una pregunta anterior y no son las de su carro (`domain/medidaAjena.ts`). */
+  medidasAjenas?: string[];
+  /** Las de fábrica del carro que nombró sin dar su medida (`domain/medidasDelVehiculo.ts`). */
+  medidasDelVehiculo?: string[];
+  /** Esas medidas ya dichas: «Su Hyundai Tucson 2021 puede llevar…». */
+  fraseDeSuVehiculo?: string | null;
   /** La intención activa es un servicio fuera del catálogo de llantas. */
   consultaFueraDeCatalogo?: boolean;
   /**
@@ -254,6 +260,20 @@ export interface AgentTool {
     parameters: Record<string, unknown>;
   };
   execute(args: unknown): Promise<string>;
+}
+
+/** El candado de la medida que era de otra pregunta: null si se puede usar. */
+function errorDeMedidaAjena(ctx: AgentContext, medida: string | null | undefined): string | null {
+  if (!medida || !ctx.medidasAjenas?.length || !medidaEstaPedida(medida, ctx.medidasAjenas)) return null;
+  // Si resulta que su carro sí la usa, vale.
+  // (`medidaEstaPedida` con la lista vacía dice que sí: sin medidas conocidas no se pregunta.)
+  if (ctx.medidasDelVehiculo?.length && medidaEstaPedida(medida, ctx.medidasDelVehiculo)) return null;
+  if ((ctx.toolTrace ?? []).some((t) => t.herramienta === "fitment_vehiculo" && t.resultado.includes(medida))) return null;
+  return JSON.stringify({
+    error: "medida_de_otra_pregunta",
+    regla: `${medida} es de una pregunta anterior del cliente, que después dijo que no sabe la medida de su carro: no se la muestres ni se la cotices. `
+      + "Llama fitment_vehiculo con su vehículo, dile qué medidas usa y pídele que confirme la suya.",
+  });
 }
 
 function defineTool<T extends z.ZodTypeAny>(input: {
@@ -1300,6 +1320,8 @@ export function buildTools(ctx: AgentContext) {
         });
       }
 
+      const ajena = errorDeMedidaAjena(ctx, medidaBuscada);
+      if (ajena) return ajena;
       // UNA MEDIDA QUE EL CLIENTE NO DIO NO SE BUSCA (12-sep, conv 3, 17:32).
       // Tras «rin 14», a «Que opciones tiene y precio del juego» el modelo buscó
       // 185/60R14 y la lámina salió en esa medida. Ver `medidaNoDada`.
@@ -1931,6 +1953,16 @@ export function buildTools(ctx: AgentContext) {
       if (politica.aperturaCorta && !pideLaGuiaDeMedida(ctx.currentUserText)) {
         return JSON.stringify({ error: ERROR_GUIA_SIN_PEDIRLA });
       }
+      // EL DATO ANTES QUE LA GUÍA (23-dic-2026): «que medida lleva un kia sportage
+      // 2020?» recibió la infografía de cómo leer el costado, con las medidas de
+      // ese carro en la tabla.
+      if (ctx.medidasDelVehiculo?.length && !/\b(?:donde|como|encuentro|ubico|veo|significan?)\b/i.test(ctx.currentUserText ?? "")) {
+        return JSON.stringify({
+          error: "medidas_del_vehiculo_conocidas",
+          medidas: ctx.medidasDelVehiculo,
+          regla: `Las medidas de su vehículo ya se saben: ${ctx.medidasDelVehiculo.join(", ")}. No mandes la guía: díselas, llama fitment_vehiculo para mostrarle opciones y pídele que confirme cuál dice su llanta.`,
+        });
+      }
       // Mismo criterio que el candado de opciones: la pieza se manda una vez por
       // ciclo. Repetir una infografía que el cliente ya tiene en pantalla se lee
       // como que el bot no lo escuchó.
@@ -2304,11 +2336,35 @@ export function buildTools(ctx: AgentContext) {
           });
         }
       }
-      const encontrados = codes
+      let encontrados = codes
         .map((code) => findByCode(code))
         .filter((product): product is NonNullable<typeof product> => Boolean(product));
       if (!encontrados.length) {
         return JSON.stringify({ error: "No se encontraron los productos seleccionados" });
+      }
+      // Los atajos («¿cuál me recomienda?» sobre la última lámina) llegan sin el dato y le
+      // reenviaban la 265/70R16 de la pregunta anterior a la Tucson (24-dic-2026): se lee aquí.
+      const conAjenas = { ...ctx, medidasAjenas: ctx.medidasAjenas ?? await medidasAjenasDelChat(ctx.conversation.id, ctx.conversation.current_cycle) };
+      const ajena = encontrados.map((p) => errorDeMedidaAjena(conAjenas, p.sizeLabel)).find(Boolean);
+      if (ajena) return ajena;
+      // SABIENDO LAS MEDIDAS DE SU CARRO, LA LÁMINA SOLO LLEVA ESAS (24-dic-2026). A la
+      // Tucson 2021 le salían una 215/60R17 y una 225/65R17 «del mismo aro», y al lado el
+      // texto decía cuáles usa. `medidasDelVehiculo` está vacío si él dio su medida o su aro.
+      const deSuCarro = ctx.medidasDelVehiculo ?? [];
+      if (deSuCarro.length) {
+        const leQuedan = encontrados.filter((p) => medidaEstaPedida(p.sizeLabel, deSuCarro));
+        const enCatalogo = leQuedan.length ? [] : deSuCarro
+          .flatMap((m) => { const t = parseTireSize(m); return t ? searchBySize(t) : []; })
+          .filter((p) => p.availability !== "out" && medidaEstaPedida(p.sizeLabel, deSuCarro));
+        if (leQuedan.length) encontrados = leQuedan;
+        else if (enCatalogo.length) {
+          return JSON.stringify({
+            error: "no_son_de_su_vehiculo",
+            medidas_de_su_vehiculo: deSuCarro,
+            opciones: enCatalogo.slice(0, 6).map(toolItemDe(cantidad ?? JUEGO_COMPLETO)),
+            regla: "Esos códigos son de medidas que su carro no usa. Llama preparar_opciones con los de 'opciones' que mejor le sirvan para el uso que dijo.",
+          });
+        }
       }
       // Tope de tres, una por escalón de marca. El cliente lo pidió explícito:
       // seis opciones confunden y el cliente termina sin elegir ninguna.
@@ -2552,7 +2608,9 @@ export function buildTools(ctx: AgentContext) {
       const permitidasOpciones = medidasDelAro(medidasPermitidas(
         [ctx.currentUserText, ...mensajesDeLaVisitaActual(inbound).map((m) => m.content)],
         medidaDeLaConversacion?.tire_size,
-      ), aroVigente);
+        // Dos medidas de distinto aro en el MISMO mensaje: las dos son suyas. Con solo la
+        // última, la 225/60R17 que pidió salía con «en 235/55R18 no me queda» (24-dic).
+      ), new Set(medidasEnTexto(ctx.currentUserText ?? "").map(aroDeLaMedida)).size > 1 ? null : aroVigente);
       const fueraDeMedida = products.filter(
         (p) => !medidaEstaPedida(p.sizeLabel, permitidasOpciones),
       );
@@ -3143,6 +3201,9 @@ export function buildTools(ctx: AgentContext) {
         ofrecerCotizar: entregarRecomendacion && !autorizaCotizar,
         pedirMedida: Boolean(ctx.medidaSinConfirmar),
         vehiculoDicho: Boolean(ctx.vehiculoEnFicha) || (ctx.toolTrace ?? []).some((t) => t.herramienta === "fitment_vehiculo"),
+        medidasDeSuVehiculo: ctx.fraseDeSuVehiculo ?? null,
+        vehiculoSinDato: (ctx.toolTrace ?? []).filter((t) => t.herramienta === "fitment_vehiculo").slice(-1)
+          .some((t) => /"origen_opciones":"(?:muestra_del_stock|aro_del_cliente|medida_cercana)"/.test(t.resultado)),
         recomendacion,
         motivo: motivo.trim().replace(/\.$/, ""),
         precioConIva: entregada.minimumPriceWithTax ?? null,
@@ -3447,8 +3508,9 @@ export function buildTools(ctx: AgentContext) {
             cantidad: z.number().int().min(1).max(500),
           }),
         )
-        .length(1)
-        .describe("Una sola llanta ya elegida; las alternativas se comparan antes"),
+        .min(1)
+        .max(4)
+        .describe("Una sola llanta ya elegida; las alternativas se comparan antes. SOLO si el cliente pidió varias medidas en el mismo pedido («2 de 205/55R16 y 2 de 265/70R16»), un item por medida: sale una sola proforma"),
       // Opcional A PROPÓSITO (caso Eulalia, 19-ago): siendo obligatorio, el
       // modelo se inventó «¿la cotizo a su nombre o como cliente final?» para
       // llenarlo — tres turnos y 1 h 48 min entre el «¿se la cotizo?» y la
@@ -3467,6 +3529,18 @@ export function buildTools(ctx: AgentContext) {
     }),
     run: async ({ items, nombre_cliente: nombreDicho, incluir_pdf = false }) => {
       const nombre_cliente = nombreDicho?.trim() || ctx.customerName || "Cliente";
+      // UN PEDIDO DE VARIAS MEDIDAS ES UNA SOLA PROFORMA (24-dic-2026). Tiene sus
+      // propios candados: solo las medidas y cantidades que el cliente escribió.
+      if (items.length > 1) {
+        const { cotizarVarias } = await import("../services/variasMedidas.js");
+        return cotizarVarias(ctx, items, nombre_cliente, {
+          enviarImagen: (render, caption, filename, que) =>
+            sendVisual(ctx.conversation.id, ctx.customerPhone, render, caption, filename, que),
+          enviarPdf: (pdf, filename, caption) => sendPdf(ctx.conversation.id, ctx.customerPhone, pdf, filename, caption),
+          identidad: await identidadDelChat(ctx.conversation.id),
+          fecha: dateLabel(),
+        }, incluir_pdf);
+      }
       // «2» después del menú de preferencia es el ESCALÓN, no la cantidad.
       // Visto en vivo el 26-ago (conv 3): el cliente contestó «2» al menú
       // 1 Costo / 2 Equilibrio / 3 Premium, el modelo eligió bien la llanta
@@ -3779,6 +3853,11 @@ export function buildTools(ctx: AgentContext) {
             error: `Código ${item.code} no existe en el catálogo. Vuelve a buscar la llanta.`,
           });
         }
+        const ajena = errorDeMedidaAjena(
+          { ...ctx, medidasAjenas: ctx.medidasAjenas ?? await medidasAjenasDelChat(ctx.conversation.id, ctx.conversation.current_cycle) },
+          product.sizeLabel,
+        );
+        if (ajena) return ajena;
         if (product.availability === "out") {
           return JSON.stringify({
             error: `${product.brand} ${product.design} está agotada. Busca otra opción disponible antes de cotizar.`,
@@ -4089,66 +4168,8 @@ export function buildTools(ctx: AgentContext) {
         if (item.cantidad > product.stock) {
           stockCorto = { stock_hoy: product.stock, solicitadas: item.cantidad };
         }
-        // El precio que se imprime se confirma contra el Interbot AQUÍ, con UNA
-        // consulta por la medida que se está cotizando. Antes esto dependía del
-        // barrido completo cada 15 min (12-ago: ~15.000 consultas diarias a su
-        // servidor); ahora el barrido solo refresca la vitrina y el número que
-        // firma la cotización se pregunta en el momento. Si el Interbot no
-        // contesta, queda el del último barrido y la cotización sale igual.
-        // Desde el 24-nov la lista es la de Contífico (empresa que factura),
-        // con el Interbot de respaldo, y «hoy» = lista − Descuento de siempre.
-        await confirmarPrecioDeMedida(product.sizeLabel ?? "");
-        const vivo = precioDeVenta(product.code, product.sourcePrice);
-        const delSistema = vivo
-          ? (vivo.tienePromo && vivo.precioPromoConIva ? vivo.precioPromoConIva : vivo.pvpMinConIva)
-          : product.minimumPriceWithTax;
-        // PROMOCIONES DEL PANEL (24-nov-2026). `conPromo` es la misma llanta
-        // con el precio de su promoción para ESTA cantidad (pareja o por
-        // cantidad: 4x3, precio por llanta…). Si esa promo la deja más barata
-        // que lo que dice el sistema en vivo, se firma con ella; el precio en
-        // vivo del Interbot no la pisa.
-        const conPromo = productoParaCantidad(product, item.cantidad);
-        const promoDelPanel = conPromo.promocionDePrecio?.promocionId !== undefined
-          && conPromo.minimumPriceWithTax < delSistema;
-        const hoyConIva = promoDelPanel ? conPromo.minimumPriceWithTax : delSistema;
-        const antesConIva = promoDelPanel
-          ? Math.max(conPromo.customerPriceWithTax, vivo?.pvpFullConIva ?? 0)
-          : vivo && vivo.pvpFullConIva > hoyConIva ? vivo.pvpFullConIva : product.customerPriceWithTax;
-        // Black Friday (nov-2026): en Falken/Kenda el 60 % de las pares
-        // REEMPLAZA el −25 % del catálogo (Manuel, 6-nov): la línea se firma al
-        // precio de LISTA y las pares van a lista × 0,4. Null fuera de fechas,
-        // con otra marca, con una sola llanta o si saliera más caro que el −25 %.
-        const segundaLlanta = segundaLlantaDe(politica.promocionDeTemporada, product.brand, item.cantidad,
-          { hoyConIva, listaConIva: antesConIva });
-        const firmaConIva = segundaLlanta ? segundaLlanta.precioNormalConIva : hoyConIva;
-
-        lines.push({
-          code: product.code,
-          description: `Llanta ${product.brand} ${product.design} ${product.sizeLabel}`,
-          quantity: item.cantidad,
-          // Se quita el IVA con la MISMA tasa con la que `buildQuote` lo vuelve
-          // a sumar (`business.taxRate`, quotePdf.ts:93). Antes se quitaba con
-          // `product.taxRate`, que es otra cosa y puede valer 0: la ruta de
-          // Google Sheets lo pone literalmente en 0 (services/catalog.ts:107) y
-          // Contífico lo deja en 0 para cualquier producto sin `porcentaje_iva`
-          // (domain/catalog.ts:167). Con tasa 0 el unitario entraba con el IVA
-          // ya dentro y buildQuote le sumaba otro 15%: unas llantas anunciadas
-          // a $480 se firmaban en $552. Donde las dos tasas coinciden —que es
-          // el caso de Contífico con porcentaje_iva 15— esto no cambia nada.
-          unitPrice: firmaConIva / (1 + business.taxRate),
-          brand: product.brand,
-          design: product.design,
-          sizeLabel: product.sizeLabel,
-          listPriceWithTax: antesConIva > firmaConIva ? antesConIva : firmaConIva,
-          salePriceWithTax: firmaConIva,
-          ...(segundaLlanta ? { precioSinPromoConIva: hoyConIva } : {}),
-          availability: product.availability,
-          imageUrl: product.imageUrl,
-          loadSpeed: product.loadSpeed,
-          warrantyFactory: warrantyForBrand(product.brand).factory,
-          warrantyRoadHazard: warrantyForBrand(product.brand).roadHazard,
-          segundaLlanta,
-        });
+        // El precio que se firma, la promoción y el IVA: services/lineaDeCotizacion.ts.
+        lines.push(await lineaDeCotizacion(product, item.cantidad));
       }
       const baseQuote = buildQuote(lines, nombre_cliente, ctx.customerPhone);
       const baseCents = Math.round(baseQuote.total * 100);

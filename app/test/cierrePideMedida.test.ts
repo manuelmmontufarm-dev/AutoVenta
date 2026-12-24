@@ -20,6 +20,21 @@ describe("buildCierreOpciones con la medida sin confirmar", () => {
     expect(cierre).not.toMatch(/prioriza/);
   });
 
+  it("sabiendo las medidas de su carro, las dice y pide confirmar cuál", () => {
+    const cierre = buildCierreOpciones({
+      ...base, entregarRecomendacion: false, pedirMedida: true,
+      medidasDeSuVehiculo: "Su Hyundai Tucson 2021 puede llevar *225/60R17* o *235/65R17*, según la versión.",
+    });
+    expect(cierre).toMatch(/^Su Hyundai Tucson 2021 puede llevar[\s\S]*¿Me confirma cuál dice el costado/);
+    expect(cierre).not.toContain("las que más se usan");
+  });
+
+  it("sin dato de su vehículo, no dice que son las que más usa", () => {
+    const cierre = buildCierreOpciones({ ...base, entregarRecomendacion: false, pedirMedida: true, vehiculoSinDato: true });
+    expect(cierre).not.toContain("su vehículo");
+    expect(cierre).toMatch(/foto del costado/);
+  });
+
   it("con recomendación pedida: la entrega Y pide la medida, sin ofrecer cotizar", () => {
     const cierre = buildCierreOpciones({ ...base, entregarRecomendacion: true, pedirMedida: true });
     expect(cierre).toContain("Yo iría por la *KENDA KR50*");

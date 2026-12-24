@@ -25,7 +25,7 @@ import { DEFAULT_BRAND_PROFILES, resolveTheme, type SatoriNode, type Theme } fro
 import {
   comparePoster, medidaGuidePoster, optionsPoster, quotePoster, type PosterLine, type TemporadaDeLaPieza,
 } from "./depotPosters.js";
-import { DIA_NOCHE_ANCHO, DIA_NOCHE_ESCALA, optionsPosterDiaNoche, quotePosterDiaNoche, resolverModo } from "./diaNoche.js";
+import { DIA_NOCHE_ANCHO, DIA_NOCHE_ESCALA, optionsPosterDiaNoche, quotePosterDiaNoche, quoteVariasPosterDiaNoche, resolverModo } from "./diaNoche.js";
 
 // ---------------------------------------------------------------------------
 // Datos de entrada
@@ -302,6 +302,19 @@ export async function renderQuoteImage(data: QuoteRenderData): Promise<Buffer> {
     themeOf(data),
   );
   return renderPng(node, POSTER_WIDTH);
+}
+
+/**
+ * La proforma de VARIAS medidas: una tarjeta por llanta y un solo total. Tiene un
+ * solo diseño (día y noche), también para quien usa la plantilla clásica.
+ */
+export async function renderVariasImage(data: QuoteRenderData & { totales: readonly number[] }): Promise<Buffer> {
+  const node = quoteVariasPosterDiaNoche({
+    number: data.number, dateLabel: data.dateLabel, identidad: data.identidad, total: data.total,
+    benefits: data.benefits, tema: data.tema,
+    lines: data.lines.map((line, i) => ({ line: toPosterLine(line, data.brandProfiles, data.promocion), total: data.totales[i] })),
+  }, resolverModo(data.modo, data.ahora));
+  return renderPng(recolorear(node, parDeColores(data.colores)), DIA_NOCHE_ANCHO.cotizacion, undefined, { escala: DIA_NOCHE_ESCALA, fonts: loadFontsDiaNoche() });
 }
 
 export async function renderCompareImage(data: CompareRenderData): Promise<Buffer> {
