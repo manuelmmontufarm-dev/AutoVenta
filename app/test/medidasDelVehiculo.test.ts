@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conLasMedidasDelVehiculo, medidasDelVehiculoEnTexto, preguntaLaMedidaDeSuCarro } from "../src/domain/medidasDelVehiculo.js";
+import { medidasDelVehiculoEnTexto, preguntaLaMedidaDeSuCarro } from "../src/domain/medidasDelVehiculo.js";
 import { lookupFitment } from "../src/domain/fitment.js";
 
 const TUCSON = "tengo un hyundai tucson 2021 y no se que medida usa. manejo en ciudad y a veces salgo a lastre, cual me recomienda";
@@ -33,16 +33,5 @@ describe("las medidas que puede llevar su carro", () => {
     expect(preguntaLaMedidaDeSuCarro("hola que medida de llanta lleva un kia sportage 2020? no tengo idea")).toBe(true);
     expect(preguntaLaMedidaDeSuCarro("tengo un aveo 2015, precio de 4")).toBe(false);
     expect(preguntaLaMedidaDeSuCarro("mi tucson usa 225/60R17")).toBe(false);
-  });
-
-  it("pone la frase adelante y pide confirmarla una sola vez", () => {
-    const datos = medidasDelVehiculoEnTexto(TUCSON)!;
-    const guia = "Lo que más necesito es el *aro* — el número después de la R (ej. la R*17* de 225/65R17). Sin ese dato no le puedo asegurar que la llanta entre.\n---\n¿Me dice la medida, o prefiere mandarme una foto del costado y la leo yo? 📸";
-    const salida = conLasMedidasDelVehiculo(guia, datos);
-    expect(salida).toMatch(/^Su Hyundai Tucson 2021 puede llevar \*225\/60R17\*, \*225\/55R18\*, \*235\/65R17\* o \*235\/60R18\*, según la versión\./);
-    expect(salida).not.toContain("Lo que más necesito");
-    expect(salida.match(/\?/g)).toHaveLength(1);
-    expect(conLasMedidasDelVehiculo("Yo iría por la KENDA KR50.", datos)).toMatch(/KR50\.\n---\n¿Me confirma cuál dice el costado/);
-    expect(conLasMedidasDelVehiculo("Puede ser 225/60R17 o 235/65R17. ¿Cuál dice?", datos)).toBe("Puede ser 225/60R17 o 235/65R17. ¿Cuál dice?");
   });
 });

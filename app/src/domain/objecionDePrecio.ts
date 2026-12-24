@@ -251,3 +251,11 @@ export function cantidadDichaConTolerancia(texto: string | null | undefined): nu
   if (!m) return null;
   return /^\d$/.test(m[1]) ? Number(m[1]) : NUMEROS[m[1]] ?? null;
 }
+
+/**
+ * ¿El texto le contesta al «está caro»? Tiene que nombrar la más barata, con precio y
+ * diciendo que lo es: repetir la cotización que ya tiene no contesta (simulador, 24-dic).
+ */
+export const diceLaMasBarata = (texto: string, nombre: string): boolean =>
+  texto.toUpperCase().includes(nombre.toUpperCase()) && /\$\s?\d/.test(texto)
+  && /\bm[aá]s\s+(?:econ[oó]mic|barat|baj)/i.test(texto);

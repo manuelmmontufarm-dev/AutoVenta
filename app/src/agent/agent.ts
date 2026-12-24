@@ -77,7 +77,7 @@ import { anotarMedidasEscritas, medidasDelPedido } from "../services/medidasDelP
 import { soltarMedidaAjena } from "../services/medidaAjena.js";
 import { sinMedidasAjenas } from "../domain/medidaAjena.js";
 import { fraseDeMedidasDelVehiculo } from "../domain/medidasDelVehiculo.js";
-import { hechoDelPedidoVigente } from "../services/variasMedidas.js";
+import { conLoQueElTextoFijoCalla, hechoDelPedidoVigente } from "../services/variasMedidas.js";
 import { loQuePreguntaElCliente } from "../services/loQuePreguntaElCliente.js";
 import {
   autorizaCotizacionEnEsteTurno, escalonContestado, esRespuestaDelMenuDePreferencia, ETIQUETA_DEL_ESCALON, cantidadDelTexto,
@@ -1078,7 +1078,12 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
           route: rutaCanary("exact_tool_reply", ctx.customerPhone),
           tools: usedTools,
         });
-        return withDiscountNotice(exact, ctx, activeDiscount, pendingDiscount);
+        // EL TEXTO FIJO TERMINA EL TURNO AQUÍ, y con él se iba lo demás que preguntó:
+        // el 23-dic el modelo ya había contestado lo del velocímetro y salió solo la
+        // lista con precios. Lo que el sistema ya sabe contestar viaja con la lista.
+        const completo = await conLoQueElTextoFijoCalla(ctx.conversation, exact, userText, loQuePregunta?.tecnica ?? null, call.function.arguments)
+          .catch((error) => { console.error("⚠️ No se pudo completar el texto fijo:", error); return exact; });
+        return withDiscountNotice(completo, ctx, activeDiscount, pendingDiscount);
       }
     }
     if (recordatorioDeObligacion) {

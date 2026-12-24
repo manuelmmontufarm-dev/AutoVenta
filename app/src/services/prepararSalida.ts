@@ -117,7 +117,7 @@ import { catalogoConPreciosPorPago, findByCode } from "./catalog.js";
 import { esLaMismaMarca } from "../domain/marcaPedida.js";
 import { preciosPorPagoDeLaConversacion } from "./preciosPorPago.js";
 import { preguntaPorPrecioSegunPago } from "../domain/preciosPorPago.js";
-import { afirmaUnaPromocion, esObjecionDePrecio, preguntaAlgoMasQueElPrecio, preguntaPorDescuentoOPromocion } from "../domain/objecionDePrecio.js";
+import { afirmaUnaPromocion, diceLaMasBarata, esObjecionDePrecio, preguntaAlgoMasQueElPrecio, preguntaPorDescuentoOPromocion } from "../domain/objecionDePrecio.js";
 import { masBaratasParaLaObjecion, respuestaAObjecionDeLaConversacion } from "./objecionDePrecio.js";
 import { contextoDeEquivalencias } from "./medidasDelPedido.js";
 import { sinEquivalenciasFalsas } from "../domain/equivalenciaEnTexto.js";
@@ -125,10 +125,6 @@ import { equivalentesDevueltos } from "../domain/equivalentesPorMostrar.js";
 import { soloLoDelTurno } from "../pipeline/corteDelTurno.js";
 import { LINEA_ASESOR_REVISANDO, lineaDeMarcaPedida, pedidoSinStockDelResultado, pideElPrecio, sinFraseInventadaDelSinStock, sinMarcaEnEspera, sinNoHay } from "../domain/sinNoHay.js";
 import { avisarPedidoSinStock, codigosMostrados } from "./sinStockAlAsesor.js";
-import { conTodasSusMedidas } from "./variasMedidas.js";
-import { loQuePreguntaElCliente } from "./loQuePreguntaElCliente.js";
-import { conLasMedidasDelVehiculo } from "../domain/medidasDelVehiculo.js";
-import { sinInventarUsadas } from "../domain/llantasChinas.js";
 import { avisarLlantaDePedido } from "./llantaDePedidoAlAsesor.js";
 
 /**
@@ -1084,39 +1080,6 @@ export const PASOS: readonly PasoDeSalida[] = [
     },
   },
   {
-    // LO QUE PREGUNTÓ Y EL SISTEMA SABE, LLEGA (pruebas del 23-dic-2026). Tres
-    // datos que el modelo o el Guardián se saltaban: la cuenta del velocímetro y
-    // la presión (salían llantas con precio y la pregunta sin contestar), las
-    // medidas del carro que nombró («estas son las que más se usan», sin decir
-    // cuáles) y «xinas», que se volvía «las de Facebook son usadas».
-    // Ver services/loQuePreguntaElCliente.ts.
-    nombre: "lo_que_pregunto_se_contesta",
-    corre: ["respuesta", "retomada"],
-    async aplicar(texto, ctx) {
-      if (!ctx.textoDelCliente || !texto.trim()) return texto;
-      const lee = await loQuePreguntaElCliente(ctx.conversation.id, ctx.conversation.current_cycle, ctx.textoDelCliente)
-        .catch((error) => { console.error("⚠️ No se pudo leer lo que preguntó:", error); return null; });
-      if (!lee) return texto;
-      let salida = texto;
-      if (lee.chinasNuevas) {
-        const { texto: sinUsadas, quitadas } = sinInventarUsadas(salida);
-        if (quitadas.length) console.warn(`✂️ Conv ${ctx.conversation.id}: dijo chinas, no usadas; se quitó: ${quitadas.join(" | ")}`);
-        salida = sinUsadas;
-      }
-      if (lee.vehiculo && lee.tocaDecirMedidas && !ctx.suprimirEmpujeComercial) {
-        const conMedidas = conLasMedidasDelVehiculo(salida, lee.vehiculo);
-        if (conMedidas !== salida) console.log(`🚗 Conv ${ctx.conversation.id}: se le dicen las medidas de su ${lee.vehiculo.vehiculo}.`);
-        salida = conMedidas;
-      }
-      if (lee.tecnica && !lee.tecnica.contestada(salida)) {
-        console.warn(`🧮 Conv ${ctx.conversation.id}: la pregunta de ${lee.tecnica.tema} iba sin contestar; va primero.`);
-        salida = `${lee.tecnica.texto}\n\n${salida}`;
-      }
-      // Dos medidas en el pedido: ninguna en silencio.
-      return ctx.suprimirEmpujeComercial ? salida : conTodasSusMedidas(ctx.conversation, salida, ctx.textoDelCliente);
-    },
-  },
-  {
     // El JSON de una herramienta, al final y por la misma razón que el stock y
     // las preguntas de más: quien lo puede dejar pasar es el Ángel Guardián,
     // que reescribe DESPUÉS de todos los candados deterministas.
@@ -1469,8 +1432,8 @@ export const PASOS: readonly PasoDeSalida[] = [
         const barata = await masBaratasParaLaObjecion(ctx.conversation.id, ctx.conversation.current_cycle, ctx.textoDelCliente!)
           .catch((error) => { console.error("⚠️ No se pudieron buscar las más baratas:", error); return null; });
         if (!barata) return texto;
-        // El vendedor ya la nombró con precio: su texto se queda.
-        if (texto.toUpperCase().includes(barata.nombreClave.toUpperCase()) && /\$\s?\d/.test(texto)) return texto;
+        // El vendedor ya le dijo cuál es la más barata y a cuánto: su texto se queda.
+        if (diceLaMasBarata(texto, barata.nombreClave)) return texto;
         console.log(`💸 Conv ${ctx.conversation.id}: objeción de precio; van las más baratas de su medida (${barata.nombreClave}).`);
         ctx.ofertaDelTurno = barata.oferta;
         if (!preguntaAlgoMasQueElPrecio(ctx.textoDelCliente)) return barata.texto;

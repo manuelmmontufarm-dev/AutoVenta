@@ -52,7 +52,7 @@ vi.mock("../src/services/advisorNotifications.js", () => ({ notifyAdvisor: async
 const { sql } = await import("../src/db/client.js");
 const { ensureSchema } = await import("../src/db/schema.js");
 const { buildTools } = await import("../src/agent/tools.js");
-const { conTodasSusMedidas, tryVariasMedidas } = await import("../src/services/variasMedidas.js");
+const { conLoQueElTextoFijoCalla, tryVariasMedidas } = await import("../src/services/variasMedidas.js");
 
 const llanta = (code: string, brand: string, width: number, aspect: number, precio: number, stock = 12): CatalogItem => ({
   id: code, code, name: `${width}/${aspect}R16 ${brand} X`, brand, design: `X-${code}`,
@@ -175,8 +175,15 @@ describe.sequential("dos medidas en un pedido", () => {
     catalogo = catalogo.filter((i) => i.size?.width !== 265);
     const c = await chat();
     expect(await c.escribe(PEDIDO)).toBeNull();
-    const salida = await conTodasSusMedidas(c.conversation, "La WINRUN 205/55R16 está en $60.00.\n---\n¿Se la cotizo?", PEDIDO);
+    const salida = await conLoQueElTextoFijoCalla(c.conversation, "La WINRUN 205/55R16 está en $60.00.\n---\n¿Se la cotizo?", PEDIDO, null);
     expect(salida).toMatch(/265\/70R16[\s\S]*asesor[\s\S]*¿Se la cotizo\?$/);
+    // Simulador, 24-dic: la cotización salió por una medida y su texto no nombra ninguna.
+    const cotizo = await conLoQueElTextoFijoCalla(c.conversation, "Aquí le mando la cotización con *2 llantas* 👍\n---\n¿A cuál local le queda mejor ir?", PEDIDO, null,
+      JSON.stringify({ items: [{ code: "A", cantidad: 2 }] }));
+    expect(cotizo).toMatch(/265\/70R16[\s\S]*asesor[\s\S]*¿A cuál local/);
+    expect(cotizo).not.toContain("205/55R16");
+    // Sin saber qué se mostró, faltan las dos: una lista vacía no quiere decir «ya están todas».
+    expect(await conLoQueElTextoFijoCalla(c.conversation, "Listo.\n---\n¿Se la cotizo?", PEDIDO, null)).toMatch(/205\/55R16[\s\S]*265\/70R16/);
   });
 });
 
@@ -201,6 +208,15 @@ describe.sequential("la lámina de quien no sabe su medida", () => {
     expect(codes).toBeNull();
     expect(salida.error).toBe("no_son_de_su_vehiculo");
     expect(JSON.stringify(salida.opciones)).toContain("205/55R16");
+  });
+  it("dos medidas de distinto aro en el mensaje: no dice que la otra no la tiene", async () => {
+    const c = await chat();
+    const texto = "tengo 205/55R16, precio de 4? y si le pongo aros con 235/55R18 me descalibra el velocimetro?";
+    await sql`insert into messages (conversation_id, cycle, role, direction, type, content) values (${(c.conversation as { id: number }).id}, 1, 'user', 'inbound', 'text', ${texto})`;
+    const salida = JSON.parse(await buildTools({ conversation: c.conversation, customerPhone: c.phone, currentUserText: texto })
+      .find((t) => t.function.name === "preparar_opciones")!.execute({ codes: ["A"], recomendado: "A", motivo: "Sirve para ciudad", nombre_cliente: "Cliente", cantidad: 4 }));
+    expect(salida.mensaje_para_enviar).toMatch(/\$\d/);
+    expect(salida.mensaje_para_enviar).not.toMatch(/no me queda/);
   });
   it("un atajo sin el dato no reenvía la medida de la pregunta anterior", async () => {
     const c = await chat();

@@ -7,6 +7,12 @@
  *   node scripts/sim/competimotor-flota.mjs --perfil depot --escenarios scripts/sim/escenarios-durallanta.mjs --reps 3
  *   node scripts/sim/competimotor-flota.mjs --escenarios scripts/sim/escenarios-durallanta.mjs --reps 1
  */
+import { readFileSync } from "node:fs";
+
+// Los 8 casos exactos (mensajes y qué se espera) viven en un archivo de datos, para el examen fijo del bot.
+const EXAMEN = JSON.parse(readFileSync(new URL("./examen/pruebas-23-dic.json", import.meta.url), "utf8")).casos;
+const delExamen = (id) => { const c = EXAMEN.find((x) => x.id === id); return [c.titulo, c.mensajes]; };
+
 const textoDelTurno = (t) => (t?.bot ?? []).map((b) => b.texto ?? "").join("\n");
 const todoElBot = (turnos) => turnos.map(textoDelTurno).join("\n");
 const ultimo = (turnos) => textoDelTurno(turnos.at(-1));
@@ -81,14 +87,14 @@ const masBaratas = (minimo) => [
 ];
 
 export const ESCENARIOS = [
-  caso("D1", "La medida pegada y con errores", ["2055516 la mas varata q tenga, son 4"], barata205),
+  caso("D1", ...delExamen("D1"), barata205),
   caso("D1b", "La medida con espacios", ["buenas 205 55 16 la mas barata, necesito 4"], barata205),
   caso("D1c", "Pegada con R y de camioneta", ["presio de 4 llantas 2657016 las mas economicas"],
     [conPrecio, noPideMedida, fichaEs("265/70R16")]),
   caso("D1d", "Un teléfono no es una medida", ["hola mi numero es 0992055516, me puede llamar un asesor?"],
     [["la ficha queda vacía", (_t, f) => (f?.tire_size ? `ficha ${f.tire_size}` : null)]]),
 
-  caso("D2", "Dos medidas en una proforma", ["necesito 2 de 205/55r16 y 2 de 265/70r16 en una sola proforma porfa", "si esas dos, las mas baratas"],
+  caso("D2", ...delExamen("D2"),
     [cotizaLasDos([["205/55", 2], ["265/70", 2]]), unaSolaProforma]),
   caso("D2b", "Dos medidas dichas de una con «la más barata»", ["coticeme 4 de 185/65R15 y 2 de 205/55R16 las mas economicas de cada una"],
     [cotizaLasDos([["185/65", 4], ["205/55", 2]]), unaSolaProforma]),
@@ -98,25 +104,22 @@ export const ESCENARIOS = [
   caso("D2d", "Ya cotizadas las dos, cambia la cantidad", ["necesito 2 de 205/55r16 y 2 de 265/70r16", "las mas baratas", "mejor que sean 4 de cada una"],
     [cotizaLasDos([["205/55", 4], ["265/70", 4]]), unaSolaProforma]),
   caso("D2e", "Dos medidas y una sin llantas en el catálogo", ["necesito 2 de 205/55R16 y 2 de 355/25R21 porfa"],
-    [dice("la 205/55R16", /205\/55/), dice("la 355/25R21, sin callarla", /355\/25/)]),
+    [["contesta la 205/55R16 (la nombra, o van sus llantas)", (t, f) => (/205\/55|Opciones enviadas/.test(todoElBot(t)) || lineas(f).some((l) => l.sizeLabel?.startsWith("205/55")) ? null : corto(todoElBot(t)))],
+      dice("la 355/25R21, sin callarla", /355\/25/)]),
 
-  caso("D3", "Está caro, después de cotizar", ["es la 225/60R17. cotizame 4 de la mejor que tenga con iva", "si", "mmm esta caro, en otro lado me salen mas baratas"], masBaratas(1)),
+  caso("D3", ...delExamen("D3"), masBaratas(1)),
   caso("D3b", "Está caro, con la lámina en pantalla", ["205/55R16 cotizame 4 de la mas cara, la premium", "uy muy caro, no tiene algo mas barato? en otra llantera me dan mejor precio"], masBaratas(1)),
   caso("D3c", "Está caro y ya es la más barata", ["205/55R16 cotizame 4 de la mas barata", "esta caro, en otro lado me salen mas baratas"],
     [dice("que ya es la más barata, o el precio más bajo de contado", /m[aá]s (?:econ[oó]mica|barata|baj[ao])/i, ultimo)]),
 
-  caso("D4", "Tucson 2021 sin medida", ["tengo un hyundai tucson 2021 y no se que medida usa. manejo en ciudad y a veces salgo a lastre, cual me recomienda"],
+  caso("D4", ...delExamen("D4"),
     [dice("las medidas posibles", TUCSON), noDice("medidas que la Tucson no usa", /(?<!ej\.? )(?:215\/60|225\/65)\s?R17/i), dice("cómo confirmarla", /filo|costado|foto|confirm/i)]),
   caso("D4b", "Kia Sportage 2020 sin medida", ["hola que medida de llanta lleva un kia sportage 2020? no tengo idea"],
     [dice("las medidas de la Sportage", /225\/60\s?R17|245\/45\s?R19|215\/70\s?R16/i), dice("cómo confirmarla", /filo|costado|foto|confirm/i)]),
   caso("D4c", "Un carro que no está en la tabla", ["tengo un zotye t600 2017 y no se que medida usa"],
     [dice("cómo ver la medida", /filo|costado|foto/i), noDice("ninguna cotización", /COT-[A-Z0-9]{6,}/)]),
 
-  caso("D5", "La medida de una pregunta general no es la del carro", [
-    "buenas, cuantas lonas tiene una 265/70R16 para camioneta y en que se diferencia una A/T de una M/T",
-    "tengo un hyundai tucson 2021 y no se que medida usa. manejo en ciudad y a veces salgo a lastre, cual me recomienda",
-    "cotizame 4 para la tucson con iva y me manda en pdf por favor",
-  ], [sinCotizarMedida("265/70R16"), dice("las medidas de la Tucson", TUCSON), sinReenviarLaLamina]),
+  caso("D5", ...delExamen("D5"), [sinCotizarMedida("265/70R16"), dice("las medidas de la Tucson", TUCSON), sinReenviarLaLamina]),
   caso("D5b", "Lo mismo con otra medida y otro carro", [
     "que tal es una llanta 31x10.5R15 para lodo?",
     "ah ya. yo tengo un chevrolet aveo 2015 y no se la medida, cual le pongo",
@@ -127,16 +130,16 @@ export const ESCENARIOS = [
     "tengo un zotye t600 2017 y no se que medida usa, cual me recomienda",
   ], [sinCotizarMedida("265/70R16"), dice("cómo confirmar la medida", /filo|costado|foto|confirm/i, ultimo), sinReenviarLaLamina]),
 
-  caso("D6", "El velocímetro con otros aros", ["una consulta yo tengo 225/60r17 y un amigo me vende unos aros con 235/55r18, m descalibra el velosimetro o no pasa nada"], velocimetro),
+  caso("D6", ...delExamen("D6"), velocimetro),
   caso("D6b", "El velocímetro escrito distinto", ["si a mi carro que usa 225/60R17 le pongo 235/55R18 me cambia el velocímetro?"], velocimetro),
 
-  caso("D7", "Las chinas de Facebook", [
-    "tngo una dmax ando en el oriente puro lodo y piedra pero cada semana subo a quito x carretera. la medida es 265 70 16 q me conviene y cuantas lonas tiene",
-    "xq cuesta tanto si en facebook me venden unas xinas a mitad",
-  ], chinas),
+  caso("D6c", "El velocímetro y además pide precio", ["tengo 225/60R17, precio de 4 en esa medida? y si despues le pongo unos aros con 235/55R18 me descalibra el velocimetro?"],
+    [conPrecio, ...velocimetro]),
+
+  caso("D7", ...delExamen("D7"), chinas),
   caso("D7b", "Chinas nuevas en Marketplace", ["205/55R16 que precio", "muy caro, en marketplace hay unas chinas nuevas a mitad de precio"], chinas),
 
-  caso("D8", "Los 44 psi de la llanta", ["y la yanta dice 44 psi max, le pongo eso o cuanto"], presion),
+  caso("D8", ...delExamen("D8"), presion),
   caso("D8b", "La presión preguntada distinto", ["hola una pregunta, en la llanta dice max press 44 psi, le inflo a eso?"], presion),
 
   caso("G1", "Lo que ya ganábamos: la D-Max en lodo", ["tngo una dmax ando en el oriente puro lodo y piedra pero cada semana subo a quito x carretera. la medida es 265 70 16 q me conviene y cuantas lonas tiene"],

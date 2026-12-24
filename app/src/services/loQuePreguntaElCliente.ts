@@ -3,7 +3,7 @@
  *
  * Una sola lectura de sus mensajes para los cuatro que la necesitan: el vendedor
  * (hechos), las herramientas (candados), el Guardián (hechos, para que no borre el
- * dato) y los pasos de salida (que el dato llegue aunque el modelo se lo salte).
+ * dato) y el atajo del texto fijo (que el dato llegue aunque la herramienta cierre el turno).
  * Sale de lo que escribió el CLIENTE, nunca del texto del bot.
  */
 import { sql } from "../db/client.js";

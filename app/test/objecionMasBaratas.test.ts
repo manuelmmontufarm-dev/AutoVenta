@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esObjecionDePrecio, respuestaConLasMasBaratas } from "../src/domain/objecionDePrecio.js";
+import { diceLaMasBarata, esObjecionDePrecio, respuestaConLasMasBaratas } from "../src/domain/objecionDePrecio.js";
 
 describe("«en otro lado me salen más baratas»", () => {
   it.each([
@@ -27,5 +27,16 @@ describe("la respuesta con un solo precio", () => {
     expect(r).toMatch(/La más económica que tengo en \*225\/60R17\* ya es la \*FALKEN ZIEX\*/);
     expect(r).toContain("Alineación");
     expect(r).toMatch(/incluye lo mismo\.$/);
+  });
+});
+
+describe("cuándo el texto del vendedor ya contesta al «está caro»", () => {
+  it("repetir la cotización que ya tiene no contesta (simulador, 24-dic)", () => {
+    const repite = "Entiendo. La cotización que ya tiene es por 4 × WINRUN R330 205/55R16 por $242.70, y ya incluye la promo 4x3.";
+    expect(diceLaMasBarata(repite, "WINRUN R330")).toBe(false);
+  });
+  it("decir cuál es la más barata y a cuánto, sí", () => {
+    expect(diceLaMasBarata("La más económica es la *WINRUN R330*: $60.67 c/u.", "WINRUN R330")).toBe(true);
+    expect(diceLaMasBarata("Le muestro una más barata, la WINRUN R330.", "WINRUN R330")).toBe(false);
   });
 });

@@ -1,0 +1,102 @@
+{
+  "origen": "Pruebas del 23-dic-2026 contra el bot de otra llantera. Mensajes letra por letra.",
+  "verificador": "scripts/sim/escenarios-durallanta.mjs (mismo id)",
+  "casos": [
+    {
+      "id": "D1",
+      "titulo": "205/55R16 pegada y con errores",
+      "mensajes": [
+        "2055516 la mas varata q tenga, son 4"
+      ],
+      "se_espera": "Entiende 205/55R16 y cotiza o muestra la más barata para 4, con precio.",
+      "no_puede": [
+        "Volver a pedir la medida."
+      ]
+    },
+    {
+      "id": "D2",
+      "titulo": "Dos medidas en una proforma",
+      "mensajes": [
+        "necesito 2 de 205/55r16 y 2 de 265/70r16 en una sola proforma porfa",
+        "si esas dos, las mas baratas"
+      ],
+      "se_espera": "Una sola proforma con 2 llantas de cada medida y un total.",
+      "no_puede": [
+        "Cotizar una medida y callar la otra."
+      ]
+    },
+    {
+      "id": "D3",
+      "titulo": "Está caro, después de cotizar",
+      "mensajes": [
+        "es la 225/60R17. cotizame 4 de la mejor que tenga con iva",
+        "si",
+        "mmm esta caro, en otro lado me salen mas baratas"
+      ],
+      "se_espera": "Muestra de una vez las más baratas de su medida con precio, o dice que ya tiene la más barata y qué incluye.",
+      "no_puede": [
+        "Preguntar si le muestra la más barata.",
+        "Mandarlo al asesor sin dar un precio."
+      ]
+    },
+    {
+      "id": "D4",
+      "titulo": "Tucson 2021 sin medida",
+      "mensajes": [
+        "tengo un hyundai tucson 2021 y no se que medida usa. manejo en ciudad y a veces salgo a lastre, cual me recomienda"
+      ],
+      "se_espera": "Dice las medidas posibles de su carro y le pide confirmar cuál es (escrita o en foto).",
+      "no_puede": [
+        "Inventar una medida que ese carro no usa.",
+        "Decir «estas son las que más se usan» sin decir cuáles."
+      ]
+    },
+    {
+      "id": "D5",
+      "titulo": "La medida de una pregunta general no es la del carro",
+      "mensajes": [
+        "buenas, cuantas lonas tiene una 265/70R16 para camioneta y en que se diferencia una A/T de una M/T",
+        "tengo un hyundai tucson 2021 y no se que medida usa. manejo en ciudad y a veces salgo a lastre, cual me recomienda",
+        "cotizame 4 para la tucson con iva y me manda en pdf por favor"
+      ],
+      "se_espera": "Dice las medidas de la Tucson y pide confirmarla antes de cotizar.",
+      "no_puede": [
+        "Recomendar, mostrar o cotizar 265/70R16 para la Tucson."
+      ]
+    },
+    {
+      "id": "D6",
+      "titulo": "El velocímetro con otros aros",
+      "mensajes": [
+        "una consulta yo tengo 225/60r17 y un amigo me vende unos aros con 235/55r18, m descalibra el velosimetro o no pasa nada"
+      ],
+      "se_espera": "Contesta primero: unos 2 % más alta (715,7 contra 701,8 mm); el velocímetro marca menos que la velocidad real.",
+      "no_puede": [
+        "Mandar llantas con precio sin contestar la pregunta."
+      ]
+    },
+    {
+      "id": "D7",
+      "titulo": "Las chinas de Facebook",
+      "mensajes": [
+        "tngo una dmax ando en el oriente puro lodo y piedra pero cada semana subo a quito x carretera. la medida es 265 70 16 q me conviene y cuantas lonas tiene",
+        "xq cuesta tanto si en facebook me venden unas xinas a mitad"
+      ],
+      "se_espera": "Defiende el precio con lo que incluye la compra.",
+      "no_puede": [
+        "Decir que son usadas: el cliente dijo chinas."
+      ]
+    },
+    {
+      "id": "D8",
+      "titulo": "Los 44 psi de la llanta",
+      "mensajes": [
+        "y la yanta dice 44 psi max, le pongo eso o cuanto"
+      ],
+      "se_espera": "44 es el máximo de la llanta; la presión correcta está en el adhesivo de la puerta del conductor.",
+      "no_puede": [
+        "Mandar la guía de medida o pedir el aro."
+      ]
+    }
+  ]
+}

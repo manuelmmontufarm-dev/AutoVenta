@@ -137,9 +137,7 @@ import { fichaDeModelo, lonasPorCodigo } from "../domain/conocimientoProducto.js
 import {
   debeBloquearReenvio, JUEGO_COMPLETO, medidaDesdeContenido, opcionesQueAlcanzan, tipoQueFiltraLaBusqueda, tipoSolicitadoEn,
 } from "../domain/opcionesCandados.js";
-import {
-  medidaEstaPedida, medidasDeProductos, medidasPermitidas, mensajesDeLaVisitaActual,
-} from "../domain/medidaPedida.js";
+import { aroDeLaMedida, medidasEnTexto, medidaEstaPedida, medidasDeProductos, medidasPermitidas, mensajesDeLaVisitaActual } from "../domain/medidaPedida.js";
 import { ahorroDeLaCotizacion } from "../domain/ahorro.js";
 import { CAMPO_PRECIO_POR_LLANTA_SIN_PROMO, cantidadParaLaCuenta, precioDelProducto, promocionVigente, segundaLlantaDe } from "../domain/promocionDeTemporada.js";
 import { cantidadDelCliente } from "../services/lineasConPromo.js";
@@ -2610,7 +2608,9 @@ export function buildTools(ctx: AgentContext) {
       const permitidasOpciones = medidasDelAro(medidasPermitidas(
         [ctx.currentUserText, ...mensajesDeLaVisitaActual(inbound).map((m) => m.content)],
         medidaDeLaConversacion?.tire_size,
-      ), aroVigente);
+        // Dos medidas de distinto aro en el MISMO mensaje: las dos son suyas. Con solo la
+        // última, la 225/60R17 que pidió salía con «en 235/55R18 no me queda» (24-dic).
+      ), new Set(medidasEnTexto(ctx.currentUserText ?? "").map(aroDeLaMedida)).size > 1 ? null : aroVigente);
       const fueraDeMedida = products.filter(
         (p) => !medidaEstaPedida(p.sizeLabel, permitidasOpciones),
       );

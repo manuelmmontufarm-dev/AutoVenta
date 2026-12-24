@@ -97,21 +97,3 @@ export const hechoDeMedidasDelVehiculo = (datos: MedidasDelVehiculo, toca: boole
   `MEDIDAS DE SU VEHÍCULO (ficha de fábrica): ${fraseDeMedidasDelVehiculo(datos)} Es dato comprobado: decírselas NO es inventar ni es medida_incorrecta. `
   + (toca ? "En este turno se le dicen TODAS, tal cual, y se le pide que confirme cuál dice su llanta (escrita o en foto). No se le manda la guía en vez del dato. " : "")
   + "Sin su confirmación se muestran opciones, pero no se cotiza.";
-
-/**
- * El turno que habló del carro sin decir sus medidas: se las pone adelante, y si
- * no pedía confirmarla, lo pide. Si ya nombra alguna de ellas no toca nada.
- */
-export function conLasMedidasDelVehiculo(texto: string, datos: MedidasDelVehiculo): string {
-  const dichas = new Set(extractTireSizes(texto).map((s) => `${s.width}/${s.aspect}R${s.rim}`));
-  const faltan = datos.medidas.filter((m) => !dichas.has(m));
-  if (faltan.length < datos.medidas.length && datos.medidas.length - faltan.length >= Math.min(2, datos.medidas.length)) return texto;
-  // «Lo que más necesito es el aro… Sin ese dato no le puedo asegurar…» sobra: ya se dijeron.
-  const limpio = texto
-    .replace(/^.*\bLo que más necesito es el \*?aro\*?.*$\n?/gim, "")
-    .replace(/Estas son las que más se usan en su vehículo, pero para cotizarle con seguridad necesito la medida exacta\.?\s*/gi, "")
-    .trim();
-  const pide = /\?/.test(limpio) && /\b(?:foto|medida|costado|filo)\b/i.test(limpio);
-  return [fraseDeMedidasDelVehiculo(datos), limpio, ...(pide ? [] : ["---", PREGUNTA_CUAL_DE_ESAS])]
-    .filter(Boolean).join("\n").replace(/\n---\n(?=---)/g, "\n");
-}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cuentaDelVelocimetro, preguntaDePresion, respuestaTecnica } from "../src/domain/respuestasTecnicas.js";
-import { dijoUsadas, LINEA_DE_CHINAS_NUEVAS, nombraChinas, sinInventarUsadas } from "../src/domain/llantasChinas.js";
+import { dijoUsadas, nombraChinas } from "../src/domain/llantasChinas.js";
 
 const AMIGO = "una consulta yo tengo 225/60r17 y un amigo me vende unos aros con 235/55r18, m descalibra el velosimetro o no pasa nada";
 
@@ -56,12 +56,5 @@ describe("chinas no es usadas", () => {
     expect(nombraChinas("cochina")).toBe(false);
     expect(dijoUsadas([XINAS])).toBe(false);
     expect(dijoUsadas(["me venden unas usadas"])).toBe(true);
-  });
-  it("sale lo inventado y queda la defensa del precio", () => {
-    const { texto, quitadas } = sinInventarUsadas(
-      "Las de Facebook son usadas, y no se sabe su historial. Con nosotros incluye instalación y seguro.\n---\n¿Le cotizo la KR601?");
-    expect(quitadas).toHaveLength(1);
-    expect(texto).toBe(`${LINEA_DE_CHINAS_NUEVAS}\n\nCon nosotros incluye instalación y seguro.\n---\n¿Le cotizo la KR601?`);
-    expect(sinInventarUsadas("Incluye instalación.").quitadas).toEqual([]);
   });
 });

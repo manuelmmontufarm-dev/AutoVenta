@@ -8,7 +8,7 @@
  * Tres puertas, un solo dueño:
  *  - `tryVariasMedidas`: la ruta directa (sin modelo);
  *  - `generar_cotizacion` con varios items, si la pide el vendedor;
- *  - `conTodasSusMedidas`: el paso de salida que no deja una medida en silencio.
+ *  - `conLoQueElTextoFijoCalla`: el texto fijo de una herramienta no deja una medida en silencio.
  */
 import { sql } from "../db/client.js";
 import { buildTools, type AgentContext } from "../agent/tools.js";
@@ -37,6 +37,7 @@ import { createBotAlert } from "./followUps.js";
 import { lineaDeCotizacion } from "./lineaDeCotizacion.js";
 import { appendMessage } from "./conversations.js";
 import { precioDeAlternativa } from "./objecionDePrecio.js";
+import type { RespuestaTecnica } from "../domain/respuestasTecnicas.js";
 import { buildStoreChoiceBlocks, buildVisitPlanQuestion, composeBlocks } from "./quoteMessages.js";
 import { cierreSinVisita } from "../domain/compraADistancia.js";
 import { buildQuote, pngToQuotePdf, renderQuotePdf, totalQueSeFirma, type QuoteLine } from "./quotePdf.js";
@@ -135,7 +136,7 @@ export async function tryVariasMedidas(ctx: VariasMedidasContext, texto: string)
   if (!vigente || preguntaAlgoMasQueElPrecio(texto)) return null;
   await ensureCatalogReady();
   const pedido = conOpciones(vigente.pedido);
-  // Con una medida sin llantas que mostrar lo cuenta el vendedor (y el paso de salida no la deja en silencio).
+  // Con una medida sin llantas que mostrar lo cuenta el vendedor (y `conLoQueElTextoFijoCalla` no la deja en silencio).
   if (pedido.some((p) => !p.opciones.length)) return null;
   const lasMismas = vigente.yaCotizadas?.map((codigo, i) => pedido[i].opciones.find((o) => o.codigo === codigo));
   const porMarca = lasMismas?.every(Boolean) ? (lasMismas as OpcionDeLaMedida[]) : eleccionPorMarca(texto, pedido);
@@ -293,11 +294,12 @@ export async function cotizarVarias(
 }
 
 /** Ninguna medida del pedido queda en silencio: la que el texto no nombra se agrega con su precio, o se le pasa al asesor. */
-export async function conTodasSusMedidas(conversation: { id: number; current_cycle: number }, texto: string, delCliente: string): Promise<string> {
+async function conTodasSusMedidas(conversation: { id: number; current_cycle: number }, texto: string, delCliente: string, mostradas: readonly string[]): Promise<string> {
   const pedido = pedidoDeVariasMedidas(delCliente);
   if (!pedido) return texto;
-  const dichas = medidasEnTexto(texto);
-  const faltan = conOpciones(pedido).filter((p) => !medidaEstaPedida(p.medida, dichas));
+  const dichas = [...medidasEnTexto(texto), ...mostradas];
+  // Con la lista vacía `medidaEstaPedida` dice que sí: sin ninguna medida dicha, faltan todas.
+  const faltan = conOpciones(pedido).filter((p) => !dichas.length || !medidaEstaPedida(p.medida, dichas));
   if (!faltan.length) return texto;
   console.warn(`🧾 Conv ${conversation.id}: quedaba sin contestar ${faltan.map((p) => p.medida).join(", ")}; se agrega.`);
   const lineas: string[] = [];
@@ -324,4 +326,20 @@ export async function conTodasSusMedidas(conversation: { id: number; current_cyc
   // Antes de la pregunta del final, no después.
   const corte = bloques.length > 1 && /\?/.test(bloques.at(-1)!) ? bloques.length - 1 : bloques.length;
   return [...bloques.slice(0, corte), lineas.join("\n"), ...bloques.slice(corte)].join("\n---\n");
+}
+
+/**
+ * El texto fijo de una herramienta (la lista de `preparar_opciones`, la guía de
+ * medida) cierra el turno sin que el modelo escriba. Lo que preguntó y ese texto
+ * no dice va con él: la cuenta del velocímetro o la presión, primero; y la otra
+ * medida del pedido, antes de la pregunta final.
+ */
+export async function conLoQueElTextoFijoCalla(
+  conversation: { id: number; current_cycle: number }, fijo: string, delCliente: string, tecnica: RespuestaTecnica | null,
+  /** Lo que se le pasó a la herramienta: las llantas de la lámina o de la cotización ya contestan su medida. */
+  argumentos = "",
+): Promise<string> {
+  const mostradas = [...argumentos.matchAll(/"([^"]+)"/g)].map((m) => findByCode(m[1])?.sizeLabel).filter((m): m is string => Boolean(m));
+  const conRespuesta = tecnica && !tecnica.contestada(fijo) ? `${tecnica.texto}\n\n${fijo}` : fijo;
+  return conTodasSusMedidas(conversation, conRespuesta, delCliente, mostradas);
 }

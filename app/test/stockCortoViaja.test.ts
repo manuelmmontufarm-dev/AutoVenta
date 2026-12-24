@@ -199,9 +199,6 @@ describe("el orden de los candados en el turno", () => {
       // Familia 2-H (28-sep, conv 12625): el guardián escribía «esa medida es
       // de auto… envíeme una foto» a quien ya la había escrito.
       "la_medida_del_cliente_no_se_cuestiona",
-      // Pruebas del 23-dic-2026: la cuenta del velocímetro, la presión, las medidas del
-      // carro y las dos medidas del pedido llegan aunque el Guardián las quite.
-      "lo_que_pregunto_se_contesta",
       "sin_json_crudo",
       // Simulador Competimotor 18-nov (CM26): la trastienda parafraseada.
       "sin_trastienda",
