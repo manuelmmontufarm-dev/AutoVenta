@@ -24,6 +24,9 @@ process.on("unhandledRejection", (reason) => {
     reason instanceof Error ? reason.stack ?? reason.message : reason,
   );
 });
+import { tryVariasMedidas } from "./services/variasMedidas.js";
+import { loQuePreguntaElCliente } from "./services/loQuePreguntaElCliente.js";
+import { soltarMedidaAjena } from "./services/medidaAjena.js";
 import { entranteMudo } from "./domain/entranteMudo.js";
 import { guardarEntranteMudo } from "./services/entrantesMudos.js";
 import { initWa, setWaHandlers, sendAdvisorText, sendCustomerText, sendCustomerButtons, showTyping, downloadMedia } from "./wa/client.js";
@@ -282,6 +285,10 @@ async function atenderTurno(
     ...(medidaDelTexto ? { tireSize: medidaDelTexto } : {}),
     ...(parsedVehicleYear ? { vehicleYear: parsedVehicleYear } : {}),
   });
+  // «No sé qué medida usa mi Tucson» suelta la medida de la pregunta anterior,
+  // antes de que la lea cualquier ruta (23-dic-2026, domain/medidaAjena.ts).
+  await soltarMedidaAjena(conversation.id, conversation.current_cycle)
+    .catch((error) => console.error("⚠️ No se pudo soltar la medida ajena:", error));
   // Dónde está el cliente es un hecho de la ficha, como la medida: se guarda
   // cuando lo dice y `porQueNoPasaPorElLocal` lo lee de ahí (familia 7-A).
   await registrarDondeEstaElCliente(conversation.id, conversation.current_cycle, text);
@@ -562,9 +569,27 @@ async function atenderTurno(
   // cotización. Si dio el día («sí, mañana»), lo registra el camino de siempre.
   const citaAceptada = politica.casosSueltosF06 === true
     && aceptaLaCita(text, turnoDelBot, Boolean(commitment?.visitDate));
+  // DOS PREGUNTAS CON CUENTA HECHA (23-dic-2026): si el velocímetro se descalibra
+  // con otra medida, y qué presión lleva. Se contestan antes de vender y sin
+  // modelo; si el mensaje pide algo más, el dato le llega al vendedor como hecho.
+  const tecnica = cierreAntesDeHerramientas || cierreDelTurno
+    ? null
+    : (await loQuePreguntaElCliente(conversation.id, conversation.current_cycle, textoConLinks)
+        .catch((error) => { console.error("⚠️ No se pudo leer la pregunta técnica:", error); return null; }))?.tecnica ?? null;
+  const preguntaTecnica = tecnica?.solaPregunta ? tecnica : null;
+  if (preguntaTecnica) {
+    console.log(`🧮 Conv ${conversation.id}: pregunta de ${preguntaTecnica.tema} contestada con la cuenta del sistema.`);
+    agentContext.faseOperativa = "medida_confirmada";
+    // La medida de los aros ajenos no es la suya: en la ficha queda la que trae su carro.
+    if (preguntaTecnica.medidaDelCarro) await updateConversationFacts(conversation.id, { tireSize: preguntaTecnica.medidaDelCarro });
+    await logFunnelEvent(conversation.id, "respuesta_directa", { route: `pregunta_${preguntaTecnica.tema}` }).catch(() => undefined);
+  }
   if (citaAceptada) console.log(`📅 Conv ${conversation.id}: «sí» a «¿Le agendo una cita?»: se pregunta el día.`);
+  let preciosDeVarias = false;
   const directReply = cierreAntesDeHerramientas || cierreDelTurno
     ? null
+    : preguntaTecnica
+      ? `${preguntaTecnica.texto}\n---\n${preguntaTecnica.cierre}`
     : citaAceptada
       ? preguntaHoyOCita(receivedAt)
     : otraOpcionTrasNoGracias
@@ -585,6 +610,16 @@ async function atenderTurno(
           if (respuesta) agentContext.faseOperativa = "medida_confirmada";
           return respuesta;
         }))
+        // «2 de 205/55R16 y 2 de 265/70R16»: los precios de las dos y, con su sí, UNA
+        // proforma. Va antes de las rutas que leen una sola llanta. Ver services/variasMedidas.ts.
+        ?? await tryVariasMedidas({ conversation, customerPhone: from, customerName: name }, textoConLinks)
+          .then((respuesta) => {
+            if (respuesta && !respuesta.cotizada) {
+              agentContext.faseOperativa = "medida_confirmada";
+              preciosDeVarias = true;
+            }
+            return respuesta?.texto ?? null;
+          })
         // Competimotor: «qué más tiene» con la lámina por marca en pantalla →
         // la lámina con las que no vio, sin modelo (18-nov). Ver services/masOpcionesPorMarca.ts.
         ?? await tryMasOpcionesPorMarca({ conversation, customerPhone: from, customerName: name }, textoConLinks)
@@ -654,7 +689,11 @@ async function atenderTurno(
         || ubicacionDeEntrada || isFirstGenericMessage
         // La pregunta de qué busca tras el «no gracias» también es una constante.
         || otraOpcionTrasNoGracias === PREGUNTA_TRAS_NO_GRACIAS
-        || citaAceptada,
+        || citaAceptada
+        // Una cuenta del sistema tampoco se revisa con IA.
+        || preguntaTecnica
+        // Los precios de varias medidas salen del catálogo, ya sumados.
+        || preciosDeVarias,
     ),
     consultaFueraDeCatalogo: agentContext.consultaFueraDeCatalogo,
     // Lo que la puerta ya sabe que ofreció (la equivalente, el menú, «¿Cuál…?»).

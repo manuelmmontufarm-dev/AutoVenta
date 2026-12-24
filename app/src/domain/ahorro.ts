@@ -71,6 +71,8 @@ function segundaLlantaValida(s: SegundaLlanta | null | undefined): SegundaLlanta
 export function ahorroDeLaCotizacion(
   items: readonly LineaCotizada[] | null | undefined,
 ): AhorroDeLaCotizacion | null {
+  // Una proforma de varias medidas no tiene UN ahorro por llanta que decir (24-dic-2026).
+  if ((items ?? []).length > 1) return null;
   const linea = (items ?? [])[0];
   if (!linea) return null;
   const lista = Number(linea.listPriceWithTax ?? 0);

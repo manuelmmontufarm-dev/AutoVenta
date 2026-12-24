@@ -1,3 +1,4 @@
+import { totalQueSeFirma, type QuoteLine } from "./quotePdf.js";
 import { business, config } from "../config.js";
 import { negocio } from "../negocio/index.js";
 import { identidadDeLaPieza } from "../negocio/identidad.js";
@@ -22,7 +23,7 @@ import { PREGUNTA_DE_CIERRE } from "../domain/preguntaPendiente.js";
 import { ahorroVigente } from "./ahorroVigente.js";
 import { brandProfilesForRender } from "./brandProfiles.js";
 import { getPiecesConfig } from "./settings.js";
-import { renderQuoteImage, toRenderLine } from "../render/quoteImage.js";
+import { renderQuoteImage, renderVariasImage, toRenderLine } from "../render/quoteImage.js";
 import { politica } from "../negocio/politica.js";
 import { segundaLlantaDe, type SegundaLlanta } from "../domain/promocionDeTemporada.js";
 import { sendImage } from "../wa/client.js";
@@ -160,7 +161,25 @@ export async function resendLatestQuoteImage(
   const [datosLocal] = await sql<{ nearest_store: string | null }[]>`
     select nearest_store from conversations where id=${conversationId}
   `;
-  const png = await renderQuoteImage({
+  // Una proforma de varias medidas se reenvía con TODAS sus llantas (24-dic-2026).
+  const guardadas = quote.items as Array<Record<string, unknown>>;
+  const varias = guardadas.length > 1
+    ? await Promise.all(guardadas.map(async (l) => {
+        const suya = findByCode(String(l.code));
+        if (!suya) return null;
+        const linea = await toRenderLine(suya, Number(l.quantity) || 1);
+        linea.segundaLlanta = (l.segundaLlanta ?? null) as typeof linea.segundaLlanta;
+        return { linea, total: totalQueSeFirma(l as unknown as QuoteLine) };
+      }))
+    : null;
+  if (varias?.some((l) => !l)) return null;
+  const png = varias ? await renderVariasImage({
+    number: quote.quote_number, dateLabel: dateLabel(quote.created_at),
+    identidad: identidadDeLaPieza(negocio, datosLocal?.nearest_store ?? null),
+    ...(await getPiecesConfig()), brandProfiles: await brandProfilesForRender(),
+    lines: varias.map((l) => l!.linea), totales: varias.map((l) => l!.total),
+    subtotal: Number(quote.subtotal), iva: Number(quote.tax), total: Number(quote.total),
+  }) : await renderQuoteImage({
     number: quote.quote_number,
     dateLabel: dateLabel(quote.created_at),
     // Sin local elegido y con dos marcas, la pieza habla por las dos.

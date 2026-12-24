@@ -74,6 +74,11 @@ import { conElTelefonoDelTurno } from "../services/temporadaDelTurno.js";
 import { aroDeLaMedida, medidaEstaPedida } from "../domain/medidaPedida.js";
 import { arosDelCatalogo, pideAroComoProducto } from "../domain/aroProducto.js";
 import { anotarMedidasEscritas, medidasDelPedido } from "../services/medidasDelPedido.js";
+import { soltarMedidaAjena } from "../services/medidaAjena.js";
+import { sinMedidasAjenas } from "../domain/medidaAjena.js";
+import { fraseDeMedidasDelVehiculo } from "../domain/medidasDelVehiculo.js";
+import { hechoDelPedidoVigente } from "../services/variasMedidas.js";
+import { loQuePreguntaElCliente } from "../services/loQuePreguntaElCliente.js";
 import {
   autorizaCotizacionEnEsteTurno, escalonContestado, esRespuestaDelMenuDePreferencia, ETIQUETA_DEL_ESCALON, cantidadDelTexto,
   extractVehicleYear, respuestaDePreferencia, type Escalones,
@@ -222,6 +227,16 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
   // es lo que hace el turno normal al recibir el mensaje, y la retomada no pasa
   // por ahí. Una medida vieja recién anotada no pisa una ficha ya corregida.
   if (paraLaFicha) await updateConversationFacts(ctx.conversation.id, { tireSize: paraLaFicha });
+  // La medida de una pregunta anterior no es la del carro (la retomada no pasa por index.ts).
+  const ajenas = await soltarMedidaAjena(ctx.conversation.id, ctx.conversation.current_cycle)
+    .catch((error) => { console.error("⚠️ No se pudo revisar la medida ajena:", error); return [] as string[]; });
+  ctx.medidasAjenas = ajenas;
+  const loQuePregunta = await loQuePreguntaElCliente(ctx.conversation.id, ctx.conversation.current_cycle, userText)
+    .catch((error) => { console.error("⚠️ No se pudieron leer los hechos de su pregunta:", error); return null; });
+  const pedidoDeVarias = await hechoDelPedidoVigente(ctx.conversation.id, ctx.conversation.current_cycle, userText)
+    .catch((error) => { console.error("⚠️ No se pudo leer el pedido de varias medidas:", error); return null; });
+  ctx.medidasDelVehiculo = loQuePregunta?.vehiculo?.medidas ?? [];
+  ctx.fraseDeSuVehiculo = loQuePregunta?.vehiculo ? fraseDeMedidasDelVehiculo(loQuePregunta.vehiculo) : null;
   // El estilo se edita en /configuracion/ia; getAiConfig cachea 30 s en memoria.
   void avisarSiHayEntrantesDespues(ctx.conversation.id).catch(() => undefined);
   const [aiConfig, activeDiscount, pendingDiscount, salesFacts, phaseFlags, storeHours, benefitFacts, history] =
@@ -724,6 +739,8 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
       return hecho ? [{ role: "system" as const, content: hecho }] : [];
     })(),
     ...(hechoDeMedidaInferida ? [{ role: "system" as const, content: hechoDeMedidaInferida }] : []),
+    ...(loQuePregunta?.hechos ?? []).map((content) => ({ role: "system" as const, content })),
+    ...(pedidoDeVarias ? [{ role: "system" as const, content: pedidoDeVarias }] : []),
     ...(hechoDeMediaMedida ? [{ role: "system" as const, content: `MEDIA MEDIDA SOBRE LA MESA. ${hechoDeMediaMedida}` }] : []),
     ...(aroDelTurno ? [{ role: "system" as const, content: ordenDeMostrarPorAro(aroDelTurno) }] : []),
     ...(escalonPorReply
@@ -1302,9 +1319,10 @@ export { detalleDeItems };
 
 /** Las medidas escritas en una lista de entrantes, cada una leída de su hecho `medida_escrita`. */
 function escritasEn(contenidos: readonly string[] | undefined, hechos: readonly unknown[] | undefined): string[] {
-  return [...new Set((contenidos ?? []).flatMap((content, i) =>
-    medidasDelMensaje({ content, metadata: { ...(hechos?.[i] != null ? { medida_escrita: hechos[i] } : {}) } }),
-  ))];
+  const filas = (contenidos ?? []).map((content, i) =>
+    ({ content, metadata: { ...(hechos?.[i] != null ? { medida_escrita: hechos[i] } : {}) } }));
+  // Las filas vienen de la más nueva a la más vieja: la medida de una pregunta anterior no cuenta.
+  return [...new Set(sinMedidasAjenas(filas).flatMap((fila) => medidasDelMensaje(fila)))];
 }
 
 /** Exportada para pruebas: los hechos determinísticos que frenan al modelo (anti-duplicado, medida, cantidad). */
@@ -1371,7 +1389,8 @@ export async function getAgentSalesFacts(conversationId: number): Promise<AgentS
       escritasEnElCiclo: escritasEn(row?.inbound_messages, row?.hechos_del_ciclo),
       escritasEnTodas: escritasEn(row?.todas_entrantes, row?.hechos_de_todas),
       aroDelCliente: null,
-    }) || medidaConfirmadaPorCliente(row?.tire_size ?? null, row?.todas_entrantes ?? []),
+    }) || medidaConfirmadaPorCliente(row?.tire_size ?? null,
+      sinMedidasAjenas((row?.todas_entrantes ?? []).map((content) => ({ content }))).map((m) => m.content)),
     // Solo el aro de ESTE ciclo: el de una visita anterior puede ser de otro carro.
     aroDelCliente: aroDadoPorElCliente([...(row?.inbound_messages ?? [])].reverse()),
     codigosDeLaVitrina: Array.isArray(row?.codigos) ? row.codigos.map(String) : [],

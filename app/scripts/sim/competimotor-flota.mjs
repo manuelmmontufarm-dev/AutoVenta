@@ -59,13 +59,19 @@ const CATALOGO = resolve(arg("--catalogo-archivo", join(AQUI, "datos", "competim
 const LISTA_PEDIDO = arg("--lista-pedido", null);
 const LISTA_PROVEEDORES = arg("--lista-proveedores", null);
 const SERVICIO = arg("--servicio-prod", "Competimotors"); // PERFILES_SIM aún dice «Mundillantas» (renombrado en Railway)
+// La misma flota con otro cliente (24-dic-2026): `--perfil depot` corre el simulador
+// normal de Depot (foto de Contífico, sin Excel) y `--identidad mundillantas`, la otra
+// marca del grupo. Sin banderas, Competimotor, como siempre.
+const PERFIL = arg("--perfil", "mundillantas");
+const IDENTIDAD = arg("--identidad", null);
+if (!["mundillantas", "depot"].includes(PERFIL)) throw new Error(`--perfil ${PERFIL}: la flota solo sabe mundillantas y depot`);
 const DEBOUNCE_RAPIDO = Number(arg("--debounce-rapido", "1500"));
 const GAP_RAPIDO = Number(arg("--gap-rapido", "80"));    // ms entre partes de una ráfaga, carril rápido
 const GAP_REAL = Number(arg("--gap-real", "2000"));      // ms entre partes, carril real (persona tecleando, < 12 s)
 const CARRILES_REALES = arg("--carriles-reales");
 const PUERTO_BASE = Number(arg("--puerto-base", "4300"));
 const SELLO = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-const SALIDA = resolve(arg("--salida", join(AQUI, "mediciones", `competimotor-${PLOMERIA ? "plomeria-" : ""}${COMPARAR ? "comparar-" : ""}${SELLO}`)));
+const SALIDA = resolve(arg("--salida", join(AQUI, "mediciones", `${PERFIL === "depot" ? "depot" : IDENTIDAD ?? "competimotor"}-${PLOMERIA ? "plomeria-" : ""}${COMPARAR ? "comparar-" : ""}${SELLO}`)));
 const DIR_LOGS = join(SALIDA, "logs");
 
 const V = { ok: "\x1b[32m", mal: "\x1b[31m", gris: "\x1b[90m", neg: "\x1b[1m", ama: "\x1b[33m", fin: "\x1b[0m" };
@@ -217,7 +223,7 @@ async function main() {
   const nRap = total - nReal;
 
   await mkdir(DIR_LOGS, { recursive: true });
-  log(`${V.neg}🚚 Flota Competimotor${V.fin} · ${trabajos.length} corridas (${lista.length} conversaciones × ${REPS}${COMPARAR ? " × 2 modos" : ""}) · ${nRap} carriles rápidos (espera ${DEBOUNCE_RAPIDO} ms) + ${nReal} reales (12 000 ms)${PLOMERIA ? ` · ${V.ama}plomería, 0 tokens${V.fin}` : ""}`);
+  log(`${V.neg}🚚 Flota ${PERFIL}${IDENTIDAD ? `/${IDENTIDAD}` : ""}${V.fin} · ${trabajos.length} corridas (${lista.length} conversaciones × ${REPS}${COMPARAR ? " × 2 modos" : ""}) · ${nRap} carriles rápidos (espera ${DEBOUNCE_RAPIDO} ms) + ${nReal} reales (12 000 ms)${PLOMERIA ? ` · ${V.ama}plomería, 0 tokens${V.fin}` : ""}`);
   log(`${V.gris}   salida → ${SALIDA}${V.fin}`);
 
   if (!tiene("--sin-build")) {
@@ -253,7 +259,12 @@ async function main() {
       const flags = [
         // --catalogo-confirmar: el Excel de la prueba es FIJO (contra él se escribieron
         // los escenarios); si producción ya cargó uno más nuevo, se carga igual.
-        "--perfil", "mundillantas", "--servicio-prod", SERVICIO, "--catalogo-archivo", CATALOGO, "--catalogo-confirmar", "--sin-build",
+        ...(PERFIL === "depot" ? [] : ["--perfil", PERFIL, "--servicio-prod", SERVICIO, "--catalogo-archivo", CATALOGO, "--catalogo-confirmar"]),
+        ...(IDENTIDAD ? ["--identidad", IDENTIDAD] : []),
+        "--sin-build",
+        // El vendedor de Depot es un A/B por el último dígito (impar Haiku, par
+        // Sonnet): los carriles se turnan para que la muestra cubra los dos.
+        "--telefono", `59390000010${(i % 8) + 1}`,
         "--puerto", String(base + 10), "--puerto-bot", String(base + 5), "--puerto-graph", String(base + 11),
         "--puerto-contifico", String(base + 12), "--puerto-stub", String(base + 13), "--db", dbNombre,
         ...(modo === "rapido" ? ["--debounce", String(DEBOUNCE_RAPIDO)] : []),

@@ -37,7 +37,8 @@ export function esObjecionDePrecio(texto: string | null | undefined): boolean {
   const sinFalsos = n
     .replace(/\b(?:la|el|las|los)\s+mas\s+(?:car[oa]s?|barat[oa]s?|economic[oa]s?|accesibles?)\b/g, " ")
     .replace(/\bno\s+(?:(?:esta|estan|es|son|me\s+parecen?|lo\s+veo|las?\s+veo|los\s+veo|se\s+ven?)\s+)?(?:tan\s+|muy\s+|nada\s+)?car[oa]s?\b/g, " ");
-  return /\b(?:caro|cara|caros|caras|carito|carita|caritos|caritas|carisim[oa]s?|carazo)\b/.test(sinFalsos)
+  return comparaConOtroLado(sinFalsos)
+    || /\b(?:caro|cara|caros|caras|carito|carita|caritos|caritas|carisim[oa]s?|carazo)\b/.test(sinFalsos)
     || /\b(?:elevad[oa]s?|exagerad[oa]s?|costos[oa]s?)\b/.test(sinFalsos)
     || /\bmuy\s+alt[oa]s?\b/.test(sinFalsos)
     || /\b(?:algo|alguna|algun|otra|otras|opcion|opciones|hay)\s+(?:\w+\s+){0,2}mas\s+(?:accesible|barat\w*|economic\w*)/.test(sinFalsos)
@@ -48,6 +49,17 @@ export function esObjecionDePrecio(texto: string | null | undefined): boolean {
     || /\b(?:sale|salen|pasa|pasan|excede|exceden)\s+(?:\w+\s+){0,2}(?:del|de\s+mi)\s+presupuesto\b/.test(sinFalsos)
     || /\bfuera\s+de\s+(?:mi\s+)?presupuesto\b|\bno\s+me\s+alcanza\s+(?:el\s+)?presupuesto\b/.test(sinFalsos)
     || /\bmi\s+presupuesto\s+(?:es|son|seria|llega|alcanza|no)\b|\btengo\s+(?:un\s+)?presupuesto\s+de\b/.test(sinFalsos);
+}
+
+/**
+ * «en otro lado me salen más baratas», «me dieron mejor precio en otra parte»
+ * (23-dic-2026): la misma objeción, sin la palabra «caro». Facebook no entra: ahí
+ * lo que toca es el respaldo de la compra, y eso ya lo defiende el vendedor.
+ */
+function comparaConOtroLado(n: string): boolean {
+  const otroLado = /\b(?:en|por|de)\s+(?:otr[oa]s?\s+(?:lados?|partes?|sitios?|lugar(?:es)?|locales?|local|tiendas?|llanteras?|almacen(?:es)?)|la\s+competencia)\b/;
+  const masBarato = /\b(?:mas\s+(?:barat\w*|economic\w*|bajo)|mejor(?:es)?\s+precios?|menos|a\s+mitad|rebajad\w*)\b/;
+  return otroLado.test(n) && masBarato.test(n.replace(/\bal\s+menos\b/g, " "));
 }
 
 export interface OpcionVista {
@@ -139,6 +151,50 @@ export function respuestaAObjecionDePrecio(input: {
         ? `¿Le preparo la cotización de ${c === 1 ? "la llanta" : `las ${c}`}? 😊`
         : "¿Le preparo la cotización? 😊";
   return `${partes.join("\n\n")}\n---\n${pregunta}`;
+}
+
+export interface AlternativaConPrecio { nombre: string; unitario: number; total: number }
+
+/**
+ * «Está caro» donde hay UN solo precio (Depot, 23-dic-2026): hasta dos llantas
+ * REALES de su medida más baratas que la que vio, con precio; y si ya vio la más
+ * barata, se le dice y se defiende el valor. Antes salía «ya quedó avisado con un
+ * asesor… ¿le muestro la más barata?», sin mostrarla.
+ */
+export function respuestaConLasMasBaratas(input: {
+  medida: string;
+  cantidad: number;
+  masBaratas: readonly AlternativaConPrecio[];
+  /** La más barata de lo que ya vio. */
+  vista: AlternativaConPrecio;
+  /** Lo que vio fue una cotización (ya la tiene firmada), no una lista de opciones. */
+  yaCotizada: boolean;
+  incluye: string | null;
+}): string {
+  const linea = (o: AlternativaConPrecio): string => input.cantidad > 1
+    ? `*${o.nombre}*: *${dinero(o.unitario)} c/u* · ${input.cantidad} llantas *${dinero(o.total)}*`
+    : `*${o.nombre}*: *${dinero(o.unitario)}*`;
+  const incluye = input.incluye?.trim() || null;
+  if (input.masBaratas.length) {
+    const cabeza = input.masBaratas.length > 1
+      ? `Le entiendo 👍 En *${input.medida}* tengo estas más económicas:`
+      : `Le entiendo 👍 En *${input.medida}* tengo esta más económica:`;
+    return [
+      [cabeza, ...input.masBaratas.map((o) => `• ${linea(o)}`)].join("\n"), incluye,
+    ].filter(Boolean).join("\n\n") + `\n---\n¿Le cotizo la *${input.masBaratas[0].nombre}*? 😊`;
+  }
+  const cierre = input.yaCotizada
+    ? "¿Qué marca y qué precio le dieron allá? Así vemos si es la misma llanta y si le incluye lo mismo."
+    : `¿Le cotizo la *${input.vista.nombre}*? 😊`;
+  return [
+    `Le entiendo 👍 La más económica que tengo en *${input.medida}* ya es la ${linea(input.vista)}.`, incluye,
+  ].filter(Boolean).join("\n\n") + `\n---\n${cierre}`;
+}
+
+/** ¿El mismo mensaje pregunta algo más (envío, tarjeta, garantía…)? Entonces esa respuesta no se pierde. */
+export function preguntaAlgoMasQueElPrecio(texto: string | null | undefined): boolean {
+  return /\b(?:envi\w*|entrega\w*|domicilio|tarjeta|cuotas|diferid\w*|transferencia|garantia|seguro|direccion|ubicacion|donde\s+(?:estan|quedan)|horario|hora|instala\w*|alinea\w*|balance\w*|factura)\b/
+    .test(normal(texto ?? ""));
 }
 
 /**

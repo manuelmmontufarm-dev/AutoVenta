@@ -117,6 +117,35 @@ const ANCHO_Y_PERFIL_PEGADOS_RE = new RegExp(
 );
 
 /**
+ * TODO PEGADO, SIN UN SOLO SEPARADOR: «2055516 la mas varata q tenga, son 4».
+ *
+ * Pruebas del 23-dic-2026 contra el bot de otra llantera: el de ellos leyó
+ * 205/55R16 y el nuestro no. El modelo la adivinaba, pero la ficha quedaba sin
+ * medida y el bot se la volvía a pedir a quien acababa de escribirla.
+ *
+ * Siete cifras sueltas también son un teléfono fijo de Quito, así que se exige:
+ *  · exactamente siete (o «205 5516»), sin otra cifra al lado: ni el celular
+ *    «0992055516» ni una cédula contienen una medida;
+ *  · ancho, perfil y aro que existan (múltiplos de 5, aro 12 a 24);
+ *  · que nada delante diga que es otra cosa («mi teléfono es…», «cotización…», «$»).
+ */
+const TODO_PEGADO_RE = /(?<![\d$.,\/#+-])(?<!\d\s)([1-3]\d[05])\s?([2-9][05])(1[2-9]|2[0-4])(?![\d\/-])(?![.,]\d)(?!\s\d{3,})/g;
+const NO_ES_MEDIDA_RE =
+  /(?:tel[eé]?fono|\btel[eé]?f?\b|celular|\bcel\b|whats\w*|ll[aá]m\w*|\bmarc[aou]\w*\s+al|c[eé]dula|\bruc\b|\bc[oó]d(?:igo)?\b|cotizaci[oó]n|factura|\borden\b|cuenta|\bplaca\b|\bcot-?|(?:mi|el|al)\s+n[uú]mero)[^\n\d]{0,20}$/i;
+
+/** Las medidas escritas con las siete cifras pegadas, con su posición en el texto. */
+function medidasPegadas(text: string): { indice: number; largo: number; size: TireSize }[] {
+  const salida: { indice: number; largo: number; size: TireSize }[] = [];
+  for (const m of text.matchAll(TODO_PEGADO_RE)) {
+    const [width, aspect, rim] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const indice = m.index ?? 0;
+    if (!isValid(width, aspect, rim) || NO_ES_MEDIDA_RE.test(text.slice(Math.max(0, indice - 40), indice))) continue;
+    salida.push({ indice, largo: m[0].length, size: { width, aspect, rim } });
+  }
+  return salida;
+}
+
+/**
  * EL ARO PRIMERO Y SIN PALABRA: «tienen en 15 195 65 o 70» (chat 28854).
  *
  * Aro, ancho de tres cifras y perfil, separados por espacios. Va al final de
@@ -232,6 +261,8 @@ export function extractTireSizes(textoConPrecios: string): TireSize[] {
       agregar(Number(m[2]), Number(m[3]), Number(m[1]));
     }
   }
+  // Siempre, no solo si nada más leyó: «2 de 205/55r16 y 2 de 2657016».
+  for (const { size } of medidasPegadas(text)) agregar(size.width, size.aspect, size.rim);
   return sizes;
 }
 
@@ -304,7 +335,11 @@ export function enmascararMedidas(text: string): string {
   // Las flotación PRIMERO: «33 * 12.5 rin 15» contiene un «12.5 rin 15» que la
   // convencional leería como 12.50R15, y taparla después dejaría medio número
   // suelto para el que venga a contar llantas.
-  let limpio = tapar(text, RIM_FIRST_FLOTATION_RE, (m) => {
+  let conPegadas = text;
+  for (const { indice, largo } of medidasPegadas(text)) {
+    conPegadas = conPegadas.slice(0, indice) + " ".repeat(largo) + conPegadas.slice(indice + largo);
+  }
+  let limpio = tapar(conPegadas, RIM_FIRST_FLOTATION_RE, (m) => {
     const rim = Number(m[1]);
     const diameter = Number(m[2].replace(",", "."));
     const section = anchoDeFlotacionConDecimal(m[3], m[4]);

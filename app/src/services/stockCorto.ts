@@ -65,7 +65,9 @@ export function faltanteDeCotizacion(cotizacion: FilaCotizacion | null): Faltant
 }
 
 function faltanteReal(cotizacion: FilaCotizacion | null): FaltanteVigente | null {
-  const línea = (cotizacion?.items ?? [])[0];
+  // En una proforma de varias medidas cuenta la primera línea que no alcanza.
+  const líneas = cotizacion?.items ?? [];
+  const línea = líneas.find((l) => Number(l.quantity) > (findByCode(l.code ?? "")?.stock ?? Infinity)) ?? líneas[0];
   const codigo = línea?.code;
   const cantidad = línea?.quantity;
   if (!cotizacion || !codigo || !cantidad) return null;

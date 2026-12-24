@@ -1,3 +1,37 @@
+## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
+
+- **Qué:** (1) «2055516», «205 55 16» y «2657016» se leen como medida (`medidasPegadas` en `tireSize.ts`); teléfonos, cédulas y
+  precios no. (2) Varias medidas en un pedido salen en **una sola proforma** con un total (`services/variasMedidas.ts`): primero los
+  precios de todas, y con el «sí» o «las más baratas» la cotización; `generar_cotizacion` acepta un item por medida y solo firma las medidas y
+  cantidades que escribió el cliente. Una medida sin llantas se dice y se le pasa al asesor. Pieza nueva `quoteVariasPosterDiaNoche`; la usa
+  también quien tiene la plantilla clásica. (3) «Está caro» en Depot muestra las dos más baratas de su medida con precio, o dice que ya tiene la
+  más barata. (4) Si no sabe su medida y el carro está en la tabla, se le dicen las medidas posibles y se pide confirmarla. La tabla de la Tucson
+  se separó por generación. (5) La medida de una pregunta general («cuántas lonas tiene una 265/70R16») ya no queda como la del carro que nombra después
+  (`domain/medidaAjena.ts`): ni en la ficha, ni en la búsqueda, ni en la lámina, ni en la cotización, tampoco por un atajo sin modelo. (6) El velocímetro y (8) los psi del costado se
+  contestan con la cuenta hecha en código (`domain/respuestasTecnicas.ts`) antes de vender. (7) «chinas» no son «usadas» si el cliente no lo dijo.
+- **Por qué:** la ficha guarda UNA medida y la última que se lee gana: de ahí salían los casos 2 y 5 (cuatro llantas de camioneta por $905.10 para
+  una Tucson). En los demás, el dato existía (tabla de vehículos, catálogo, una cuenta de diámetros) y nadie obligaba a decirlo. Se resolvió con
+  hechos leídos del mensaje del cliente, los mismos para el vendedor y el Guardián, y un paso de salida; no con más reglas en el prompt.
+- **También cambia:** la línea de cotización se calcula en un solo lugar (`services/lineaDeCotizacion.ts`). El total ofrecido al decir «está caro» es, al
+  centavo, el que firma la cotización.
+  Sabiendo las medidas del carro, la lámina solo lleva llantas de esas medidas, y el cierre las dice en vez de «las que más se usan en su
+  vehículo». Si no se encontró ningún dato del carro, esa frase no sale.
+- **Pruebas cambiadas:** `politica.test.ts` (huella: solo los items de `generar_cotizacion`), `stockCortoViaja.test.ts` (un paso nuevo en la
+  cadena) y `competimotorSeguroYPantaneras.test.ts`: decía que «2357515» sin la R no es medida porque puede ser un teléfono; ahora lo es si son
+  siete cifras justas que forman una medida y nada delante dice teléfono, cédula, código o cotización.
+- **Pruebas:** nueve archivos nuevos. Simulador con la configuración y los modelos de Depot (`escenarios-durallanta.mjs`): los 8 casos con sus
+  variantes y tres controles, 3 veces cada uno en chats separados, 78 de 78 en lo que pide cada caso; la versión de `main` fallaba 10 de 24. La familia de la
+  medida ajena se repitió con el código final en los tres clientes, 9 de 9 en cada uno. Competimotor y Mundillantas, los demás casos una vez.
+  Costó vueltas: el pedido partido en dos mensajes, el Aveo, la Tucson con llantas de otras medidas, y en Competimotor un atajo que le reenviaba a la Tucson
+  la lámina 265/70R16 (el candado se apagaba sin medidas conocidas del carro). Suite: 5.751 pasan y 8 fallan, los mismos que en `main`;
+  `bitacoraDelPanel` tampoco carga en `main` sin la clave.
+- **Sin arreglar aquí:** (a) el Guardián se pasa de 20 s en los mensajes técnicos largos y salen sin revisar. No es de este cambio: con la misma pregunta de lonas,
+  18 de 27 con él y 14 de 27 sin él (dentro del ruido), y recibe el mismo texto. Pasó en 6 de los 87 chats de Depot. (b) En Mundillantas la pregunta de las lonas a veces queda sin contestar, igual que
+  en `main`. (c) Un «---» suelto sale en alguna respuesta larga (2 veces en más de 200 chats); es de un paso anterior.
+- **Límites:** siete cifras solas que forman una medida se leen como medida, aunque un teléfono fijo de Quito puede coincidir. Los carros fuera de la tabla
+  dependen de la investigación en internet. Son muestras chicas: no dicen que el bot sea mejor en general.
+- **Horas:** 5
+
 ## 22-dic-2026 · Santo Domingo · la lista de pedido se ofrece por marca y en pulgadas, y la venta no espera al asesor
 
 - **Qué:** (1) Si el cliente nombra una marca que Fénix no tiene con stock en su medida y la lista de pedido sí, salen las de
@@ -7700,6 +7734,7 @@ Ya viene activado en este equipo.
 
 | Fecha | Commit | Tema | Horas |
 |---|---|---|---|
+| 2026-12-24 | _(este mismo)_ | Lo que el bot de otra llantera hizo mejor el 23-dic: varias medidas en una proforma, medidas del carro, velocímetro, presión, «está caro» | 5 |
 | 2026-12-22 | _(este mismo)_ | Santo Domingo: la lista de pedido por marca y en pulgadas, y la venta sigue sin esperar al asesor | 4 |
 | 2026-12-22 | _(este mismo)_ | Aros de camión con medio (17.5, 22.5) y aviso por la app de los casos que ningún asesor atiende | 4 |
 | 2026-12-10 | _(este mismo)_ | Sprint 1 auditoría 9-dic: opciones de Santo Domingo en una línea, máximo 3, INCLUYE con la cotización, sin precios repetidos | 3 |

@@ -87,8 +87,11 @@ describe("«pantanera» es M/T", () => {
   it("«Llantas 23575r15» se lee como 235/75R15 (antes, nada)", () => {
     expect(extractTireSizes("Llantas 23575r15")).toEqual([{ width: 235, aspect: 75, rim: 15 }]);
     expect(extractTireSizes("26565r17")).toEqual([{ width: 265, aspect: 65, rim: 17 }]);
-    // Sin la R no: cinco cifras y dos más pueden ser un teléfono.
-    expect(extractTireSizes("2357515")).toEqual([]);
+    // Sin la R también, desde el 24-dic-2026 («2055516 la mas varata», pedido de Manuel):
+    // siete cifras justas que forman una medida. Si el mensaje dice que es un teléfono, una
+    // cédula o un código, no. Los bordes están en medidaPegada.test.ts.
+    expect(extractTireSizes("2357515")).toEqual([{ width: 235, aspect: 75, rim: 15 }]);
+    expect(extractTireSizes("mi teléfono es 2357515")).toEqual([]);
     expect(extractTireSizes("llámeme al 0993873816")).toEqual([]);
   });
 
