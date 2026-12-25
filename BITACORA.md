@@ -1,3 +1,11 @@
+## 24-dic-2026 · Todos · «¡Venta del bot!» vuelve a sonar en la app y la tabla de comisiones queda solo en Depot
+
+- **Qué:** `venta_confirmada` sale de `EVENTOS_SOLO_HISTORIAL` (queda solo `quote_created`): la venta suena en la app de quien la tiene y, como antes del checklist v3, va por WhatsApp a quien no la tiene. Campo nuevo `comisionesPorAsesor` en el perfil del negocio, solo en `depot.ts`: sin él Métricas no muestra «Detalle para comisiones» ni «Descargar mes», y `/hub/ventas-por-asesor.csv` responde 404. El reparto por asesor se sigue viendo en los tres.
+- **Por qué:** Manuel, al revisar el checklist v3: una venta tiene que sonar, y las comisiones son un acuerdo de Depot.
+- **Pruebas:** `avisosEnLaApp.integration.test.ts` (caso nuevo de la venta; el de R-19 queda solo con la cotización), `ventasPorAsesor.test.ts` (el perfil de Depot lo declara y los otros no), `perfilAjeno.*`, `simuladorFidelidad` y `sim:humo` en verde; typecheck de `app` y `hub`. Panel reconstruido.
+- **No probado:** el aviso de venta en un teléfono real.
+- **Horas:** 0,5.
+
 ## 24-dic-2026 · Todos · checklist v3 de Depot: los siete sprints integrados y el panel reconstruido
 
 - **Qué:** se juntan los PR 173 a 179 (calendario con día, ventas por asesor, asesor con nombre, pipeline y reactivación, reactivación automática, avisos por la app, saludo y medidas). Conflictos solo en esta bitácora, en la línea de rutas de `admin.ts` y en el orden de migraciones de `schema.ts` (049 y luego 051; `ULTIMA_MIGRACION_REGISTRADA` = 051). Panel reconstruido una sola vez (`app/site/admin`).

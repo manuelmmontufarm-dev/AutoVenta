@@ -37,13 +37,17 @@ export const vaPorLaApp = (evento: AdvisorEventType): boolean => EVENTOS_POR_LA_
 /**
  * LO QUE YA NO SUENA UNO POR UNO (checklist v3, R-19, 24-dic-2026).
  *
- * Joaquín: tantos avisos de «cotización enviada» y «venta» tapan los que piden
- * actuar. Estos eventos se siguen guardando —salen en el historial de Avisos,
- * con su chat— pero no mandan WhatsApp ni notificación a nadie. Los chats
- * nuevos y los cambios de etapa nunca avisaron uno por uno; si algún día se
- * agregan como evento, van en esta lista.
+ * Joaquín: tantos avisos de «cotización enviada» tapan los que piden actuar.
+ * Estos eventos se siguen guardando —salen en el historial de Avisos, con su
+ * chat— pero no mandan WhatsApp ni notificación a nadie. Los chats nuevos y
+ * los cambios de etapa nunca avisaron uno por uno; si algún día se agregan
+ * como evento, van en esta lista.
+ *
+ * «¡Venta del bot!» NO va acá (Manuel, 24-dic-2026): una venta tiene que sonar
+ * en la app. Sigue el camino de `EVENTOS_POR_LA_APP`: por la app a quien la
+ * tiene, por WhatsApp a quien no.
  */
-export const EVENTOS_SOLO_HISTORIAL: readonly AdvisorEventType[] = ["quote_created", "venta_confirmada"];
+export const EVENTOS_SOLO_HISTORIAL: readonly AdvisorEventType[] = ["quote_created"];
 
 export const soloAlHistorial = (evento: AdvisorEventType): boolean => EVENTOS_SOLO_HISTORIAL.includes(evento);
 

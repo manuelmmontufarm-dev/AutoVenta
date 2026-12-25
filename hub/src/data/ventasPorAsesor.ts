@@ -34,6 +34,8 @@ export interface VentasPorAsesor {
   porAsesor: Array<{ nombre: string; quien: QuienVendio; ventas: number; monto: number }>;
   sinComprobar: { ventas: number; monto: number };
   detalle: FilaDeComision[];
+  /** Falso fuera de Depot: no se muestra la tabla de comisiones ni la descarga. */
+  conComisiones?: boolean;
 }
 
 interface Estado {

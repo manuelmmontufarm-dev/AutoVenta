@@ -481,11 +481,11 @@ export function VentasPorAsesorBloque({ reparto, error, cargando, enElPeriodo, o
         {sinComprobar.ventas > 0 && (
           <Aviso>
             {sinComprobar.ventas === 1 ? "Hay 1 venta marcada como ganada" : `Hay ${sinComprobar.ventas} ventas marcadas como ganadas`} {enElPeriodo} que no {sinComprobar.ventas === 1 ? "cuenta" : "cuentan"}:{" "}
-            {registro ? "falta registrar la factura." : "la factura no trae el celular del cliente."} {sinComprobar.ventas === 1 ? "Está" : "Están"} en el detalle, como «Falta».
+            {registro ? "falta registrar la factura." : "la factura no trae el celular del cliente."}{reparto.conComisiones ? ` ${sinComprobar.ventas === 1 ? "Está" : "Están"} en el detalle, como «Falta».` : ""}
           </Aviso>
         )}
         {/* El botón va arriba a la derecha, en la línea del título del detalle: abierto o cerrado, se ve. */}
-        <div className="relative">
+        {reparto.conComisiones && <div className="relative">
           <details className="group min-w-0" data-testid="detalle-comisiones">
             <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-[6px] border border-line-strong px-3 py-1.5 text-[13px] font-medium select-none hover:bg-bg [&::-webkit-details-marker]:hidden">
               <span className="group-open:hidden">Detalle para comisiones · {detalle.length === 1 ? "1 venta" : `${detalle.length} ventas`}</span>
@@ -527,7 +527,7 @@ export function VentasPorAsesorBloque({ reparto, error, cargando, enElPeriodo, o
             {bajando ? "Descargando…" : reparto.periodo.todos ? "Descargar todo" : "Descargar mes"}
           </button>
           {falloAlBajar && <p className="mt-1.5 text-[12px] text-signal">{falloAlBajar}</p>}
-        </div>
+        </div>}
         <ComoSeCuenta>
           <p>La venta se le cuenta al último asesor que le escribió al cliente desde su perfil del panel antes de la factura, aunque haya escrito una sola vez. Lo que se escribe desde el celular del local no tiene nombre y no le comisiona a nadie. Si nadie escribió, es «Bot solo».</p>
           <p>{registro

@@ -106,18 +106,29 @@ describe("avisos en la app", () => {
     expect(pushes[0].aviso.cuerpo).toContain("Carla Mendoza");
   });
 
-  it("venta confirmada y cotización enviada (R-19): quedan en el historial y no suenan por ningún lado", async () => {
-    for (const [evento, clave] of [["venta_confirmada", "t:venta"], ["quote_created", "t:cotizacion-muda"]] as const) {
-      const r = await avisar(await conversacion(), evento, clave);
-      expect(r).toMatchObject({ sent: true, skipped: false });
-      const todas = await filas(clave);
-      expect(todas.map((f) => [f.channel, f.status])).toEqual([["app", "sent"], ["app", "sent"]]);
-    }
+  it("cotización enviada (R-19): queda en el historial y no suena por ningún lado", async () => {
+    const r = await avisar(await conversacion(), "quote_created", "t:cotizacion-muda");
+    expect(r).toMatchObject({ sent: true, skipped: false });
+    const todas = await filas("t:cotizacion-muda");
+    expect(todas.map((f) => [f.channel, f.status])).toEqual([["app", "sent"], ["app", "sent"]]);
     expect(pushes).toHaveLength(0);
     expect(vi.mocked(wa.sendAdvisorText)).not.toHaveBeenCalled();
     const historial = await app.historialDeAvisos(SIN_APP);
-    expect(historial.find((a) => a.evento === "venta_confirmada")).toMatchObject({ sinSonar: true, mio: true });
+    expect(historial.find((a) => a.evento === "quote_created")).toMatchObject({ sinSonar: true, mio: true });
     expect(historial.find((a) => a.evento === "human_requested")?.sinSonar).toBe(false);
+  });
+
+  it("«¡Venta del bot!» SÍ suena en la app (Manuel, 24-dic-2026), y a quien la tiene no le sale por WhatsApp", async () => {
+    const id = await conversacion();
+    const r = await avisar(id, "venta_confirmada", "t:venta");
+    expect(r.sent).toBe(true);
+    expect(pushes).toHaveLength(1);
+    expect(pushes[0].aviso.ruta).toBe(`#/ticket/${id}`);
+    const deAna = (await filas("t:venta")).find((f) => f.recipient_phone === CON_APP);
+    expect(deAna).toMatchObject({ channel: "app", status: "sent" });
+    expect(vi.mocked(wa.sendAdvisorText).mock.calls.every((c) => c[1] !== CON_APP)).toBe(true);
+    const historial = await app.historialDeAvisos(CON_APP);
+    expect(historial.find((a) => a.evento === "venta_confirmada")?.sinSonar).toBe(false);
   });
 
   it("si la app no recibe el aviso, sale por WhatsApp: nadie se queda sin enterarse", async () => {

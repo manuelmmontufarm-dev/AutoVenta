@@ -724,9 +724,9 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
     return { sent: false, skipped: true, error: "Ningún asesor activo recibe este tipo de aviso" };
   }
 
-  // SIN SONAR (R-19): cotización enviada y venta confirmada ya no avisan una por
-  // una. Quedan en el historial de Avisos, a nombre de quien las habría
-  // recibido, y no sale ni WhatsApp ni notificación.
+  // SIN SONAR (R-19): cotización enviada ya no avisa una por una. Queda en el
+  // historial de Avisos, a nombre de quien la habría recibido, y no sale ni
+  // WhatsApp ni notificación. La venta confirmada sí suena (ver avisosEnLaApp).
   if (soloAlHistorial(input.eventType)) {
     const guardadas = await sql<{ id: number }[]>`
       insert into advisor_notifications (
