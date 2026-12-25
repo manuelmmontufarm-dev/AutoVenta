@@ -206,6 +206,7 @@ import { negocio } from "../negocio/index.js";
 import { nombreDelResponsable } from "./privacidad.js";
 import { enviarAvisoDeLaManana, getAvisoManana, saveAvisoManana, ultimoResultadoAvisoManana } from "../services/avisoDeLaManana.js";
 import { sincronizarPlantillas } from "../services/plantillasMeta.js";
+import { registrar as registrarReactivacionAutomatica } from "./rutas/reactivacionAutomatica.js";
 import { registrarEnviado } from "../wa/outboundRegistry.js";
 import {
   SESIONES_HABILITADAS,
@@ -576,6 +577,7 @@ export function createAdminRouter(): express.Router {
   // claves) y cómo terminó. Las acciones de ticket además guardan su foto
   // antes/después con `registrarAccion`.
   router.use(registrarCambioDelPanel);
+  registrarReactivacionAutomatica(router);
 
   // Quién es el negocio de esta instancia, para que el panel no diga Depot en
   // el servicio de otro cliente (MULTICLIENTE.md §3.2).
