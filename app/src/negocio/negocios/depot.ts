@@ -11,6 +11,7 @@ import type { PerfilDeNegocio } from "../perfil.js";
 export const DEPOT: PerfilDeNegocio = {
   id: "depot",
   nombre: "Depot Tire",
+  comisionesPorAsesor: true,
   ciudad: "Quito",
   telefono: "+593 98 280 1766",
   horarioEnPalabras: "Lunes a sábado, 8:30–17:30",

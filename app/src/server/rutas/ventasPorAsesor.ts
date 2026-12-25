@@ -4,7 +4,7 @@
  *  - GET /hub/ventas-por-asesor.csv?mes=…        → «Descargar mes».
  */
 import type express from "express";
-import { csvDeComisiones, nombreDelCsv, ventasPorAsesor } from "../../services/ventasPorAsesor.js";
+import { csvDeComisiones, nombreDelCsv, pagaComisiones, ventasPorAsesor } from "../../services/ventasPorAsesor.js";
 
 const mesDe = (req: express.Request) => (typeof req.query.mes === "string" && req.query.mes ? req.query.mes : null);
 const mensaje = (error: unknown) => (error instanceof Error ? error.message : "No se pudo armar el reparto");
@@ -20,6 +20,7 @@ export function registrarVentasPorAsesor(router: express.Router): void {
   });
 
   router.get("/hub/ventas-por-asesor.csv", async (req, res) => {
+    if (!pagaComisiones()) return res.status(404).json({ ok: false, error: "Este negocio no lleva comisiones" });
     try {
       const datos = await ventasPorAsesor(mesDe(req));
       res.setHeader("Content-Type", "text/csv; charset=utf-8");

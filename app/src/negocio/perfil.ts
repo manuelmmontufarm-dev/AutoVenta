@@ -199,6 +199,12 @@ export interface PerfilDeNegocio {
   marcas: string[];
   promo?: string;
   /**
+   * El negocio paga comisión por venta a sus asesores: Métricas muestra el
+   * «Detalle para comisiones» y deja descargarlo. Sin el campo, solo se ve
+   * cuántas ventas tocó cada asesor (Manuel, 24-dic-2026: es solo de Depot).
+   */
+  comisionesPorAsesor?: boolean;
+  /**
    * Las marcas comerciales del negocio. Sin el campo hay una sola identidad,
    * que es el negocio mismo (`nombre`): Depot no lo declara y nada le cambia.
    */

@@ -127,6 +127,8 @@ export interface VentasPorAsesor {
   /** Ganados a mano sin factura con el celular: se listan, no suman. */
   sinComprobar: { ventas: number; monto: number };
   detalle: FilaDeComision[];
+  /** El negocio paga comisiones: sin esto el panel no muestra la tabla de comisiones ni deja descargarla. */
+  conComisiones: boolean;
 }
 
 const plata = (n: number) => Math.round(n * 100) / 100;
@@ -392,13 +394,17 @@ async function ventasComprobadas(): Promise<{ fuente: "facturas" | "registro"; d
   };
 }
 
+/** ¿Este negocio paga comisión por venta? Lo declara su perfil; hoy, solo Depot. */
+export const pagaComisiones = (): boolean => negocio.comisionesPorAsesor === true;
+
 /** Lo que pinta «Ventas por asesor» en Métricas y lo que baja «Descargar mes». */
 export async function ventasPorAsesor(mes?: string | null): Promise<VentasPorAsesor> {
   const periodo = await resolverPeriodo(mes);
   const desdeDia = periodo.todos ? "0000-00-00" : `${periodo.clave}-01`;
   const hastaDia = periodo.todos ? "9999-99-99" : `${periodo.clave}-99`;
   const { fuente, disponible, ventas: todas } = await ventasComprobadas();
-  const cabecera = { fuente, periodo: { clave: periodo.clave, todos: periodo.todos } };
+  const conComisiones = pagaComisiones();
+  const cabecera = { fuente, periodo: { clave: periodo.clave, todos: periodo.todos }, conComisiones };
   if (!disponible) {
     return { disponible: false, ...cabecera, total: { ventas: 0, monto: 0 }, porAsesor: [], sinComprobar: { ventas: 0, monto: 0 }, detalle: [] };
   }

@@ -237,3 +237,16 @@ describe("«Descargar mes» (CSV)", () => {
     expect(nombreDelCsv("todos")).toBe("comisiones-todos.csv");
   });
 });
+
+describe("el detalle para comisiones es solo de Depot (Manuel, 24-dic-2026)", () => {
+  it("lo declara el perfil de Depot y ningún otro", async () => {
+    const { DEPOT } = await import("../src/negocio/negocios/depot.js");
+    const otros = await Promise.all([import("../src/negocio/negocios/mundillantas.js"), import("../src/negocio/negocios/ejemplo.js")]);
+    expect(DEPOT.comisionesPorAsesor).toBe(true);
+    for (const m of otros) {
+      for (const perfil of Object.values(m)) {
+        if (perfil && typeof perfil === "object" && "id" in perfil) expect((perfil as { comisionesPorAsesor?: boolean }).comisionesPorAsesor ?? false).toBe(false);
+      }
+    }
+  });
+});
