@@ -1,3 +1,31 @@
+## 24-dic-2026 · Todos · checklist v3, sprint 1: el chat dice qué asesor escribió, y se manda la ubicación y otra cotización sin salir de él
+
+- **Qué:** (R-01) debajo de cada mensaje del negocio el chat dice «Asesor Noemi» —el nombre de quien lo mandó desde el panel—; el bot sigue como
+  «Bot» y lo del celular del local, o lo mandado con la clave de administración, como «Asesor» a secas. (R-02) Con el bot en pausa el
+  interruptor dice «Contesta Noemi» (en el teléfono, «Noemi»). (R-03) Botón «Mandar otra cotización» en la cabecera del ticket, junto a
+  «Ofrecer descuento» y «Cerrar ticket» (en el teléfono, al pie de la Ficha): abre la hoja de cotización que ya existía con la medida del
+  cliente puesta. (R-04) En el «+» del chat, «Ubicación de la sucursal»: manda el pin de WhatsApp con el nombre y la dirección del local
+  (ruta nueva `POST /api/hub/tickets/:id/ubicacion`, en `app/src/server/rutas/chatDelAsesor.ts`). (R-05) La hoja de la plantilla dice
+  «Saldrá a nombre de <usuario>».
+- **Por qué:** pedido de Joaquín (PDF del 22-dic y reunión del 24-dic). El servidor ya guardaba quién escribió (`messages.metadata.autor`) y el
+  chat pintaba «Asesor» para todos: con cuatro personas contestando no se sabía quién había dicho qué ni quién tenía la conversación.
+- **Lo que ya estaba bien y solo se comprobó:** la cotización mandada desde el panel ya guardaba el autor, sale al precio de cliente final
+  y pasa a ser la cotización vigente del ticket (la ficha lee la última del ciclo). No hizo falta tocar esa ruta.
+- **Decisiones:** el nombre del interruptor es el del ÚLTIMO mensaje de un asesor; si ese salió del celular del local no se sabe quién fue y
+  queda «Contestan ustedes», no el nombre de quien escribió antes. La ubicación respeta la ventana de 24 h, pasa la conversación al asesor
+  y, si Meta la rechaza, no queda en el chat como enviada. Con un solo local igual se confirma antes de mandar. Vale para los tres clientes:
+  los locales salen del perfil del negocio.
+- **Pruebas:** `chatDelAsesor.test.ts` (10: las etiquetas) y `ubicacionDelPanel.integration.test.ts` (7: el router de verdad contra Postgres y
+  una Graph de mentira; se compara el cuerpo exacto que recibiría Meta). Sin la línea que registra la ruta fallan 5 de 7. Visto en el
+  simulador (`--stub --sin-prod`, puerto 4410) entrando como un usuario del panel: firma con nombre, «Contesta Joaquin Tamayo», el pin de
+  Quito Sur, la cotización desde la cabecera (el ticket pasó de $251,48 a «Cotización #2 · $380,28») y la hoja de la plantilla con la
+  ventana cerrada. Typecheck de `app` y `hub` en verde; `sim:humo` y `simuladorFidelidad` en verde.
+- **Sin probar:** contra WhatsApp de verdad (nada de este sprint manda mensajes reales). En el simulador el texto escrito a mano desde el panel
+  no sale (esa ruta usa la librería de WhatsApp, que no pasa por la Graph de mentira): la firma se vio en la ubicación y las cotizaciones.
+- **Límite:** quien toma la conversación sin escribir no aparece en el interruptor hasta su primer mensaje.
+- **Panel sin recompilar:** `app/site/admin` no va en este commit; se reconstruye una vez al integrar los siete sprints.
+- **Horas:** 1
+
 ## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
 
 - **Qué:** (1) «2055516», «205 55 16» y «2657016» se leen como medida (`medidasPegadas` en `tireSize.ts`); teléfonos, cédulas y

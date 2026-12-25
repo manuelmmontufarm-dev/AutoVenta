@@ -4,7 +4,9 @@ import { createPortal } from "react-dom";
 import { getQuoteTotal, searchCatalog, sendImageToChat, sendPieceToChat, sendQuoteToChat, type CatalogProduct } from "../data/catalog";
 import type { Ticket } from "../data/types";
 import { money } from "../lib/format";
-import { IconCamara, IconCheck, IconComparar, IconDoc, IconPlus, IconSearch, IconTire, IconX } from "./icons";
+import { IconCamara, IconCheck, IconComparar, IconDoc, IconPin, IconPlus, IconSearch, IconTire, IconX } from "./icons";
+import { enviarUbicacion } from "../data/chatDelAsesor";
+import { useNegocio } from "../data/negocio";
 
 /*
  * Lo que el teléfono necesita para cotizar y adjuntar sin salir del chat
@@ -175,6 +177,62 @@ function CotizarEnChat({ ticket, onClose, onListo }: { ticket: Ticket; onClose: 
 }
 
 /**
+ * La misma hoja de cotización, para abrirla desde fuera del «+»: el botón
+ * «Mandar otra cotización» de la cabecera del ticket (checklist v3). Va con la
+ * medida del cliente puesta y sale a nombre de quien la manda.
+ */
+export function HojaCotizar({ ticket, onClose, onListo }: { ticket: Ticket; onClose: () => void; onListo: (texto: string) => void }) {
+  return (
+    <Hoja titulo="Enviar cotización" onClose={onClose}>
+      <CotizarEnChat ticket={ticket} onClose={onClose} onListo={onListo} />
+    </Hoja>
+  );
+}
+
+/**
+ * «Ubicación» desde el chat: el pin de WhatsApp de una sucursal, con su nombre
+ * y su dirección. Con un solo local igual se confirma antes de mandar.
+ */
+function UbicacionEnChat({ ticket, onClose, onListo }: { ticket: Ticket; onClose: () => void; onListo: (texto: string) => void }) {
+  const locales = useNegocio().locales;
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const nombre = ticket.nombre?.split(/\s+/)[0] ?? "el cliente";
+
+  async function enviar(slug: string) {
+    if (ocupado) return;
+    setOcupado(slug);
+    setError("");
+    try {
+      const r = await enviarUbicacion(ticket.id, slug);
+      onListo(`Ubicación de ${r.local} enviada`);
+      onClose();
+    } catch (e) {
+      setError((e as Error).message || "No se pudo enviar la ubicación.");
+      setOcupado(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-col p-4" data-testid="ubicacion-chat">
+      <p className="m-0 pb-2 text-[13px] text-text2">A {nombre} le llega el pin de WhatsApp con el nombre y la dirección.</p>
+      {locales.length === 0 && <p className="py-6 text-center text-[14px] text-text2">Este negocio no tiene sucursales cargadas.</p>}
+      <ul className="flex flex-col">
+        {locales.map((l) => (
+          <li key={l.slug}>
+            <button type="button" onClick={() => void enviar(l.slug)} disabled={ocupado !== null} className="flex min-h-[60px] w-full items-center gap-3.5 border-b border-line py-2 text-left last:border-0 disabled:opacity-50" data-testid={`ubicacion-${l.slug}`}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bg text-signal"><IconPin size={20} /></span>
+              <span className="min-w-0 flex-1 text-[16px] font-medium">{ocupado === l.slug ? "Enviando…" : l.nombre}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && <p role="alert" className="m-0 pt-2 text-[14px] text-signal">{error}</p>}
+    </div>
+  );
+}
+
+/**
  * «Opciones» y «Comparación» desde el chat: se busca por la medida del ticket,
  * se marcan las llantas y la pieza (la misma imagen que manda el bot) le llega
  * al cliente. Opciones: vienen marcadas las 4 primeras con stock (el tope) y
@@ -307,6 +365,7 @@ function PiezaEnChat({ ticket, modo, onClose, onListo }: { ticket: Ticket; modo:
 export function BotonAdjuntar({ ticket, onAviso }: { ticket: Ticket; onAviso: (texto: string, error?: boolean) => void }) {
   const [menu, setMenu] = useState(false);
   const [cotizando, setCotizando] = useState(false);
+  const [ubicando, setUbicando] = useState(false);
   const [pieza, setPieza] = useState<"options" | "comparison" | null>(null);
   const [foto, setFoto] = useState<{ archivo: File; vista: string } | null>(null);
   const [pie, setPie] = useState("");
@@ -338,7 +397,7 @@ export function BotonAdjuntar({ ticket, onAviso }: { ticket: Ticket; onAviso: (t
 
   return (
     <>
-      <button type="button" onClick={() => setMenu(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-[6px] border border-line bg-bg text-text" aria-label="Adjuntar foto, opciones, comparación o cotización" data-testid="adjuntar">
+      <button type="button" onClick={() => setMenu(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-[6px] border border-line bg-bg text-text" aria-label="Adjuntar foto, opciones, comparación, cotización o ubicación" data-testid="adjuntar">
         <IconPlus size={20} />
       </button>
       {/* `image/*` sin `capture`: iOS ofrece Fototeca, Tomar foto y Archivos en un solo menú. */}
@@ -369,6 +428,9 @@ export function BotonAdjuntar({ ticket, onAviso }: { ticket: Ticket; onAviso: (t
             <button type="button" className={`${fila} border-t border-line`} onClick={() => { setMenu(false); setCotizando(true); }}>
               <span className={icono}><IconDoc size={20} /></span>Cotización
             </button>
+            <button type="button" className={`${fila} border-t border-line`} onClick={() => { setMenu(false); setUbicando(true); }} data-testid="adjuntar-ubicacion">
+              <span className={icono}><IconPin size={20} /></span>Ubicación de la sucursal
+            </button>
           </Hoja>
         )}
         {pieza && (
@@ -379,6 +441,11 @@ export function BotonAdjuntar({ ticket, onAviso }: { ticket: Ticket; onAviso: (t
         {cotizando && (
           <Hoja titulo="Enviar cotización" onClose={() => setCotizando(false)}>
             <CotizarEnChat ticket={ticket} onClose={() => setCotizando(false)} onListo={(t) => onAviso(t)} />
+          </Hoja>
+        )}
+        {ubicando && (
+          <Hoja titulo="Enviar ubicación" onClose={() => setUbicando(false)}>
+            <UbicacionEnChat ticket={ticket} onClose={() => setUbicando(false)} onListo={(t) => onAviso(t)} />
           </Hoja>
         )}
         {foto && (
