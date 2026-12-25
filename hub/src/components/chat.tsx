@@ -10,12 +10,14 @@ import { Modal } from "./ui";
 import { BotonAdjuntar, Hoja } from "./adjuntar";
 import { sendRetomarToChat } from "../data/catalog";
 import { useHub } from "../store";
+import { aNombreDe, quienEscribio } from "../data/chatDelAsesor";
 
 /* ── Burbuja ── */
 
 export function ChatBubble({ msg, nombreCliente = "Cliente", onVerPdf }: { msg: Mensaje; nombreCliente?: string; onVerPdf?: () => void }) {
   const saliente = msg.rol !== "cliente";
-  const quien = msg.rol === "cliente" ? nombreCliente : msg.rol === "bot" ? "Bot" : "Asesor";
+  // «Asesor Noemi» si salió del panel; lo del celular del local, «Asesor» a secas.
+  const quien = quienEscribio(msg, nombreCliente);
   return (
     <div className={`flex max-w-[78%] flex-col gap-1 md:max-w-[62%] ${saliente ? "self-end items-end" : "self-start items-start"}`}>
       <div className={`bubble ${saliente ? "bubble-out" : "bubble-in"}`} style={{ maxWidth: "100%" }}>
@@ -816,6 +818,8 @@ function HojaPlantillaRetomar({ ticket, onClose, onListo }: { ticket: Ticket; on
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
   const nombre = ticket.nombre?.trim().split(/\s+/)[0] || "qué tal";
+  // En el chat queda firmada por quien la manda («Asesor Noemi»).
+  const firma = aNombreDe(useHub((s) => s.usuario));
   const texto = `Hola ${nombre}, le saluda ${negocioActual().nombre}. Quedamos pendientes con las llantas que estaba cotizando. ¿Le gustaría continuar con su compra?`;
 
   async function enviar() {
@@ -842,6 +846,7 @@ function HojaPlantillaRetomar({ ticket, onClose, onListo }: { ticket: Ticket; on
             ))}
           </div>
         </div>
+        {firma && <p className="m-0 text-[13px] font-medium" data-testid="plantilla-a-nombre-de">{firma}.</p>}
         {error && <p role="alert" className="m-0 text-[14px] text-signal">{error}</p>}
         <button type="button" onClick={() => void enviar()} disabled={ocupado} className="btn-signal h-[52px] w-full rounded-[8px] text-[16px]" data-testid="enviar-plantilla">
           {ocupado ? "Enviando…" : `Enviar a ${ticket.nombre?.trim().split(/\s+/)[0] ?? "el cliente"}`}

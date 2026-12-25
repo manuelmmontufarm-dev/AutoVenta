@@ -9,6 +9,8 @@ import { clienteConTelefono, diaDelChat, etiquetaVisita, money, relTime } from "
 import { NombreCliente } from "../components/cliente";
 import { navigate } from "../router";
 import { source, useHub, useNow } from "../store";
+import { HojaCotizar } from "../components/adjuntar";
+import { etiquetaContestan } from "../data/chatDelAsesor";
 
 /** El nombre de pila del cliente, para el compositor y la firma de sus mensajes. */
 function nombreCorto(ticket: Ticket): string {
@@ -31,6 +33,7 @@ export function TicketDetail({ id }: { id: number }) {
   const [deshaciendo, setDeshaciendo] = useState(false);
   const [fichaMovil, setFichaMovil] = useState(false);
   const [verDescuento, setVerDescuento] = useState(false);
+  const [cotizando, setCotizando] = useState(false);
   const [cargandoTicket, setCargandoTicket] = useState(!ticket);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -120,6 +123,8 @@ export function TicketDetail({ id }: { id: number }) {
   // está arriba. `dvh` no sirve para saberlo en iOS.
   const tecladoAbierto = marco !== null && window.innerHeight - marco.alto - marco.top > 80;
 
+  const textoCotizar = ticket.cotizacion ? "Mandar otra cotización" : "Mandar cotización";
+
   const abrirDescuento = () => {
     setVerDescuento(true);
     if (movil) setFichaMovil(true);
@@ -174,6 +179,7 @@ export function TicketDetail({ id }: { id: number }) {
         <div className="flex shrink-0 items-center gap-2">
           {abierto && (
             <>
+              <button onClick={() => setCotizando(true)} className="btn-quiet hidden h-9 rounded-[6px] px-3.5 text-[13px] md:inline-flex md:items-center" data-testid="mandar-otra-cotizacion">{textoCotizar}</button>
               <button onClick={abrirDescuento} className="btn-quiet hidden h-9 rounded-[6px] px-3.5 text-[13px] md:inline-flex md:items-center">Ofrecer descuento</button>
               <button onClick={() => setCerrando({})} className="btn-quiet hidden h-9 rounded-[6px] px-3.5 text-[13px] md:inline-flex md:items-center">Cerrar ticket</button>
             </>
@@ -195,7 +201,8 @@ export function TicketDetail({ id }: { id: number }) {
                 // En 390 px no entran las dos frases: van las dos palabras.
                 opciones={[
                   { valor: "bot", label: movil ? "El bot" : "Contesta el bot" },
-                  { valor: "humano", label: movil ? "Ustedes" : "Contestan ustedes" },
+                  // Con el bot en pausa dice quién tiene la conversación: «Contesta Noemi».
+                  { valor: "humano", label: etiquetaContestan(msgs, ticket.atiende === "humano", movil) },
                 ]}
               />
             ) : ticket.cierre ? (
@@ -282,6 +289,7 @@ export function TicketDetail({ id }: { id: number }) {
             {ficha}
             {abierto && (
               <div className="flex gap-2 border-t border-line p-4">
+                <button onClick={() => { setFichaMovil(false); setCotizando(true); }} className="btn-quiet h-10 flex-1 rounded-[6px] text-[13px]">{textoCotizar}</button>
                 <button onClick={() => { setFichaMovil(false); setCerrando({}); }} className="btn-quiet h-10 flex-1 rounded-[6px] text-[13px]">Cerrar ticket</button>
               </div>
             )}
@@ -290,6 +298,13 @@ export function TicketDetail({ id }: { id: number }) {
       </AnimatePresence>
 
       <AnimatePresence>
+        {cotizando && (
+          <HojaCotizar
+            ticket={ticket}
+            onClose={() => setCotizando(false)}
+            onListo={(texto) => useHub.getState().avisar({ icono: "🧾", titulo: texto, cuerpo: clienteConTelefono(ticket.nombre, ticket.telefono) })}
+          />
+        )}
         {verCotizacion && ticket.cotizacion && (
           <Modal onClose={() => setVerCotizacion(false)} ancho={520}>
             <CotizacionModal ticket={ticket} />
