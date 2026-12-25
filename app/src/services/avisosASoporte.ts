@@ -41,7 +41,7 @@ import { negocio } from "../negocio/index.js";
 import { sendAdvisorTemplate, sendAdvisorText } from "../wa/client.js";
 import { primerNombre } from "./avisoDeLaManana.js";
 import { avisoEnUnaLinea, getConfigAvisoPorPlantilla } from "./avisoPorPlantilla.js";
-import { enviarPushAUsuarios, esSoloApp, soloPorLaApp } from "./avisosEnLaApp.js";
+import { enviarPushAUsuarios, esSoloApp, soloPorLaAppPorPedido } from "./avisosEnLaApp.js";
 import { isBotActive } from "./botPower.js";
 import { usuarioHubPorId } from "./hubUsers.js";
 import { asesorDelUsuario, estadoDeVentana } from "./ventanaDelAsesor.js";
@@ -70,7 +70,9 @@ async function mandarWhatsApp(texto: TextoDeAviso, link: string): Promise<{
 }> {
   let ultimoError: string | null = null;
   let hubo = false;
-  const solo = await soloPorLaApp();
+  // La alarma de soporte no entra en «todo por la app» (checklist v3, R-14):
+  // sigue por los dos lados salvo para quien lo pidió expresamente.
+  const solo = await soloPorLaAppPorPedido();
   for (const id of USUARIOS_DE_SOPORTE) {
     const asesor = await asesorDelUsuario({ id, nombre: usuarioHubPorId(id)?.nombre ?? id }).catch(() => null);
     if (!asesor) continue;

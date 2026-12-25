@@ -51,6 +51,7 @@ import {
 } from "../services/quotePdf.js";
 import {
   buildCierreOpciones,
+  cierreCortoDeLaCotizacion,
   buildComparisonCaption,
   buildComparisonMessageDetallado,
   buildCustomerOptionsMessageDetallado,
@@ -66,6 +67,7 @@ import {
 import { porQueNoPasaPorElLocal } from "../services/dondeEstaElCliente.js";
 import { dondeEstaElCliente } from "../domain/fueraDeCobertura.js";
 import { hayQueElegirLocal } from "../domain/storeSelection.js";
+import { varianteDelTelefono } from "../domain/varianteAB.js";
 import { cierreSinVisita } from "../domain/compraADistancia.js";
 import {
   appendMessage,
@@ -96,6 +98,7 @@ import {
 import { localPorLaZonaDicha, nearestStore, resolveSector, ubicacionDadaPorElCliente } from "../domain/locations.js";
 import {
   cargaAlcanza, direccionPedida, direccionVigente, equivaleAAlguna, equivalenciaEnPulgadas, esEquivalente, ordenarPorCercania, porQueNoEquivale, pulgadasEquivalentes,
+  queCambiaConLaEquivalente, tallaDeAlLado,
   requisitoDeCarga, respetaDireccion,
 } from "../domain/equivalencia.js";
 import { hechoDePromocionPorCantidad, productoParaCantidad, textosDeRegalos, type PromocionPorCantidad, type RegaloDePromocion } from "../domain/promociones.js";
@@ -1381,6 +1384,8 @@ export function buildTools(ctx: AgentContext) {
         alternatives, formatTireSize(size), exact.some((i) => i.stock > 0),
         { direccion: direccionDelCiclo, carga: requisitoDeCarga(textosDelCicloBuscar) },
       );
+      const tallaVecina = tallaDeAlLado(formatTireSize(size), aMostrar.map((e) => e.medida));
+      const cambioDeLaVecina = tallaVecina ? queCambiaConLaEquivalente(formatTireSize(size), tallaVecina) : null;
       const cantidadFicha = await cantidadDeLaFicha(ctx);
       // COMPETIMOTOR: la lámina sale de la regla por marca (Falken, Winrun, Kenda
       // + la de mayor inventario), no de la escalera por precio. Solo con una
@@ -1395,6 +1400,8 @@ export function buildTools(ctx: AgentContext) {
       const sinStockExacto = !exact.some((i) => i.stock > 0);
       return conSinNoHay(JSON.stringify({
         ...(aMostrar.length ? { [CAMPO_EQUIVALENTES]: aMostrar } : {}),
+        // La talla de al lado y qué cambia, ya calculado (checklist v3, R-25).
+        ...(tallaVecina && cambioDeLaVecina ? { talla_de_al_lado: { medida: tallaVecina, que_cambia: cambioDeLaVecina } } : {}),
         // Va arriba: la huella del Guardián corta a 500 caracteres.
         ...(porMarca ? { seleccion_por_marca: porMarca.modo } : {}),
         medida: formatTireSize(size),
@@ -1420,6 +1427,9 @@ export function buildTools(ctx: AgentContext) {
           : {}),
         siguiente_paso: aMostrar.length
           ? reglaDeMostrarEquivalentes(formatTireSize(size))
+            + (tallaVecina && cambioDeLaVecina
+              ? ` Y dile en UNA frase qué cambia con la talla de al lado, con el dato de 'talla_de_al_lado' tal cual: «la ${tallaVecina} ${cambioDeLaVecina}». No inventes otra diferencia.`
+              : "")
           : porMarca
           ? reglaDeLaSeleccion(porMarca, formatTireSize(size))
           : "PROHIBIDO escribir estas opciones como lista en el chat. Para mostrárselas al cliente llama preparar_opciones con máximo 3 códigos (una premium, una de equilibrio y una económica) — esa herramienta manda la imagen. Si escribes precios y disponibilidad en texto, el cliente recibe un muro y no ve la pieza. Y si el cliente pide un TIPO (A/T, H/T, R/T, M/T…) en cualquier turno, esta lista NO responde eso: busca de nuevo con buscar_por_aro_y_tipo pasándole el aro y ese tipo antes de afirmar o negar disponibilidad.",
@@ -2673,7 +2683,19 @@ export function buildTools(ctx: AgentContext) {
         totalMostradas: products.length,
         ...requisitosDelCliente,
       });
-      const avisoMedidaCliente = avisoDeMedida.avisoCliente ?? avisoSinMedidaPedida;
+      // QUÉ CAMBIA CON LA TALLA DE AL LADO, EN UNA FRASE (checklist v3, R-25):
+      // «equivalentes de su aro» no le dice al cliente en qué se diferencia de
+      // la suya. Va horneado acá, no en la regla, por lo mismo que el aviso.
+      const queCambiaLaEquivalente = avisoDeMedida.avisoCliente && permitidasOpciones.length === 1
+        ? avisoDeMedida.equivalentes.slice(0, 2)
+            .map((medida) => ({ medida, cambio: queCambiaConLaEquivalente(permitidasOpciones[0], medida) }))
+            .filter((e) => e.cambio)
+            .map((e) => `La ${e.medida} ${e.cambio}.`)
+            .join(" ")
+        : "";
+      const avisoMedidaCliente = avisoDeMedida.avisoCliente
+        ? [avisoDeMedida.avisoCliente, queCambiaLaEquivalente].filter(Boolean).join(" ")
+        : avisoSinMedidaPedida;
 
       // CANDADO 1 — solo el doble envío del MISMO turno. Nació el 6-ago
       // (tickets 1288 y 1415: la misma pieza salió 4 veces) como un candado de
@@ -4419,6 +4441,7 @@ export function buildTools(ctx: AgentContext) {
         ? avisoDeCantidad(items[0].cantidad)
         : null;
       const cierre = buildStoreChoiceBlocks();
+      const varianteDelMensaje = varianteDelTelefono(ctx.customerPhone);
       // Con UN solo local no hay nada que elegir: es como si ya lo hubiera
       // elegido, y el cierre va directo al día con la cifra del descuento.
       const localDeLaVisita = localElegido ?? (hayQueElegirLocal ? null : business.stores[0]?.name ?? null);
@@ -4429,8 +4452,21 @@ export function buildTools(ctx: AgentContext) {
       const sinVisita = await porQueNoPasaPorElLocal(
         ctx.conversation.id, ctx.conversation.current_cycle, ctx.currentUserText,
       );
+      // PRUEBA PAR / IMPAR del mensaje que acompaña la cotización (checklist v3,
+      // R-24): pares = el de siempre (A), impares = el corto (B). Queda medible
+      // en `metadata.variante` de la pieza de la cotización.
+      await sql`
+        update messages set metadata = coalesce(metadata, '{}'::jsonb) || ${sql.json({ variante: varianteDelMensaje })}
+        where id = (
+          select id from messages
+          where conversation_id = ${ctx.conversation.id} and cycle = ${ctx.conversation.current_cycle}
+            and metadata->>'piece' = 'quote' and metadata->>'quoteNumber' = ${quote.number}
+          order by id desc limit 1
+        )
+      `.catch((error) => console.warn("⚠️ No se pudo anotar la variante de la cotización:", error));
       return JSON.stringify({
         enviada: true,
+        variante: varianteDelMensaje,
         numero: quote.number,
         subtotal: quote.subtotal,
         iva: quote.tax,
@@ -4481,6 +4517,9 @@ export function buildTools(ctx: AgentContext) {
           // descuento.
           ...(sinVisita
             ? cierreSinVisita(sinVisita)
+            // Checklist v3, R-24: a los teléfonos impares, el cierre corto.
+            : varianteDelMensaje === "B"
+            ? [cierreCortoDeLaCotizacion({ localElegido: localDeLaVisita })]
             : localDeLaVisita
             ? [buildVisitPlanQuestion({
                 conDescuentoAutorizado: Boolean(descuentoAplicado),

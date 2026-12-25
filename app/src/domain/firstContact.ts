@@ -1,5 +1,9 @@
 import { MARCAS_DE_LLANTA_CONOCIDAS } from "./marcasDeLlanta.js";
-import { FIRMA_DE_PRESENTACION } from "./saludo.js";
+import { FIRMA_DEL_SALUDO } from "./saludo.js";
+import { cabeceraDelSaludo } from "./saludoDelDia.js";
+import { MENSAJE_DE_REINICIO } from "./reinicio.js";
+import { politica } from "../negocio/politica.js";
+import { extractFlotationSizes, extractTireSizes, formatTireSize, medidaCanonica } from "./tireSize.js";
 /**
  * ¿El mensaje de entrada es solo un saludo, sin un dato con el que trabajar?
  *
@@ -161,52 +165,86 @@ function esPedidoGenericoSinSaludo(text: string): boolean {
 }
 
 /**
- * Entrada estable y sin IA: se presenta, dice qué sabe hacer y deja claras las
- * TRES puertas (medida escrita, foto del costado, vehículo) antes de pedir
- * nada. Texto aprobado por Manuel el 31-ago-2026 — cambiarlo se consulta. La firma
- * (quién habla) sale de `domain/saludo.ts` desde el 18-sep.
+ * EL SALUDO DE PRIMER CONTACTO, EN UN SOLO MENSAJE (checklist v3, R-20).
+ *
+ * Estable y sin IA. Hasta el 24-dic-2026 eran tres párrafos («¡Hola! 👋 Soy
+ * Martín… Le cotizo al instante con stock y precios reales, comparo modelos y
+ * le armo su cotización para tienda.» + «Puede mandarme la medida escrita…» +
+ * «¿Qué medida usa? Ej: 225/65R17»). En la reunión del 24-dic Manuel y Joaquín
+ * lo leyeron como «demasiado bloque, demasiado párrafo». Ahora es una línea:
+ * saluda según la hora de Ecuador, dice quién habla y pregunta la medida
+ * dejando las otras dos puertas (foto del costado, vehículo) a la vista.
+ *
+ * El nombre del vendedor y el del negocio salen del perfil (`FIRMA_DEL_SALUDO`);
+ * la versión rota con `version` (`domain/saludoDelDia.ts`).
  */
-export function firstContactReply(): string {
-  return [
-    `¡Hola! 👋 ${FIRMA_DE_PRESENTACION}. Le cotizo al instante con stock y precios reales, comparo modelos y le armo su cotización para tienda.`,
-    "",
-    pedidoDeMedidaDelPrimerContacto(),
-  ].join("\n");
+export interface OpcionesDelSaludo {
+  /** «Ahora», para elegir buenos días / tardes / noches. Por defecto, el reloj. */
+  ahora?: Date;
+  /** Cuál de las versiones sale; cualquier entero (se toma el resto). */
+  version?: number;
+}
+
+/** «Hola, buenos días 👋 Le saluda Martín, de Depot Tire.»: el saludo sin la pregunta. */
+export function cabeceraDePrimerContacto(opciones: OpcionesDelSaludo = {}): string {
+  return cabeceraDelSaludo({ ahora: opciones.ahora ?? new Date(), version: opciones.version, firma: FIRMA_DEL_SALUDO });
+}
+
+export function firstContactReply(opciones: OpcionesDelSaludo = {}): string {
+  // Con la apertura corta el pedido conserva sus dos bloques, debajo del saludo.
+  return `${cabeceraDePrimerContacto(opciones)}${politica.aperturaCorta ? "\n\n" : " "}${pedidoDeMedidaDelPrimerContacto()}`;
 }
 
 /**
  * La segunda mitad de `firstContactReply`: lo que se pide. Sale sola cuando la
- * presentación ya se mandó aparte (con la promo de temporada detrás, 6-nov).
+ * presentación ya se mandó aparte (con la promo de temporada detrás, 6-nov), y
+ * es también el primer pedido de la apertura corta (`services/aperturaCorta.ts`).
+ * Una sola línea a propósito: es UNA pregunta con sus dos salidas.
+ *
+ * Quien tiene la apertura corta (`politica.aperturaCorta`, Competimotor y
+ * Mundillantas) conserva SU pedido: es el texto que se midió en su base (73 %
+ * dio medida o foto, auditoría del 26-nov; ver `domain/aperturaCorta.ts`) y el
+ * checklist v3 es de Depot. Cambiárselo es decisión de ese cliente.
  */
 export function pedidoDeMedidaDelPrimerContacto(): string {
-  return [
-    "Puede mandarme la medida escrita, una foto del costado de la llanta o decirme su vehículo.",
-    "",
-    "¿Qué medida usa? Ej: 225/65R17",
-  ].join("\n");
+  if (politica.aperturaCorta) return PEDIDO_DE_LA_APERTURA_CORTA;
+  return "¿Qué medida de llanta busca? Si no la sabe, mándeme una foto del costado de la llanta o dígame qué carro tiene y yo le ayudo.";
 }
+
+const PEDIDO_DE_LA_APERTURA_CORTA = [
+  "Puede mandarme la medida escrita, una foto del costado de la llanta o decirme su vehículo.",
+  "",
+  "¿Qué medida usa? Ej: 225/65R17",
+].join("\n");
 
 /**
  * El saludo fijo SIN el pedido de medida, para cuando el cliente ya escribió
  * otra cosa mientras el saludo salía (auditoría 9-nov-2026, bloque B: 10 chats
  * a los que el bot les pidió la medida que acababan de mandar).
  *
- * Quita las líneas del pedido tal como las escribe `pedidoDeMedidaDelPrimerContacto`
- * (de ahí salen, para que no se desincronicen) y deja lo demás — la
- * presentación sigue valiendo. Devuelve vacío si el bloque era solo el pedido.
+ * Quita el pedido tal como lo escribe `pedidoDeMedidaDelPrimerContacto` (de ahí
+ * sale, para que no se desincronicen) y deja lo demás — la presentación sigue
+ * valiendo. Devuelve vacío si el bloque era solo el pedido. Desde el 24-dic el
+ * pedido va en la MISMA línea que el saludo, así que se quita el texto, no la
+ * línea.
  */
 export function sinElPedidoDeMedida(texto: string): string {
   const lineasDelPedido = lineasDelPedidoDeMedida();
   return texto
+    // El pedido pegado detrás del saludo, en la misma línea (desde el 24-dic)…
+    .split(pedidoDeMedidaDelPrimerContacto()).join("")
+    // …y el pedido de varias líneas, que `prepararSalida` reparte en bloques.
     .split("\n")
     .filter((linea) => !lineasDelPedido.has(linea.trim()))
+    .map((linea) => linea.trimEnd())
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
-/** ¿Este bloque trae alguna línea del pedido de medida? */
+/** ¿Este bloque trae el pedido de medida (entero, o alguna de sus líneas)? */
 export function contieneElPedidoDeMedida(texto: string): boolean {
+  if (texto.includes(pedidoDeMedidaDelPrimerContacto())) return true;
   const lineasDelPedido = lineasDelPedidoDeMedida();
   return texto.split("\n").some((linea) => lineasDelPedido.has(linea.trim()));
 }
@@ -215,4 +253,146 @@ function lineasDelPedidoDeMedida(): Set<string> {
   return new Set(
     pedidoDeMedidaDelPrimerContacto().split("\n").map((linea) => linea.trim()).filter(Boolean),
   );
+}
+
+// ───────────────────────── R-21: el cliente que ya había escrito ─────────────────────────
+
+/**
+ * Lo que se le dice a quien ya había hablado con el negocio y vuelve con un
+ * «hola»: no se le presenta el negocio otra vez (checklist v3, R-21).
+ */
+export const SALUDO_CORTO_AL_QUE_VUELVE = "Hola, qué gusto saludarle de nuevo.";
+export const SALUDO_AL_QUE_VUELVE = `${SALUDO_CORTO_AL_QUE_VUELVE} ¿Sigue buscando llantas o necesita otra medida?`;
+
+/**
+ * ¿Este cliente ya había hablado con el negocio en una conversación anterior?
+ *
+ * Mira el último saliente de los ciclos ANTERIORES (`ultimoSalienteDeOtroCiclo`),
+ * sin el corte de 12 h de `esClienteQueVuelve`: ese decide si el ciclo nuevo es
+ * «la misma visita» (y conserva la ficha); esto decide solo si hay que
+ * presentarse, y a quien ya nos conoce no se le presenta el negocio ni a la
+ * semana. La única excepción es el `/restart`: su aviso ES pedir que todo
+ * empiece de cero, también el saludo.
+ */
+export function yaHabiaEscritoAntes(
+  ultimoSalienteDeOtroCiclo: { content: string | null } | null | undefined,
+): boolean {
+  if (!ultimoSalienteDeOtroCiclo) return false;
+  return (ultimoSalienteDeOtroCiclo.content ?? "").trim() !== MENSAJE_DE_REINICIO.trim();
+}
+
+// ───────────────────────── R-22: el primer mensaje ya trae la medida ─────────────────────────
+
+/** Palabras del saludo y de la cortesía, sueltas, para leer «lo demás» de un mensaje. */
+const PALABRAS_DE_SALUDO_Y_RELLENO = new Set(
+  [...SALUDOS, ...RELLENO].flatMap((frase) => frase.replace(/\+/g, "").split(" ")),
+);
+
+/** Palabras que acompañan a una medida sin agregarle nada: «la medida», «rin», «aro». */
+const PALABRAS_DE_LA_MEDIDA = new Set(["medida", "medidas", "numero", "numeros", "r", "zr", "rin", "aro", "x", "en", "ando", "buscando"]);
+
+const esPalabraSinDato = (palabra: string) =>
+  PALABRAS_SIN_DATO.has(palabra) || PALABRAS_DE_SALUDO_Y_RELLENO.has(palabra) || PALABRAS_DE_LA_MEDIDA.has(palabra)
+  || /^hola+$|^holi+$/.test(palabra);
+
+/** Una pieza escrita de la medida: «225», «70r16», «225x70x16», «p225», «r16». */
+const TROZO_DE_MEDIDA = /^(?:p|lt)?\d+(?:(?:x|r|zr)\d+)*$|^(?:r|zr)\d+$/;
+
+/**
+ * ¿El mensaje es SOLO una medida completa (con o sin saludo y con o sin un
+ * pedido genérico de precio alrededor)? Devuelve la medida bien escrita
+ * («225/70R16») o null.
+ *
+ * «hola necesito 225/70R16», «buenas tardes precio de llantas 225 70 16»,
+ * «2257016» → la medida. Con cualquier otra cosa encima —una cantidad («4
+ * llantas 225/70R16»), una marca, el vehículo, dos medidas, una pregunta por la
+ * ubicación— devuelve null y el turno le toca al vendedor, que sabe
+ * aprovecharla. Es la forma conservadora de equivocarse, la misma de
+ * `isGenericFirstContact`.
+ */
+export function medidaSolaDelPrimerMensaje(texto: string): string | null {
+  if (extractFlotationSizes(texto).length) return null;
+  const medidas = extractTireSizes(texto);
+  if (medidas.length !== 1) return null;
+  const [medida] = medidas;
+  if (medida.aspect === null || !Number.isInteger(medida.rim)) return null;
+  const palabras = normalizar(texto).split(" ").filter(Boolean);
+  const conNumero = palabras.filter((p) => /\d/.test(p));
+  if (!conNumero.every((p) => TROZO_DE_MEDIDA.test(p))) return null;
+  // Los dígitos del mensaje son exactamente los de la medida: un «4» de
+  // cantidad, un año o un segundo número lo sacan de esta ruta.
+  const digitos = conNumero.join("").replace(/\D/g, "");
+  if (digitos !== `${medida.width}${medida.aspect}${medida.rim}`) return null;
+  if (!palabras.filter((p) => !/\d/.test(p)).every(esPalabraSinDato)) return null;
+  return formatTireSize(medida);
+}
+
+/** Lo que encabeza la lámina cuando el primer mensaje ya traía la medida. */
+export function introDeOpciones(medida: string): string {
+  return `En ${medida} tengo estas opciones:`;
+}
+
+/** La ÚNICA pregunta que cierra ese turno. */
+export const PREGUNTA_DEL_CARRO = "¿Para qué carro es?";
+
+/** Sin stock en la medida y sin una talla de al lado que le calce: se pregunta el carro. */
+export function sinStockPreguntaElCarro(medida: string): string {
+  return `En este momento no tengo ${medida}. ¿Qué carro tiene? Le reviso si hay otra medida que le quede bien.`;
+}
+
+/**
+ * Sin stock en la medida pero con la talla de al lado (R-25): se dice que no
+ * hay, cuál es la de al lado y, en una frase, qué cambia. `queCambia` viene de
+ * `domain/equivalencia.ts` («es 1 cm más ancha y casi del mismo alto»).
+ */
+export function sinStockConTallaDeAlLado(medida: string, equivalente: string, queCambia: string): string {
+  return `En este momento no tengo ${medida}. La talla de al lado que sí tengo es ${equivalente}: ${queCambia}.`;
+}
+
+/** La pregunta que cierra el turno de la talla de al lado. */
+export const PREGUNTA_DEL_CARRO_PARA_CONFIRMAR = "¿Para qué carro es? Así le confirmo que le queda bien.";
+
+// ───────────────────────── R-22: la medida incompleta («225 70») ─────────────────────────
+
+/**
+ * ¿El mensaje trae media medida métrica —ancho y perfil, sin el aro—? «225 70»,
+ * «hola 225/70», «llantas 225x70» → `{ ancho: 225, perfil: 70 }`.
+ *
+ * Solo cuando no hay NINGUNA medida completa en el mensaje y lo demás no dice
+ * nada (saludo, cortesía, «llantas», «precio»). El ancho tiene que parecer un
+ * ancho (135 a 355, terminado en 5) y el perfil un perfil (25 a 90, de 5 en 5): un
+ * «150 80» de plata no entra. Quien llama decide CUÁNDO vale: solo al abrir la
+ * conversación, no como respuesta a «¿qué números van antes del 16?».
+ */
+export function medidaMetricaIncompleta(texto: string): { ancho: number; perfil: number } | null {
+  if (medidaCanonica(texto)) return null;
+  const palabras = normalizar(texto).split(" ").filter(Boolean);
+  if (!palabras.filter((p) => !/\d/.test(p)).every(esPalabraSinDato)) return null;
+  const numeros = palabras.filter((p) => /\d/.test(p)).join(" ");
+  const partes = /^(\d{3})\s*x?\s*(\d{2})$/.exec(numeros);
+  if (!partes) return null;
+  const ancho = Number(partes[1]);
+  const perfil = Number(partes[2]);
+  if (ancho < 135 || ancho > 355 || ancho % 10 !== 5) return null;
+  if (perfil < 25 || perfil > 90 || perfil % 5 !== 0) return null;
+  return { ancho, perfil };
+}
+
+/**
+ * «Me falta un numerito de la medida. ¿Es 225/70R16 o 225/75R16? Si prefiere,
+ * mándeme una foto del costado de la llanta.»
+ *
+ * `candidatas` son las medidas completas que el catálogo sí tiene con ese ancho
+ * y ese perfil (las arma `services/primerMensajeConMedida.ts`). Con dos se
+ * pregunta cuál; con una, si es esa; sin ninguna, se dice qué número falta.
+ */
+export function preguntaDeMedidaIncompleta(
+  incompleta: { ancho: number; perfil: number },
+  candidatas: readonly string[],
+): string {
+  const foto = "Si prefiere, mándeme una foto del costado de la llanta.";
+  const [una, otra] = candidatas;
+  if (una && otra) return `Me falta un numerito de la medida. ¿Es ${una} o ${otra}? ${foto}`;
+  if (una) return `Me falta un numerito de la medida. ¿Es ${una}? ${foto}`;
+  return `Me falta un numerito de la medida: el del aro, el que va después de la R (${incompleta.ancho}/${incompleta.perfil}R__). ¿Me lo dice? ${foto}`;
 }

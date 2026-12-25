@@ -5,7 +5,7 @@
  * cliente vuelve a escribir, y la compra que saca al cliente sin que nadie toque nada.
  */
 import { describe, expect, it } from "vitest";
-import { clasificar, puntaje, temperatura, TOPE_DIARIO, type FilaParaCerrar } from "../src/domain/paraCerrar.js";
+import { clasificar, leFaltaLlanta, puntaje, temperatura, TOPE_DIARIO, type FilaParaCerrar } from "../src/domain/paraCerrar.js";
 
 // Sábado 24-oct-2026, 13:15 en Quito.
 const AHORA = new Date("2026-10-24T18:15:00Z");
@@ -181,5 +181,50 @@ describe("lo que atiende un asesor va primero (Manuel, 21-nov: «que no se les p
   it("sin el dato (filas viejas), nadie se marca como del asesor", () => {
     const r = clasificar([fila()], AHORA);
     expect(r.paraCerrar[0].atiendeAsesor).toBe(false);
+  });
+});
+
+/**
+ * R-12 / R-13 (checklist v3, Joaquín 22-dic-2026): un cliente dio día y todavía
+ * no eligió llanta. No tenía cotización, así que no salía en ninguna lista y
+ * nadie lo esperaba. Ahora entra, y la tarjeta dice qué falta.
+ */
+describe("con día confirmado y sin llanta elegida", () => {
+  const sinLlanta = (p: Partial<FilaParaCerrar> = {}) =>
+    fila({ medida: null, llantas: "", total: 0, local: "", visita: new Date("2026-10-26T15:00:00Z"), faltaLlanta: true, ...p });
+
+  it("entra a Para cerrar con su día y avisa que falta la llanta", () => {
+    const r = clasificar([sinLlanta()], AHORA);
+    expect(r.paraCerrar).toHaveLength(1);
+    expect(r.paraCerrar[0]).toMatchObject({ ticketId: 1, faltaLlanta: true, total: 0, llantas: "" });
+    expect(r.paraCerrar[0].visita?.slice(0, 10)).toBe("2026-10-26");
+  });
+
+  it("el aviso viaja con el cliente a Empujando, Pospuestos y el Archivo", () => {
+    const empujando = clasificar([sinLlanta({ ultimoCliente: horas(30), ultimoAsesor: horas(2) })], AHORA).empujando[0];
+    const pospuesto = clasificar([sinLlanta({ pospuestoHasta: dias(-3), pospuestoEn: horas(1) })], AHORA).pospuestosLista[0];
+    const archivado = clasificar([sinLlanta({ ultimoCliente: dias(15) })], AHORA).archivo[0];
+    expect(empujando.faltaLlanta).toBe(true);
+    expect(pospuesto.faltaLlanta).toBe(true);
+    expect(archivado.faltaLlanta).toBe(true);
+  });
+
+  it("quien ya tiene cotización no lleva el aviso", () => {
+    expect(clasificar([fila()], AHORA).paraCerrar[0].faltaLlanta).toBe(false);
+  });
+
+  it("el puntaje no se rompe sin valor: es un número y la cita cerca lo sube", () => {
+    const sinValor = puntaje(sinLlanta({ total: Number.NaN }), AHORA);
+    expect(Number.isFinite(sinValor)).toBe(true);
+    expect(puntaje(sinLlanta(), AHORA)).toBe(sinValor);
+    // Viene pasado mañana y vale $0: igual va antes que uno de $300 sin día.
+    expect(sinValor).toBeGreaterThan(puntaje(fila({ total: 300, ultimoCliente: horas(3) }), AHORA));
+  });
+
+  it("falta la llanta si no hay cotización en esta visita, o si la cotización no dice cuál", () => {
+    expect(leFaltaLlanta({ tieneCotizacion: false, medida: "265/65R17", llantas: "" })).toBe(true);
+    expect(leFaltaLlanta({ tieneCotizacion: true, medida: null, llantas: "" })).toBe(true);
+    expect(leFaltaLlanta({ tieneCotizacion: true, medida: "265/65R17", llantas: "4× GENERAL GRABBER" })).toBe(false);
+    expect(leFaltaLlanta({ tieneCotizacion: true, medida: null, llantas: "4× GENERAL GRABBER" })).toBe(false);
   });
 });

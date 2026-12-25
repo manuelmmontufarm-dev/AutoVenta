@@ -19,8 +19,19 @@ import { ETAPAS, ETAPA_META, TODOS, type Etapa, type FinalStage, type Ticket } f
 import { clienteConTelefono, horaLista, money, relTime } from "../lib/format";
 import { NombreCliente } from "../components/cliente";
 import { navigate } from "../router";
-import { useHub, useNow } from "../store";
+import { mesEnCurso, useHub, useNow } from "../store";
+import { useNegocio } from "../data/negocio";
+import { useReactivacion } from "../data/reactivacion";
+import {
+  COLUMNAS, ESCOGIO_SUCURSAL, META_ESCOGIO_SUCURSAL, SIN_FILTROS, SIN_SUCURSAL,
+  columnaDe, etapaAlSoltar, hayFiltros, partirPorLocal, pasaFiltros,
+  type Columna, type Filtros, type FiltroFecha, type FiltroMonto, type LocalDelTablero,
+} from "../lib/tablero";
 import { CerrarSheet } from "./TicketDetail";
+
+/** Nombre, corto y descripción de una columna: las cinco etapas y la derivada «Escogió sucursal». */
+const metaDeColumna = (c: Columna) => (c === ESCOGIO_SUCURSAL ? META_ESCOGIO_SUCURSAL : ETAPA_META[c]);
+const vacioPorColumna = <T,>(valor: () => T) => Object.fromEntries(COLUMNAS.map((c) => [c, valor()])) as Record<Columna, T>;
 
 /**
  * ¿Pantalla táctil chica? El drag & drop con el dedo se confunde con el
@@ -66,15 +77,24 @@ function Tarjeta({ ticket, now, arrastrando = false, onMover }: { ticket: Ticket
         {asesor && <MarcaAsesor />}
       </div>
       <span className={`truncate text-[12px] leading-[1.4] ${espera ? "text-text" : "text-text2"}`}>{ticket.ultimoMensaje}</span>
-      {(ticket.cotizacion || onMover) && (
+      {/* Monto y cuántas veces le escribió una persona (el bot no cuenta). */}
+      {(ticket.cotizacion || ticket.intentos !== undefined) && (
         <div className="flex items-baseline justify-between gap-3">
           <span className="tnum font-mono text-[12px] text-text2">{ticket.cotizacion ? money(ticket.cotizacion.total) : ""}</span>
-          {onMover && (
-            <button onClick={(e) => { e.stopPropagation(); onMover(); }} className="text-[12px] font-medium text-signal">
-              Mover de etapa
-            </button>
+          {ticket.intentos !== undefined && (
+            <span
+              className={`tnum shrink-0 text-[11.5px] ${ticket.intentos === 0 ? "text-text2" : "font-medium text-text"}`}
+              title="Mensajes que le escribió un asesor en esta venta. Los del bot no cuentan."
+            >
+              {ticket.intentos} intento{ticket.intentos === 1 ? "" : "s"}
+            </span>
           )}
         </div>
+      )}
+      {onMover && (
+        <button onClick={(e) => { e.stopPropagation(); onMover(); }} className="self-end text-[12px] font-medium text-signal">
+          Mover de etapa
+        </button>
       )}
     </div>
   );
@@ -100,10 +120,14 @@ function TarjetaArrastrable({ ticket, now, movil, onMover }: { ticket: Ticket; n
 
 /* ── Un carril: la caja se desplaza por dentro, la pantalla no crece ── */
 
-function Carril({ grupo, etapa, tickets, now, movil, onMover, className = "" }: {
-  grupo: string; etapa: Etapa; tickets: Ticket[]; now: number; movil: boolean; onMover: (t: Ticket) => void; className?: string;
+function Carril({ grupo, etapa, tickets, now, movil, onMover, locales, className = "" }: {
+  grupo: string; etapa: Columna; tickets: Ticket[]; now: number; movil: boolean; onMover: (t: Ticket) => void;
+  /** Solo en «Escogió sucursal» con más de un local: la columna se parte por local. */
+  locales?: readonly LocalDelTablero[];
+  className?: string;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${grupo}:${etapa}`, disabled: movil });
+  const partes = etapa === ESCOGIO_SUCURSAL && locales && locales.length > 1 ? partirPorLocal(tickets, locales) : null;
   return (
     <div
       ref={setNodeRef}
@@ -111,8 +135,19 @@ function Carril({ grupo, etapa, tickets, now, movil, onMover, className = "" }: 
       className={`flex min-h-0 flex-col gap-2 overflow-y-auto rounded-[8px] border p-2 transition-colors ${isOver ? "border-signal bg-signal-tint" : "border-line bg-black/[.025]"} ${className}`}
       style={{ scrollbarGutter: "stable" }}
     >
-      {tickets.map((t) => <TarjetaArrastrable key={t.id} ticket={t} now={now} movil={movil} onMover={onMover} />)}
-      {tickets.length === 0 && <span className="px-1.5 py-2.5 text-[12px] text-text2">Nadie aquí</span>}
+      {partes
+        ? partes.map((parte) => (
+          <div key={parte.local} className="flex shrink-0 flex-col gap-2" data-local={parte.local}>
+            <div className="flex items-baseline justify-between gap-2 px-1 pt-1">
+              <span className={`truncate text-[11.5px] font-semibold ${parte.local === SIN_SUCURSAL ? "text-text2" : ""}`}>{parte.local}</span>
+              <span className="tnum font-mono text-[11px] text-text2">{parte.tickets.length}</span>
+            </div>
+            {parte.tickets.map((t) => <TarjetaArrastrable key={t.id} ticket={t} now={now} movil={movil} onMover={onMover} />)}
+            {parte.tickets.length === 0 && <span className="px-1.5 pb-1 text-[12px] text-text2">Nadie aquí</span>}
+          </div>
+        ))
+        : tickets.map((t) => <TarjetaArrastrable key={t.id} ticket={t} now={now} movil={movil} onMover={onMover} />)}
+      {!partes && tickets.length === 0 && <span className="px-1.5 py-2.5 text-[12px] text-text2">Nadie aquí</span>}
     </div>
   );
 }
@@ -120,21 +155,21 @@ function Carril({ grupo, etapa, tickets, now, movil, onMover, className = "" }: 
 /* ── La barra de etapas: cuántos hay en cada una, de izquierda a derecha ── */
 
 function BarraEtapas({ porEtapa, esperan, total, movil, seleccion, onSeleccionar, className = "" }: {
-  porEtapa: Record<Etapa, number>; esperan?: Record<Etapa, number>; total: number; movil: boolean; seleccion?: Etapa; onSeleccionar?: (e: Etapa) => void; className?: string;
+  porEtapa: Record<Columna, number>; esperan?: Record<Columna, number>; total: number; movil: boolean; seleccion?: Columna; onSeleccionar?: (e: Columna) => void; className?: string;
 }) {
   return (
-    <div className={`grid grid-cols-5 overflow-hidden rounded-[10px] border border-line bg-surface ${className}`}>
-      {ETAPAS.map((e, i) => {
+    <div className={`grid grid-cols-6 overflow-hidden rounded-[10px] border border-line bg-surface ${className}`}>
+      {COLUMNAS.map((e, i) => {
         const n = porEtapa[e];
         const urgentes = esperan?.[e] ?? 0;
         const pct = total > 0 ? Math.round((n / total) * 100) : 0;
-        const meta = ETAPA_META[e];
+        const meta = metaDeColumna(e);
         const activa = movil && seleccion === e;
         // El tinte va en la etapa que tiene a alguien esperando respuesta, no
         // en cada tarjeta: así el ojo encuentra dónde mirar sin que el tablero
         // entero se pinte de rojo.
         const caliente = !movil && urgentes > 0;
-        const borde = i < ETAPAS.length - 1 ? "border-r border-line" : "";
+        const borde = i < COLUMNAS.length - 1 ? "border-r border-line" : "";
         if (movil) {
           return (
             <button
@@ -151,10 +186,11 @@ function BarraEtapas({ porEtapa, esperan, total, movil, seleccion, onSeleccionar
           );
         }
         return (
-          <div key={e} className={`flex flex-col gap-2 px-4 pt-3 pb-3.5 ${borde} ${caliente ? "bg-signal-tint" : ""}`} title={meta.descripcion}>
+          <div key={e} className={`flex min-w-0 flex-col gap-2 px-3.5 pt-3 pb-3.5 ${borde} ${caliente ? "bg-signal-tint" : ""}`} title={meta.descripcion}>
             <div className="flex items-baseline justify-between gap-3">
-              <span className="truncate text-[13px] font-semibold">{meta.nombre}</span>
-              <span className={`tnum font-mono text-[20px] font-medium ${caliente ? "text-signal" : ""}`}>{n}</span>
+              {/* Seis columnas: el nombre largo parte en dos renglones en vez de cortarse. */}
+              <span className="text-[12.5px] leading-[1.25] font-semibold">{meta.nombre}</span>
+              <span className={`tnum font-mono text-[20px] leading-none font-medium ${caliente ? "text-signal" : ""}`}>{n}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <div className="h-1 flex-1 overflow-hidden rounded-[2px] bg-black/10"><div className={`h-full ${caliente ? "bg-signal" : "bg-text"}`} style={{ width: `${pct}%` }} /></div>
@@ -375,45 +411,150 @@ function MoverSheet({ ticket, onMover, onCerrarTicket, onCancelar }: {
   );
 }
 
-/* ── Un tablero: título, y los cinco carriles ── */
+/* ── «Necesita asesor»: quién espera a una persona, arriba de todo ── */
 
-function Tablero({ grupo, titulo, sub, tickets, porEtapa, now, movil, onMover }: {
-  grupo: string; titulo: string; sub: string; tickets: Ticket[]; porEtapa: Record<Etapa, Ticket[]>; now: number; movil: boolean; onMover: (t: Ticket) => void;
+function NecesitaAsesor({ tickets, now, className = "" }: { tickets: Ticket[]; now: number; className?: string }) {
+  if (tickets.length === 0) {
+    return (
+      <p className={`rounded-[8px] border border-line bg-surface px-3.5 py-2 text-[12px] text-text2 ${className}`} data-necesita-asesor="0">
+        <span className="font-semibold text-text">Necesita asesor</span> · nadie está esperando a una persona
+      </p>
+    );
+  }
+  return (
+    <section className={`shrink-0 rounded-[8px] border border-signal/40 bg-signal-tint px-3 pt-2 pb-2.5 ${className}`} data-necesita-asesor={tickets.length}>
+      <div className="flex items-baseline gap-2.5 px-0.5 pb-1.5">
+        <span className="text-[13px] font-semibold text-signal">Necesita asesor</span>
+        <span className="text-[12px] text-text2">pidieron hablar con una persona o esperan su respuesta</span>
+        <span className="tnum ml-auto font-mono text-[12px] font-semibold text-signal">{tickets.length}</span>
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-0.5">
+        {tickets.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => navigate(`ticket/${t.id}`)}
+            className="flex w-[264px] shrink-0 flex-col gap-1 rounded-[8px] border border-line bg-surface px-3 py-2 text-left hover:border-signal"
+          >
+            <NombreCliente nombre={t.nombre} telefono={t.telefono} enFila className="text-[13px] font-semibold" telClassName="text-[11.5px]" />
+            <span className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[12px] text-text2">{t.medida ?? "Sin medida"}</span>
+              <span className="tnum font-mono text-[11px] font-medium text-signal">espera desde {relTime(t.ultimaActividad, now)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ── Filtros del tablero: fecha, monto, medida, sucursal y días sin respuesta ── */
+
+const SELECTOR = "h-8 rounded-[6px] border border-line bg-surface px-2 text-[12.5px] outline-none focus:border-signal";
+
+function BarraDeFiltros({ filtros, onCambio, locales, visibles, total, className = "" }: {
+  filtros: Filtros; onCambio: (f: Filtros) => void; locales: readonly LocalDelTablero[]; visibles: number; total: number; className?: string;
+}) {
+  const activos = hayFiltros(filtros);
+  return (
+    <div className={`flex flex-wrap items-center gap-2 ${className}`} role="group" aria-label="Filtros del tablero">
+      <select className={SELECTOR} aria-label="Filtrar por fecha" value={filtros.fecha} onChange={(e) => onCambio({ ...filtros, fecha: e.target.value as FiltroFecha })}>
+        <option value="todo">Fecha: todo el mes</option>
+        <option value="hoy">Movidos hoy</option>
+        <option value="7">Últimos 7 días</option>
+        <option value="15">Últimos 15 días</option>
+      </select>
+      <select className={SELECTOR} aria-label="Filtrar por monto" value={filtros.monto} onChange={(e) => onCambio({ ...filtros, monto: e.target.value as FiltroMonto })}>
+        <option value="todos">Monto: cualquiera</option>
+        <option value="hasta200">Hasta $200</option>
+        <option value="200a500">$200 a $500</option>
+        <option value="mas500">Más de $500</option>
+        <option value="sin">Sin cotización</option>
+      </select>
+      <input
+        className={`${SELECTOR} w-[132px]`}
+        aria-label="Filtrar por medida"
+        placeholder="Medida: 205/55R16"
+        value={filtros.medida}
+        onChange={(e) => onCambio({ ...filtros, medida: e.target.value })}
+      />
+      {locales.length > 1 && (
+        <select className={SELECTOR} aria-label="Filtrar por sucursal" value={filtros.sucursal} onChange={(e) => onCambio({ ...filtros, sucursal: e.target.value })}>
+          <option value="">Sucursal: todas</option>
+          {locales.map((l) => <option key={l.nombreCorto} value={l.nombreCorto}>{l.nombreCorto}</option>)}
+          <option value={SIN_SUCURSAL}>{SIN_SUCURSAL}</option>
+        </select>
+      )}
+      <select className={SELECTOR} aria-label="Filtrar por días sin respuesta" value={filtros.dias} onChange={(e) => onCambio({ ...filtros, dias: Number(e.target.value) })}>
+        <option value={0}>Días sin respuesta: cualquiera</option>
+        <option value={1}>1 día o más sin contestar</option>
+        <option value={3}>3 días o más sin contestar</option>
+        <option value={7}>7 días o más sin contestar</option>
+        <option value={15}>15 días o más sin contestar</option>
+      </select>
+      {activos && (
+        <>
+          <span className="tnum text-[12px] text-text2">{visibles} de {total}</span>
+          <button onClick={() => onCambio(SIN_FILTROS)} className="text-[12px] font-medium text-signal underline underline-offset-[3px]">Quitar filtros</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ── Un tablero: título, y los seis carriles ── */
+
+function Tablero({ grupo, titulo, sub, tickets, porEtapa, now, movil, onMover, locales }: {
+  grupo: string; titulo: string; sub: string; tickets: Ticket[]; porEtapa: Record<Columna, Ticket[]>; now: number; movil: boolean; onMover: (t: Ticket) => void;
+  locales: readonly LocalDelTablero[];
 }) {
   // Cada tablero cuenta lo suyo: así se ve la diferencia entre lo que el bot
   // todavía puede atender y lo que ya es de ustedes.
-  const conteo = Object.fromEntries(ETAPAS.map((e) => [e, porEtapa[e].length])) as Record<Etapa, number>;
-  const esperan = Object.fromEntries(ETAPAS.map((e) => [e, porEtapa[e].filter((t) => t.sinLeer > 0).length])) as Record<Etapa, number>;
+  const conteo = Object.fromEntries(COLUMNAS.map((e) => [e, porEtapa[e].length])) as Record<Columna, number>;
+  const esperan = Object.fromEntries(COLUMNAS.map((e) => [e, porEtapa[e].filter((t) => t.sinLeer > 0).length])) as Record<Columna, number>;
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-2.5">
+    <section className="flex min-h-[300px] flex-1 flex-col gap-2.5">
       <div className="flex items-baseline gap-2.5 px-0.5">
         <span className="text-[13px] font-semibold">{titulo}</span>
         <span className="text-[12px] text-text2">{sub}</span>
         <span className="tnum ml-auto font-mono text-[12px] text-text2">{tickets.length} tickets</span>
       </div>
       <BarraEtapas porEtapa={conteo} esperan={esperan} total={tickets.length} movil={false} />
-      <div className="grid min-h-0 flex-1 grid-cols-5 gap-3">
-        {ETAPAS.map((e) => <Carril key={e} grupo={grupo} etapa={e} tickets={porEtapa[e]} now={now} movil={movil} onMover={onMover} />)}
+      <div className="grid min-h-0 flex-1 grid-cols-6 gap-2.5">
+        {COLUMNAS.map((e) => <Carril key={e} grupo={grupo} etapa={e} tickets={porEtapa[e]} now={now} movil={movil} onMover={onMover} locales={locales} />)}
       </div>
     </section>
   );
 }
 
 export function Pipeline() {
-  const { tickets, moverEtapa, refrescar, finalStage } = useHub();
+  const { tickets, moverEtapa, refrescar, finalStage, dataMode } = useHub();
   const mes = useHub((s) => s.mes);
   const ticketsDelMes = useHub((s) => s.ticketsDelMes);
   const verMes = useHub((s) => s.verMes);
   const cerrar = useHub((s) => s.cerrar);
   const now = useNow();
   const movil = useEsMovil();
+  const negocio = useNegocio();
+  const locales: readonly LocalDelTablero[] = negocio.locales;
+  const reactivacion = useReactivacion((s) => s.datos);
+  const cargarReactivacion = useReactivacion((s) => s.cargar);
   const [activo, setActivo] = useState<Ticket | null>(null);
   const [cerrando, setCerrando] = useState<Ticket | null>(null);
   const [moviendo, setMoviendo] = useState<Ticket | null>(null);
   const [verFinal, setVerFinal] = useState(false);
-  const [etapaMovil, setEtapaMovil] = useState<Etapa | null>(null);
+  const [etapaMovil, setEtapaMovil] = useState<Columna | null>(null);
+  const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+
+  // Quién está en Reactivación: se vuelve a pedir cuando cambia la lista de tickets.
+  useEffect(() => { if (dataMode === "real") void cargarReactivacion({ siHaceFalta: true }); }, [dataMode, tickets, cargarReactivacion]);
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), 7000);
+    return () => clearTimeout(t);
+  }, [aviso]);
 
   /**
    * El tablero del mes elegido. Un mes PASADO llega ya filtrado del servidor
@@ -433,10 +574,40 @@ export function Pipeline() {
     return tickets.filter((t) => dentro(t.creadoEn) || dentro(t.ultimaActividad));
   }, [tickets, ticketsDelMes, mes]);
 
-  const abiertos = useMemo(() => delMes.filter((t) => t.estado === "abierto"), [delMes]);
-  // Trabajo vivo que el filtro está tapando: el tablero no lo muestra, pero
-  // no puede callarlo.
-  const abiertosOcultos = mes === TODOS ? 0 : tickets.filter((t) => t.estado === "abierto").length - abiertos.length;
+  /**
+   * En el mes en curso, los clientes de meses anteriores que no compraron no
+   * van en el tablero aunque un asesor les haya escrito este mes: se trabajan
+   * en Reactivación hasta que el cliente contesta (ahí vuelven solos).
+   */
+  const enReactivacion = useMemo(
+    () => new Set(mes === mesEnCurso() ? (reactivacion?.clientes ?? []).map((c) => c.ticketId) : []),
+    [reactivacion, mes],
+  );
+
+  const abiertosDelMes = useMemo(
+    () => delMes.filter((t) => t.estado === "abierto" && !enReactivacion.has(t.id)),
+    [delMes, enReactivacion],
+  );
+  const abiertos = useMemo(
+    () => abiertosDelMes.filter((t) => pasaFiltros(t, filtros, now, locales)),
+    [abiertosDelMes, filtros, now, locales],
+  );
+  // Trabajo vivo que el mes está tapando y que tampoco está en Reactivación
+  // (no llegó a cotización): el tablero no lo muestra, pero no puede callarlo.
+  const abiertosOcultos = useMemo(() => {
+    if (mes === TODOS) return 0;
+    const visibles = new Set(abiertosDelMes.map((t) => t.id));
+    return tickets.filter((t) => t.estado === "abierto" && !visibles.has(t.id) && !enReactivacion.has(t.id)).length;
+  }, [tickets, abiertosDelMes, enReactivacion, mes]);
+
+  // «Necesita asesor» no depende del mes ni de los filtros: quien espera a una
+  // persona se ve siempre, el que más lleva esperando primero.
+  const necesitanAsesor = useMemo(
+    () => tickets
+      .filter((t) => t.estado === "abierto" && t.necesitaAsesor)
+      .sort((a, b) => a.ultimaActividad.localeCompare(b.ultimaActividad)),
+    [tickets],
+  );
 
   // La ventana de 24 h de WhatsApp parte el tablero en dos: dentro, el bot
   // todavía puede contestar texto libre; fuera, Meta lo prohíbe y el caso es
@@ -451,20 +622,21 @@ export function Pipeline() {
   }, [abiertos, now]);
 
   const agrupar = (lista: Ticket[]) => {
-    const mapa = Object.fromEntries(ETAPAS.map((e) => [e, [] as Ticket[]])) as Record<Etapa, Ticket[]>;
-    for (const t of lista) mapa[t.etapa].push(t);
+    const mapa = vacioPorColumna<Ticket[]>(() => []);
+    // La columna se calcula: «Escogió sucursal» no es una etapa de la base.
+    for (const t of lista) (mapa[columnaDe(t, locales)] ??= []).push(t);
     // Dentro de cada carril: primero lo que atiende un asesor (que no se pierda
     // entre las del bot), y en cada grupo, quien espera respuesta.
     const peso = (t: Ticket) => (t.atiende === "humano" ? 2 : 0) + (t.sinLeer > 0 ? 1 : 0);
-    for (const e of ETAPAS) mapa[e].sort((a, b) => peso(b) - peso(a));
+    for (const e of COLUMNAS) mapa[e].sort((a, b) => peso(b) - peso(a));
     return mapa;
   };
-  const porEtapaEnVentana = useMemo(() => agrupar(enVentana), [enVentana]);
-  const porEtapaFuera = useMemo(() => agrupar(fueraVentana), [fueraVentana]);
-  const conteo = useMemo(() => Object.fromEntries(ETAPAS.map((e) => [e, porEtapaEnVentana[e].length + porEtapaFuera[e].length])) as Record<Etapa, number>, [porEtapaEnVentana, porEtapaFuera]);
+  const porEtapaEnVentana = useMemo(() => agrupar(enVentana), [enVentana, locales]);
+  const porEtapaFuera = useMemo(() => agrupar(fueraVentana), [fueraVentana, locales]);
+  const conteo = useMemo(() => Object.fromEntries(COLUMNAS.map((e) => [e, porEtapaEnVentana[e].length + porEtapaFuera[e].length])) as Record<Columna, number>, [porEtapaEnVentana, porEtapaFuera]);
 
   // En el teléfono se mira una etapa a la vez: arranca en la más poblada.
-  const etapaSel: Etapa = etapaMovil ?? (ETAPAS.reduce((mejor, e) => (conteo[e] > conteo[mejor] ? e : mejor), ETAPAS[0]));
+  const etapaSel: Columna = etapaMovil ?? (COLUMNAS.reduce((mejor, e) => (conteo[e] > conteo[mejor] ? e : mejor), COLUMNAS[0]));
 
   function onDragStart(ev: DragStartEvent) {
     setActivo(abiertos.find((t) => t.id === ev.active.id) ?? null);
@@ -479,17 +651,31 @@ export function Pipeline() {
       setCerrando(ticket);
       return;
     }
-    const destino = bruto.includes(":") ? bruto.split(":")[1] : bruto;
-    if (ETAPAS.includes(destino as Etapa) && destino !== ticket.etapa) {
-      void moverEtapa(ticket.id, destino as Etapa);
+    const destino = (bruto.includes(":") ? bruto.split(":")[1] : bruto) as Columna;
+    if (!COLUMNAS.includes(destino) || destino === columnaDe(ticket, locales)) return;
+    // Mover a mano guarda una etapa real: las dos últimas columnas son la misma
+    // etapa, y en cuál cae la tarjeta lo decide si ya hay día y sucursal.
+    const etapa = etapaAlSoltar(destino);
+    if (etapa !== ticket.etapa) {
+      void moverEtapa(ticket.id, etapa);
+    }
+    const caera = columnaDe({ ...ticket, etapa }, locales);
+    if (caera !== destino) {
+      setAviso(destino === "seguimiento_venta"
+        ? "Pasa a «Seguimiento hasta venta» sola, cuando el cliente confirma el día y la sucursal. Mientras tanto queda en «Escogió sucursal»."
+        : `Esta tarjeta queda en «${metaDeColumna(caera).nombre}»: «Escogió sucursal» es para quien eligió local y todavía no dijo el día.`);
     }
   }
 
   const sub = `${abiertos.length} tickets abiertos${mes !== TODOS ? ` en ${etiquetaDeMes(mes, { corta: true })}` : ""}, de izquierda a derecha según avanzan`;
+  const porRecuperar = reactivacion?.porRecuperar.clientes ?? 0;
 
   const acciones: ReactNode = (
     <>
       <SelectorDeMes />
+      <button onClick={() => navigate("reactivacion")} className="btn-quiet h-9 rounded-[6px] px-3 text-[13px]" title="Clientes de meses anteriores que cotizaron y no compraron">
+        Reactivación{porRecuperar > 0 && <span className="tnum ml-1.5 font-mono text-text2">{porRecuperar}</span>}
+      </button>
       <AccionesPuestaAlDia onListo={() => void refrescar()} />
       {finalStage && (
         <button onClick={() => setVerFinal(true)} className="btn-quiet h-9 rounded-[6px] px-3 text-[13px]">
@@ -504,12 +690,27 @@ export function Pipeline() {
       <div className="hidden md:block">
         <PageHeader titulo="Pipeline" sub={sub}>{acciones}</PageHeader>
       </div>
-      {abiertosOcultos > 0 && (
+      {(enReactivacion.size > 0 || abiertosOcultos > 0) && (
         <p className="mx-4 mb-3 text-[12px] text-text2 md:mx-8 md:-mt-2 md:mb-3">
-          {abiertosOcultos} abiertos de otros meses no se ven con este filtro; siguen abiertos.{" "}
-          <button onClick={() => void verMes(TODOS)} className="font-medium text-signal underline underline-offset-[3px]">Ver todos</button>
+          {enReactivacion.size > 0 && (
+            <>
+              {enReactivacion.size} cliente{enReactivacion.size === 1 ? "" : "s"} de meses anteriores que no compraron {enReactivacion.size === 1 ? "está" : "están"} en{" "}
+              <button onClick={() => navigate("reactivacion")} className="font-medium text-signal underline underline-offset-[3px]">Reactivación</button>
+              , no en este tablero.{" "}
+            </>
+          )}
+          {abiertosOcultos > 0 && (
+            <>
+              {abiertosOcultos === 1 ? "1 abierto" : `${abiertosOcultos} abiertos`} de otros meses{enReactivacion.size > 0 ? " sin cotización" : ""} no se {abiertosOcultos === 1 ? "ve" : "ven"} con este filtro; {abiertosOcultos === 1 ? "sigue abierto" : "siguen abiertos"}.{" "}
+              <button onClick={() => void verMes(TODOS)} className="font-medium text-signal underline underline-offset-[3px]">Ver todos</button>
+            </>
+          )}
         </p>
       )}
+
+      <NecesitaAsesor tickets={necesitanAsesor} now={now} className="mx-4 mb-3 md:mx-8" />
+      <BarraDeFiltros className="mx-4 mb-3 md:mx-8" filtros={filtros} onCambio={setFiltros} locales={locales} visibles={abiertos.length} total={abiertosDelMes.length} />
+      {aviso && <p className="mx-4 mb-3 rounded-[6px] border border-line bg-surface px-3 py-2 text-[12px] md:mx-8" role="status">{aviso}</p>}
 
       {movil && <BarraEtapas className="mx-4 mb-3" porEtapa={conteo} total={abiertos.length} movil seleccion={etapaSel} onSeleccionar={setEtapaMovil} />}
 
@@ -519,25 +720,26 @@ export function Pipeline() {
           <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
             <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-0.5 [&>*]:shrink-0">{acciones}</div>
             <div className="flex items-baseline justify-between px-0.5 pb-2">
-              <span className="text-[13px] font-semibold">{ETAPA_META[etapaSel].corto} · dentro de 24 h</span>
+              <span className="text-[13px] font-semibold">{metaDeColumna(etapaSel).corto} · dentro de 24 h</span>
               <span className="tnum text-[12px] text-text2">{porEtapaEnVentana[etapaSel].length} tickets</span>
             </div>
-            <Carril grupo="viva" etapa={etapaSel} tickets={porEtapaEnVentana[etapaSel]} now={now} movil onMover={setMoviendo} className="flex-1" />
+            <Carril grupo="viva" etapa={etapaSel} tickets={porEtapaEnVentana[etapaSel]} now={now} movil onMover={setMoviendo} locales={locales} className="flex-1" />
             <div className="flex items-baseline justify-between px-0.5 pt-3 pb-2">
-              <span className="text-[13px] font-semibold">{ETAPA_META[etapaSel].corto} · fuera de 24 h</span>
+              <span className="text-[13px] font-semibold">{metaDeColumna(etapaSel).corto} · fuera de 24 h</span>
               <span className="tnum text-[12px] text-text2">{porEtapaFuera[etapaSel].length} tickets · sólo ustedes</span>
             </div>
-            <Carril grupo="cerrada" etapa={etapaSel} tickets={porEtapaFuera[etapaSel]} now={now} movil onMover={setMoviendo} className="h-[132px] shrink-0" />
+            <Carril grupo="cerrada" etapa={etapaSel} tickets={porEtapaFuera[etapaSel]} now={now} movil onMover={setMoviendo} locales={locales} className="h-[132px] shrink-0" />
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-4 px-8 pb-8">
-            <Tablero grupo="viva" titulo="Dentro de 24 h" sub="el bot todavía puede contestar" tickets={enVentana} porEtapa={porEtapaEnVentana} now={now} movil={false} onMover={setMoviendo} />
-            <Tablero grupo="cerrada" titulo="Fuera de 24 h" sub="sólo contestan ustedes; WhatsApp ya no deja escribir al bot" tickets={fueraVentana} porEtapa={porEtapaFuera} now={now} movil={false} onMover={setMoviendo} />
+          /* Con poca altura la página se desplaza: cada tablero conserva carriles legibles. */
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-8 pb-8">
+            <Tablero grupo="viva" titulo="Dentro de 24 h" sub="el bot todavía puede contestar" tickets={enVentana} porEtapa={porEtapaEnVentana} now={now} movil={false} onMover={setMoviendo} locales={locales} />
+            <Tablero grupo="cerrada" titulo="Fuera de 24 h" sub="sólo contestan ustedes; WhatsApp ya no deja escribir al bot" tickets={fueraVentana} porEtapa={porEtapaFuera} now={now} movil={false} onMover={setMoviendo} locales={locales} />
           </div>
         )}
         {!movil && <ZonaCierre visible={activo !== null} />}
         <DragOverlay dropAnimation={{ duration: 180 }}>
-          {activo && <div className="w-60"><Tarjeta ticket={activo} now={now} arrastrando /></div>}
+          {activo && <div className="w-52"><Tarjeta ticket={activo} now={now} arrastrando /></div>}
         </DragOverlay>
       </DndContext>
 

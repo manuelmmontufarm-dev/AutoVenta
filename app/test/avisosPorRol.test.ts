@@ -93,9 +93,9 @@ describe("Quién recibe cada aviso (niveles por defecto)", () => {
     }
   });
 
-  it("el asesor de local recibe exactamente ventas y visitas", () => {
+  it("el asesor de local recibe exactamente ventas y visitas (y «tu cliente respondió», que va solo a quien escribió)", () => {
     for (const evento of EVENTOS_AVISO) {
-      const esperado = (DEL_MOSTRADOR as readonly string[]).includes(evento);
+      const esperado = (DEL_MOSTRADOR as readonly string[]).includes(evento) || evento === "cliente_respondio";
       expect(recibeEvento("asesor", evento), `asesor y ${evento}`).toBe(esperado);
     }
   });

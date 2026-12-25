@@ -113,7 +113,10 @@ import { tryMedidaIncompleta } from "./services/medidaIncompleta.js";
 import { tryRecomendarConLaPieza } from "./services/recomendarConLaPieza.js";
 import { tryMasOpcionesPorMarca } from "./services/masOpcionesPorMarca.js";
 import { PREGUNTA_TRAS_NO_GRACIAS, tryOtraOpcionTrasNoGracias } from "./services/otraOpcionTrasNoGracias.js";
-import { firstContactReply, isGenericFirstContact, pedidoDeMedidaDelPrimerContacto } from "./domain/firstContact.js";
+import {
+  cabeceraDePrimerContacto, firstContactReply, isGenericFirstContact, medidaMetricaIncompleta, medidaSolaDelPrimerMensaje,
+  pedidoDeMedidaDelPrimerContacto, SALUDO_AL_QUE_VUELVE, SALUDO_CORTO_AL_QUE_VUELVE, yaHabiaEscritoAntes,
+} from "./domain/firstContact.js";
 import { esAperturaDeAnuncio, respuestaDeUbicacionDeEntrada, vistaDeApertura } from "./services/aperturaCorta.js";
 import { despedidaQueCorresponde } from "./domain/cierrePerdido.js";
 import { botonesParaBloque, recortarTitulo, textoDeBoton, type BloqueConBotones } from "./domain/botones.js";
@@ -123,6 +126,9 @@ import { esClienteQueVuelve } from "./domain/clienteQueVuelve.js";
 import { esSoloPregunta } from "./domain/preguntaSola.js";
 import { sql } from "./db/client.js";
 import { presentacionDeApertura } from "./domain/saludo.js";
+import { tryMedidaMetricaIncompleta, tryPrimerMensajeConMedida } from "./services/primerMensajeConMedida.js";
+import { preguntaSiEsUnBot, respuestaDeQueEsUnBot } from "./domain/esUnBot.js";
+import { manejadoresDeLlamada } from "./wa/llamadas.js";
 import { bloqueDelSaludoFijoVigente, clienteEscribioDespuesDe } from "./services/saludoFijo.js";
 import { contieneElPedidoDeMedida } from "./domain/firstContact.js";
 import { algunLocalAbre, esHoraExacta, getStoreHours, localAbre, localAtiendeALaHora } from "./services/settings.js";
@@ -467,12 +473,36 @@ async function atenderTurno(
   // del primer contacto le pedirían la medida de lo que ya compró. Su mensaje
   // lo contesta el agente, con la ficha (domain/fichaDelCicloAnterior.ts).
   const yaComproAntes = (await leerFichaDelCicloAnterior(conversation.id).catch(() => null))?.resultado === "ganado";
-  const clienteQueVuelve = yaComproAntes || esClienteQueVuelve(await ultimoSalienteDeOtroCiclo(conversation.id));
+  const salienteDeOtroCiclo = await ultimoSalienteDeOtroCiclo(conversation.id);
+  const clienteQueVuelve = yaComproAntes || esClienteQueVuelve(salienteDeOtroCiclo);
+  // CHECKLIST V3 (24-dic-2026), R-20 a R-22. El saludo es UNA línea, con buenos
+  // días / tardes / noches de Ecuador y tres versiones que rotan por conversación
+  // y ciclo (`domain/saludoDelDia.ts`). Quien ya había escrito antes —aunque haya
+  // pasado una semana— no recibe la presentación otra vez (R-21); el `/restart`
+  // sí la devuelve, que para eso se pide empezar de cero.
+  const opcionesDelSaludo = { ahora: new Date(), version: conversation.id + conversation.current_cycle };
+  const aperturaDelCiclo = apertura.previousOutbound === null || apertura.previousOutbound === MENSAJE_DE_REINICIO;
+  const yaHabiaEscrito = !yaComproAntes && apertura.previousOutbound !== MENSAJE_DE_REINICIO
+    && yaHabiaEscritoAntes(salienteDeOtroCiclo);
+  const esSaludoPelado = isGenericFirstContact(textoConLinks) || esAperturaDeAnuncio(textoConLinks);
   const isFirstGenericMessage = conversation.stage === "nuevo"
-    && !clienteQueVuelve
-    && (apertura.previousOutbound === null || apertura.previousOutbound === MENSAJE_DE_REINICIO)
+    && !clienteQueVuelve && !yaHabiaEscrito
+    && aperturaDelCiclo
     && saludoPermitido
-    && (isGenericFirstContact(textoConLinks) || esAperturaDeAnuncio(textoConLinks));
+    && esSaludoPelado;
+  // R-21: el «hola» de quien ya nos conoce → «qué gusto saludarle de nuevo».
+  const saludoDeVuelta = conversation.stage === "nuevo" && yaHabiaEscrito
+    && apertura.previousOutbound === null && saludoPermitido && esSaludoPelado;
+  // R-22: el primer mensaje ya trae la medida (sola, con o sin saludo): saludo +
+  // lámina + UNA pregunta, sin modelo. O la trae a medias («225 70»): se pregunta
+  // cuál de las que hay. Ver services/primerMensajeConMedida.ts.
+  const entradaConDato = conversation.stage === "nuevo" && saludoPermitido && !clienteQueVuelve;
+  const medidaDeEntrada = entradaConDato && aperturaDelCiclo ? medidaSolaDelPrimerMensaje(textoConLinks) : null;
+  const medidaAMediasDeEntrada = entradaConDato
+    && (aperturaDelCiclo || contieneElPedidoDeMedida(apertura.previousOutbound ?? ""))
+    && medidaMetricaIncompleta(textoConLinks) !== null;
+  /** El turno abre la conversación con una respuesta fija que ya trae su saludo. */
+  const abreConSaludoFijo = isFirstGenericMessage || Boolean(medidaDeEntrada) || (medidaAMediasDeEntrada && aperturaDelCiclo);
   // Al abrirse la conversación el negocio se presenta ANTES de ponerse a
   // trabajar (decisión de Manuel, 31-ago). Va como mensaje propio y va aquí,
   // antes del agente, porque las herramientas mandan sus piezas —las opciones,
@@ -497,8 +527,8 @@ async function atenderTurno(
         ? anuncioDelSaludo(await getActiveBenefits().catch(() => []), politica.anuncioDelSaludo, negocio.identidadPorDefecto)
         : null)
     : null;
-  const presentadoAntes = saludoPermitido && !clienteQueVuelve
-    && ((!isFirstGenericMessage && apertura.previousOutbound === null) || (isFirstGenericMessage && Boolean(promoDelSaludo)));
+  const presentadoAntes = saludoPermitido && !clienteQueVuelve && !yaHabiaEscrito
+    && ((!abreConSaludoFijo && apertura.previousOutbound === null) || (abreConSaludoFijo && Boolean(promoDelSaludo)));
   // «Dónde las consigo» como primer mensaje (conv 902): el local y después la
   // pregunta de la medida, sin guía (Sprint 3, solo con la apertura corta).
   const ubicacionDeEntrada = conversation.stage === "nuevo" && !clienteQueVuelve && saludoPermitido
@@ -506,7 +536,7 @@ async function atenderTurno(
     ? respuestaDeUbicacionDeEntrada(textoConLinks)
     : null;
   if (presentadoAntes) {
-    const presentacion = presentacionDeApertura(name);
+    const presentacion = presentacionDeApertura(name, opcionesDelSaludo);
     try {
       const sentId = await sendCustomerText(conversation.id, from, presentacion);
       await appendMessage(conversation.id, "assistant", presentacion, sentId, {
@@ -585,6 +615,36 @@ async function atenderTurno(
     await logFunnelEvent(conversation.id, "respuesta_directa", { route: `pregunta_${preguntaTecnica.tema}` }).catch(() => undefined);
   }
   if (citaAceptada) console.log(`📅 Conv ${conversation.id}: «sí» a «¿Le agendo una cita?»: se pregunta el día.`);
+  // «¿ERES UN BOT?» (checklist v3, R-23): la verdad y cómo pedir una persona,
+  // texto fijo. Si además pidió el asesor, el turno ya se cortó arriba.
+  const preguntaPorElBot = !cierreAntesDeHerramientas && !cierreDelTurno && preguntaSiEsUnBot(textoConLinks);
+  // El saludo que encabeza las respuestas fijas de entrada (R-22): nada si el
+  // negocio ya se presentó en este turno (con la promo), el «de nuevo» si ya
+  // nos conocía, o el del día.
+  const saludoDeEntrada = presentadoAntes
+    ? null
+    : yaHabiaEscrito ? SALUDO_CORTO_AL_QUE_VUELVE : cabeceraDePrimerContacto(opcionesDelSaludo);
+  /** Una de las respuestas fijas de entrada salió: no pasa por el Guardián. */
+  let respuestaFijaDeEntrada = false;
+  const primerMensajeConMedida = async (): Promise<string | null> => {
+    if (!medidaDeEntrada) return null;
+    const respuesta = await tryPrimerMensajeConMedida(
+      { conversation, customerPhone: from, customerName: name }, textoConLinks, medidaDeEntrada, saludoDeEntrada,
+    );
+    if (!respuesta) return null;
+    // La lámina recién salió: el turno está en «mostrar», no en cierre.
+    agentContext.faseOperativa = "medida_confirmada";
+    respuestaFijaDeEntrada = respuesta.textoFijo;
+    return respuesta.texto;
+  };
+  const medidaAMedias = async (): Promise<string | null> => {
+    if (!medidaAMediasDeEntrada) return null;
+    const pregunta = await tryMedidaMetricaIncompleta({ conversation }, textoConLinks);
+    if (!pregunta) return null;
+    agentContext.faseOperativa = "medida_confirmada";
+    respuestaFijaDeEntrada = true;
+    return aperturaDelCiclo && saludoDeEntrada ? `${saludoDeEntrada} ${pregunta}` : pregunta;
+  };
   let preciosDeVarias = false;
   const directReply = cierreAntesDeHerramientas || cierreDelTurno
     ? null
@@ -600,11 +660,18 @@ async function atenderTurno(
         ? ubicacionFueraDeCobertura
       : ubicacionDeEntrada
         ? ubicacionDeEntrada
+      : preguntaPorElBot
+        ? respuestaDeQueEsUnBot()
+      : saludoDeVuelta
+        ? SALUDO_AL_QUE_VUELVE
       : isFirstGenericMessage
-      ? (presentadoAntes ? pedidoDeMedidaDelPrimerContacto() : firstContactReply())
+      ? (presentadoAntes ? pedidoDeMedidaDelPrimerContacto() : firstContactReply(opcionesDelSaludo))
+      // R-22: la medida sola en el primer mensaje, o a medias. Sin modelo.
+      : await primerMensajeConMedida()
+        ?? await medidaAMedias()
       // Media medida en pulgadas («MT 30.5 r15»): se pregunta el ancho, sin
       // modelo (12-sep). Va primero: no es una elección ni una cantidad.
-      : (await tryMedidaIncompleta({ conversation }, textoConLinks).then((respuesta) => {
+        ?? (await tryMedidaIncompleta({ conversation }, textoConLinks).then((respuesta) => {
           // Es un turno de medir, no de cierre: sin esto el candado del final le
           // pegaba «¿a cuál local?» detrás de la pregunta del ancho.
           if (respuesta) agentContext.faseOperativa = "medida_confirmada";
@@ -668,6 +735,9 @@ async function atenderTurno(
   if (isFirstGenericMessage) {
     await logFunnelEvent(conversation.id, "respuesta_directa", { route: "first_contact" });
   }
+  if (saludoDeVuelta && directReply === SALUDO_AL_QUE_VUELVE) {
+    await logFunnelEvent(conversation.id, "respuesta_directa", { route: "saludo_de_vuelta" }).catch(() => undefined);
+  }
   const reply = cierreAntesDeHerramientas
     ?? (cierreDelTurno ? respuestaDeCierreDelTurno(cierreDelTurno) : null)
     ?? directReply
@@ -687,6 +757,9 @@ async function atenderTurno(
     suprimirEmpujeComercial: Boolean(
       cierreAntesDeHerramientas || cierreDelTurno || plazoDeDecision || ubicacionFueraDeCobertura
         || ubicacionDeEntrada || isFirstGenericMessage
+        // Checklist v3: el saludo al que vuelve, la medida de entrada con su
+        // pregunta única y «sí, soy un asistente virtual» también son constantes.
+        || saludoDeVuelta || respuestaFijaDeEntrada || preguntaPorElBot
         // La pregunta de qué busca tras el «no gracias» también es una constante.
         || otraOpcionTrasNoGracias === PREGUNTA_TRAS_NO_GRACIAS
         || citaAceptada
@@ -1155,6 +1228,7 @@ async function atenderComandoAsesor(from: string, receivedAt: Date): Promise<voi
 const ESCRIBIENDO_TEMPRANO_MS = 3_000;
 
 setWaHandlers({
+  call: manejadoresDeLlamada, // llamada entrante → se contesta por chat (R-26)
   message: async ({ from, name, message, received }) => {
     // Solo marca como leído. El "escribiendo…" se muestra en el pipeline cuando
     // el bot de verdad va a responder (pausado = ni typing ni respuesta).

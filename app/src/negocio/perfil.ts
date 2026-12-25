@@ -65,6 +65,13 @@ export interface Local {
    */
   referencia?: string;
   /**
+   * El teléfono al que se LLAMA a este local (fijo o celular), como se le dice
+   * al cliente. Lo usa la respuesta a una llamada entrante al número del bot
+   * (`wa/llamadas.ts`, checklist v3 R-26): «si prefiere llamar, este es el
+   * número de la sucursal…». Sin el campo, ese local no se nombra.
+   */
+  telefono?: string;
+  /**
    * Clave con la que este local guarda su horario en `settings.store_hours`.
    * Existe aparte de `slug` porque los horarios de Depot ya están guardados en
    * producción bajo `cumbaya` y `quitoSur`, y renombrarlos ahí sería una

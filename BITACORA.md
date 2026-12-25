@@ -1,3 +1,203 @@
+## 24-dic-2026 · Todos · checklist v3 de Depot: los siete sprints integrados y el panel reconstruido
+
+- **Qué:** se juntan los PR 173 a 179 (calendario con día, ventas por asesor, asesor con nombre, pipeline y reactivación, reactivación automática, avisos por la app, saludo y medidas). Conflictos solo en esta bitácora, en la línea de rutas de `admin.ts` y en el orden de migraciones de `schema.ts` (049 y luego 051; `ULTIMA_MIGRACION_REGISTRADA` = 051). Panel reconstruido una sola vez (`app/site/admin`).
+- **Por qué:** un solo deploy para los tres clientes en vez de siete.
+- **Pruebas:** typecheck de `app` y `hub`; suite completa 5.997 en verde y 8 archivos en rojo que son los mismos de `main`; las cuatro comprobaciones del bot.
+- **Queda apagado al llegar:** la reactivación automática y el interruptor «nada por WhatsApp».
+- **Horas:** 1.
+
+## 24-dic-2026 · Todos · en «Para cerrar» entra todo el que confirmó día, aunque no haya elegido llanta (checklist v3, S3)
+
+- **Qué:** (R-12) `leerParaCerrar` pasa de `join lateral` a `left join lateral` contra `quotes`: entra quien tiene `visit_date` aunque no
+  tenga cotización, medida ni local elegido. Sin día la regla no cambia (cotización de esta visita y local elegido; con un solo local basta
+  la cotización), así que la lista «Sin día» no crece. (R-13) Campo nuevo `faltaLlanta` (`leFaltaLlanta` en `domain/paraCerrar.ts`: sin
+  cotización en esta visita, o cotización que no dice ni medida ni llanta) en Para cerrar, Empujando, Pospuestos y Archivo. La tarjeta dice
+  «Confirmar modelo y llanta por la que se va a acercar», el día del calendario «Falta llanta», el monto «sin valor aún» y, si tampoco eligió
+  local, «Sin sucursal». El puntaje con total 0 (o sin número) ya no se rompe: lo ordena la cita.
+- **Por qué:** le pasó a Joaquín (PDF del 22-dic): un cliente dijo qué día iba sin haber elegido llanta; como no había cotización no había
+  fila, no salió en el calendario y el local no lo esperaba.
+- **Lo que no cambia:** la curva de llegada (`estadisticaDeLlegada`) tiene sus propias consultas y no se tocó: misma población. «Compró» sin
+  cotización se cuenta desde el primer mensaje de esta visita, para que una factura de una visita anterior no saque al que volvió.
+- **Pruebas cambiadas:** `paraCerrarUnSoloLocal.integration.test.ts`: el caso «con varios locales exige local elegido» tenía día puesto; ahora
+  ese cliente entra por R-12, y la prueba fija lo mismo para quien NO dio día.
+- **Pruebas:** `paraCerrarConDia.integration.test.ts` (6, contra Postgres local; 4 fallan sin el cambio) y 5 casos nuevos en
+  `paraCerrar.test.ts` (fallan los 5 sin el cambio). `llegada.test.ts`, `simuladorFidelidad.test.ts` y `sim:humo` en verde; typecheck de
+  `app` y `hub`. Visto en el panel local (simulador con dobles, base `autoventa_sim_v3_calendario`, puerto 4430) con cuatro clientes sembrados.
+- **Sin recompilar el panel:** `app/site/admin` no va en este commit (regla del plan v3: se reconstruye una vez al integrar).
+- **Horas:** 1
+## 24-dic-2026 · Todos (pedido de Depot) · ventas por asesor y detalle para comisiones (checklist v3, sprint 7)
+
+- **Qué:** Métricas tiene un bloque nuevo, **«Ventas por asesor»**: ventas y monto por nombre, «Celular del local» y «Bot solo» (R-28). La venta se
+  le cuenta al **último asesor que escribió desde su perfil del panel antes de la factura, aunque haya escrito una sola vez** (R-29); antes eso era
+  «Bot solo». Lo escrito desde el celular del local no tiene nombre y no le comisiona a nadie; lo escrito con la clave de administrador, tampoco.
+  Debajo, el **«Detalle para comisiones»** (R-30): cliente, celular en factura (Sí/Falta), qué hizo el asesor (Seguimiento / Reactivación / Necesita
+  asesor), asesor, venta y Cuenta / No cuenta con el porqué; y el botón **«Descargar mes»** baja ese detalle en CSV (`comisiones-2026-12.csv`, con
+  punto y coma y coma decimal para que Excel lo abra en columnas). Un ticket cerrado como ganado a mano cuya factura no trae el celular sale como
+  «Falta / No cuenta» y no suma arriba.
+- **Por qué:** Joaquín (PDF del 22-dic) y la reunión del 24-dic: el método nuevo de comisión de Depot es «la venta es del asesor que escribió desde su
+  perfil, siempre que la factura traiga el celular del cliente». La barra vieja contaba mensajes: un asesor que escribía una vez quedaba como «Bot solo»
+  y no había nombre por ningún lado.
+- **Cómo:** el reparto vive en `services/ventasPorAsesor.ts` (funciones puras `atribuir`, `repartir`, `csvDeComisiones` + la lectura). El nombre sale de
+  `messages.metadata->>'autor'`; el pedido de asesor, de `bot_alerts` (`human_requested`); la plantilla, de `metadata.plantilla`. Rutas nuevas, solo
+  lectura, en `server/rutas/ventasPorAsesor.ts`: `GET /api/hub/ventas-por-asesor` y `…/ventas-por-asesor.csv`. En el panel, `hub/src/data/ventasPorAsesor.ts`
+  y `VentasPorAsesorBloque` en `comprobables.tsx`.
+- **Lo que NO cambia:** cuántas ventas hay ni cuánto suman (el total del reparto es el de «Ventas comprobadas», lo fija una prueba contra Postgres). El
+  cruce (`cruceVigente`) conserva su forma: solo suma `escribioAsesor`; `atendio` y `grupo` quedan igual, así que «Para cerrar» y el festejo de ventas
+  siguen como estaban. Con el reparto a la vista, el bloque «Ventas comprobadas» ya no pinta la barra «Bot solo / Bot + asesor / Asesor».
+- **Vale para los tres clientes:** con facturas (Contífico o archivo) la columna es «Celular en factura»; sin sistema contable (Competimotor), «Factura
+  registrada» y las ventas son las registradas con número de factura.
+- **Pruebas:** `ventasPorAsesor.test.ts` (22: una sola vez → asesor, último del panel, después de la factura no cuenta, celular del local, los tres «qué
+  hizo», total intacto, sin celular no cuenta, CSV con comillas y sin fórmulas) y `ventasPorAsesor.integration.test.ts` (4, contra Postgres). Las de ventas
+  confirmadas, festejo, facturas por archivo y fidelidad del simulador, en verde; `sim:humo` en verde; typecheck de `app` y `hub` en verde. Visto en el
+  panel local con siete clientes de mentira: 6 ventas / $2.875 arriba y en el reparto; «Bot solo» pasa de 4 a 1.
+  `metricasVentasRegistradas.integration.test.ts` falla igual en `main` sin este cambio (espera que el detalle no traiga teléfonos y desde el 3-dic los trae).
+- **Sin probar:** con las facturas reales de Depot (no se tocó producción). El panel compilado (`app/site/admin`) no va en este commit: se reconstruye al integrar.
+- **Horas:** 1.5
+## 24-dic-2026 · Todos · checklist v3, sprint 1: el chat dice qué asesor escribió, y se manda la ubicación y otra cotización sin salir de él
+
+- **Qué:** (R-01) debajo de cada mensaje del negocio el chat dice «Asesor Noemi» —el nombre de quien lo mandó desde el panel—; el bot sigue como
+  «Bot» y lo del celular del local, o lo mandado con la clave de administración, como «Asesor» a secas. (R-02) Con el bot en pausa el
+  interruptor dice «Contesta Noemi» (en el teléfono, «Noemi»). (R-03) Botón «Mandar otra cotización» en la cabecera del ticket, junto a
+  «Ofrecer descuento» y «Cerrar ticket» (en el teléfono, al pie de la Ficha): abre la hoja de cotización que ya existía con la medida del
+  cliente puesta. (R-04) En el «+» del chat, «Ubicación de la sucursal»: manda el pin de WhatsApp con el nombre y la dirección del local
+  (ruta nueva `POST /api/hub/tickets/:id/ubicacion`, en `app/src/server/rutas/chatDelAsesor.ts`). (R-05) La hoja de la plantilla dice
+  «Saldrá a nombre de <usuario>».
+- **Por qué:** pedido de Joaquín (PDF del 22-dic y reunión del 24-dic). El servidor ya guardaba quién escribió (`messages.metadata.autor`) y el
+  chat pintaba «Asesor» para todos: con cuatro personas contestando no se sabía quién había dicho qué ni quién tenía la conversación.
+- **Lo que ya estaba bien y solo se comprobó:** la cotización mandada desde el panel ya guardaba el autor, sale al precio de cliente final
+  y pasa a ser la cotización vigente del ticket (la ficha lee la última del ciclo). No hizo falta tocar esa ruta.
+- **Decisiones:** el nombre del interruptor es el del ÚLTIMO mensaje de un asesor; si ese salió del celular del local no se sabe quién fue y
+  queda «Contestan ustedes», no el nombre de quien escribió antes. La ubicación respeta la ventana de 24 h, pasa la conversación al asesor
+  y, si Meta la rechaza, no queda en el chat como enviada. Con un solo local igual se confirma antes de mandar. Vale para los tres clientes:
+  los locales salen del perfil del negocio.
+- **Pruebas:** `chatDelAsesor.test.ts` (10: las etiquetas) y `ubicacionDelPanel.integration.test.ts` (7: el router de verdad contra Postgres y
+  una Graph de mentira; se compara el cuerpo exacto que recibiría Meta). Sin la línea que registra la ruta fallan 5 de 7. Visto en el
+  simulador (`--stub --sin-prod`, puerto 4410) entrando como un usuario del panel: firma con nombre, «Contesta Joaquin Tamayo», el pin de
+  Quito Sur, la cotización desde la cabecera (el ticket pasó de $251,48 a «Cotización #2 · $380,28») y la hoja de la plantilla con la
+  ventana cerrada. Typecheck de `app` y `hub` en verde; `sim:humo` y `simuladorFidelidad` en verde.
+- **Sin probar:** contra WhatsApp de verdad (nada de este sprint manda mensajes reales). En el simulador el texto escrito a mano desde el panel
+  no sale (esa ruta usa la librería de WhatsApp, que no pasa por la Graph de mentira): la firma se vio en la ubicación y las cotizaciones.
+- **Límite:** quien toma la conversación sin escribir no aparece en el interruptor hasta su primer mensaje.
+- **Panel sin recompilar:** `app/site/admin` no va en este commit; se reconstruye una vez al integrar los siete sprints.
+- **Horas:** 1
+## 24-dic-2026 · Todos · checklist v3, sprint 2: el tablero del mes, «Escogió sucursal», «Necesita asesor» y la pestaña Reactivación
+
+- **Qué (R-06…R-11 del checklist de Joaquín del 22-dic):**
+  (1) **Pestaña Reactivación** (`hub/src/screens/Reactivacion.tsx`, ruta `GET /api/hub/reactivacion`): clientes de meses anteriores con cotización,
+  local elegido o día dicho que no compraron. Arriba «Por recuperar $» y «Recuperado en el mes»; orden y filtro por fecha y monto; «Enviar plantilla»
+  (la `retomar_venta_v1` de siempre, por la ruta del chat) y «Terminar» con Compró / Compró en otro lado / No le interesa / Número equivocado (la ruta de
+  cerrar ticket de siempre, con la nota «Reactivación: …»; «Compró» abre la hoja de cierre con factura y monto).
+  (2) **El tablero del mes en curso ya no muestra a esos clientes**: salen en Reactivación hasta que el cliente contesta, y ahí vuelven solos al tablero.
+  (3) **Filtros** del tablero: fecha, monto, medida, sucursal y días sin respuesta.
+  (4) **La tarjeta** dice «N intentos»: lo que escribió una persona en esa venta; el bot y las notas no cuentan.
+  (5) **Columna «Escogió sucursal»**, partida por los locales del negocio (con un solo local no se parte), y **«Seguimiento hasta venta» solo con día y
+  sucursal confirmados**. Es una columna calculada en el panel (`hub/src/lib/tablero.ts`), no una etapa nueva: la base, el bot, el clasificador y «Mover de
+  etapa» siguen con las cinco etapas. Los tickets de hoy en seguimiento sin día caen solos ahí.
+  (6) **«Necesita asesor»** arriba del tablero: quien pidió una persona y nadie le escribió después, o el chat lo lleva alguien y lo último es del cliente.
+- **Por qué:** en la reunión del 24-dic Joaquín pidió que el tablero sea el trabajo del mes y que lo viejo que cotizó y no compró tenga su propia lista
+  para recuperarlo, con cuánta plata hay ahí. «Seguimiento hasta venta» mezclaba a quien ya dio día con quien solo eligió local.
+- **Cómo se decide cada cosa** (reglas puras en `app/src/domain/reactivacion.ts`): «de un mes anterior» = el último mensaje DEL CLIENTE es anterior al día 1
+  (que un asesor le escriba este mes no lo saca de la lista). No entra quien tiene factura en el cruce o venta registrada, quien pidió que no le escriban, ni
+  un cierre de más de 90 días. «Recuperado en el mes» = factura de este mes de un cliente que venía de antes, al que una persona le escribió primero este mes
+  (mensaje o plantilla) y la factura es de ese día o después; si el cliente volvió solo, no cuenta. Con un solo local, el local no cuenta como avance.
+- **Servidor:** `hubData.ts` solo agrega tres campos al ticket (`intentos`, `diasSinRespuesta`, `necesitaAsesor`), con dos subconsultas por ticket
+  sobre las 500 candidatas. Rutas nuevas en `app/src/server/rutas/reactivacion.ts`; en `admin.ts`, el import y una línea. Sin migración (la 047 no hizo falta).
+- **Archivos fuera de la lista del sprint, nuevos:** `app/src/domain/reactivacion.ts` y `hub/src/lib/tablero.ts` (lógica pura, para poder probarla) y las
+  capturas en `docs/capturas/v3-pipeline-reactivacion/`.
+- **Pruebas:** `reactivacion.test.ts` (28), `tableroV3.test.ts` (19) y `reactivacion.integration.test.ts` (11, Postgres local). Typecheck de `app` y `hub`.
+  Visto en el panel local contra el simulador (`--stub --sin-prod`, puerto 4420): tablero con filtros, franja, columna partida; en Reactivación se mandó la
+  plantilla a la Graph de mentira y se cerró un ticket de prueba como «No le interesa».
+  Del bot: `simuladorFidelidad` y los dos `perfilAjeno` en verde; humo con el perfil `ejemplo` en verde; el humo de Depot se corrió con `--sin-prod`
+  (este worktree no tiene el `.env` de producción) y da lo mismo que `main`: 7 de 8, falta la revisión del Guardián, que en la configuración por defecto está apagado.
+- **Sin probar:** «Recuperado en el mes» con facturas reales (en el simulador no hay facturas; la regla está probada como función pura). El tablero en el
+  teléfono no se revisó (Pipeline es de escritorio). El panel compilado no va en este commit: se reconstruye al integrar.
+- **A tener en cuenta:** el local de la tarjeta sale de `nearest_store`, que a veces es una recomendación y no una elección: una cotización enviada con local
+  recomendado y sin día aparece en «Escogió sucursal». Reactivación sí exige la elección explícita. Los cerrados sin venta salen en la lista con «Abrir chat»
+  (reabrir un ticket viejo empieza un ciclo nuevo y borra la ficha, así que la plantilla no se manda desde ahí).
+- **Horas:** 1,5.
+## 24-dic-2026 · Todos · checklist v3, sprint 6: reactivación automática (R-27), apagada al llegar
+
+- **Qué:** el bot puede mandar solo, una sola vez por cliente, la plantilla `reactivacion_cliente_v1` a quien cotizó y no compró
+  (`app/src/services/reactivacionAutomatica.ts`). Cuánto espera depende del último dígito del teléfono: 0-3 → 14 días, 4-6 → 30, 7-9 → 60. Cada
+  envío guarda su grupo en la tabla nueva `reactivaciones_automaticas` (migración `051`) para medir después qué espera trae más clientes.
+  Tope de 10 al día (máximo 30), repartido de a 2 cada diez minutos. Interruptor, tope, contador de hoy, tabla por grupo y el botón «Ver a quién le
+  escribiría hoy» (corrida en seco, no envía) en Ajustes → Seguimientos. Rutas en `app/src/server/rutas/reactivacionAutomatica.ts`.
+- **Nace apagada** (`settings.reactivacion_automatica = { activo: false, topeDiario: 10 }`) y **la plantilla no existe en Meta**: el texto propuesto
+  y el comando están en `docs/PLANTILLAS_META.md`, sin ejecutar. Sin plantilla aprobada no envía y el panel dice por qué.
+- **Por qué:** lo pidió Joaquín en el checklist del 22-dic y se decidió en la reunión del 24-dic. El número de Depot fue bloqueado por Meta en
+  diciembre, así que cada envío pasa por: bot prendido, sin pausa por aviso de Meta, plantilla aprobada, facturas al día (sin ellas no se sabe
+  quién compró y no se escribe), horario de seguimientos, tope del día y menos de tres fallos en el día. Por cliente: ticket abierto, sin baja ni
+  molestia, sin compra, sin reactivación previa (tampoco «retomar la venta» de un asesor), sin mensajes en los últimos 3 días, que no haya dicho
+  que ya no quiere, y el consentimiento que pide la política de plantillas.
+- **Decisiones que conviene revisar:** (1) solo le escribe a quien está dentro de su plazo (los días de su grupo y hasta 14 más); a quien cotizó
+  hace más tiempo no, para no ensuciar la medición ni hacer contacto frío: esos quedan para la pestaña Reactivación. (2) Sale como campaña
+  autorizada (`authorized_campaign`): no se frena porque el chat quedó asignado a un asesor hace semanas, pero sí si un asesor lo atiende ahora.
+  (3) Con «Pedir permiso antes de dar seguimiento» prendido, solo le llega a quien tiene el consentimiento marcado; hoy casi nadie lo tiene.
+- **Enganche:** una línea al final de `reconcileFollowUpAlerts` (`followUps.ts`); apagada cuesta una consulta cada diez minutos.
+  `ULTIMA_MIGRACION_REGISTRADA` apunta a la 051: al integrar los sprints del checklist v3 debe quedar en la última de todas.
+- **Pruebas:** `reactivacionAutomatica.test.ts` (11, sin base: grupos, a quién le toca, ajuste) y `reactivacionAutomatica.integration.test.ts`
+  (19, Postgres local: nace apagada, selección, tope, bajas, pausa por Meta, plantilla sin aprobar, facturas, fallos, corrida en seco, medición).
+  Corrida en seco en el simulador (`--stub --sin-prod`, puerto 4470). Nada se mandó a WhatsApp ni se creó en Meta.
+- **Horas:** 2.
+## 24-dic-2026 · Todos · checklist v3, sprint 4: los avisos a los asesores salen por la app (R-14…R-19)
+
+- **Qué:** (R-14) quien tiene la app activada recibe **todos** sus avisos por la app y ninguno por WhatsApp (antes lo urgente le salía por
+  los dos lados); vale igual si la tiene en el panel de la otra marca. Interruptor nuevo en Ajustes → Avisos, **apagado al llegar**: «No mandar
+  avisos por WhatsApp a nadie»; la tarjeta dice quién no tiene la app y pide confirmar antes de prenderlo. (R-15) «necesita asesor» (los cuatro
+  motivos con que el bot pasa un chat a una persona) va a los asesores de la sucursal del cliente —sin sucursal, a todos—; cuando un usuario
+  del panel abre o toma el chat, el aviso queda «Lo atiende …» y a los demás se les reemplaza la notificación; si nadie entra ni le escribe
+  en 10 min, suena **una** vez más (por WhatsApp solo como texto con la ventana abierta, nunca plantilla). (R-16) aviso nuevo «Tu cliente
+  respondió», solo al asesor que firmó el último mensaje del panel. (R-17) «confirmó día» a los de esa sucursal; la notificación ahora trae
+  día, medida y monto. (R-18) resumen de las 8:30, una notificación por sucursal: quién viene hoy, quién podría venir (cotización de los
+  últimos 7 días sin día) y cuántos siguen con 0 intentos; también se ve en la pantalla Avisos. (R-19) «cotización enviada» y «venta
+  confirmada» ya no suenan una por una: se guardan en el historial como «Sin sonar»; varios mensajes seguidos del cliente suenan una vez.
+- **Por qué:** Meta bloqueó el número de Depot en diciembre y los avisos automáticos a los asesores por WhatsApp son justo lo que parece
+  spam. Joaquín (PDF del 22-dic, reunión del 24-dic) pidió menos avisos, al asesor correcto y por la app.
+- **Cómo queda seguro:** nadie se queda sin aviso por defecto. Sin tocar nada, quien no tiene la app sigue recibiendo por WhatsApp; y a
+  quien la tiene, el WhatsApp solo se le quita si la notificación de verdad salió. El interruptor estricto vive en `frenoDeAvisos.ts`, la
+  compuerta de todo texto y toda plantilla a un asesor. La alarma a soporte («el bot no responde») **no cambia**: sigue por app y WhatsApp.
+- **Decisiones que conviene saber:** la sucursal del asesor **no** es una columna nueva: ya existía `settings.asesores_por_local` (casillas
+  de local en Ajustes → Avisos) y se usa esa. La migración `049` agrega a `advisor_notifications` quién entró al chat (`atendido_por`,
+  `atendido_at`). Los vigilantes (re-aviso, resumen, «tu cliente respondió») arrancan desde `server/rutas/avisosV3.ts`, sin tocar `index.ts`.
+  La celebración de «venta del bot» (pedida el 8-nov) queda en el historial y ya no suena: lo dice R-19.
+- **Pruebas:** `avisosV3.integration.test.ts` (22: reparto por canal y por sucursal, interruptor, retiro, re-aviso, «tu cliente respondió»,
+  resumen) y `resumenDeLaManana.test.ts` (6). Se actualizaron a propósito `avisosEnLaApp.integration`, `avisoNoEntregado.integration`,
+  `avisosPorRol`, `celebrarVenta` y el fixture de Depot del 19-nov. Las cuatro comprobaciones del bot en verde; panel visto en el simulador.
+- **Horas:** 0.6
+## 24-dic-2026 · Depot (el saludo, para todos) · checklist v3, sprint 5: saludo en un mensaje, medida en el primer mensaje, talla de al lado, llamadas
+
+- **Qué:** (R-20) el saludo es UN mensaje de una línea: «Hola, buenos días 👋 Le saluda Martín, de Depot Tire. ¿Qué medida de llanta busca? Si no la
+  sabe, mándeme una foto del costado de la llanta o dígame qué carro tiene y yo le ayudo.» Buenos días / tardes / noches con la hora de Ecuador y tres
+  versiones que rotan por conversación (`domain/saludoDelDia.ts`). El vendedor y el negocio salen del perfil. (R-21) Quien ya había escrito y vuelve con un
+  «hola» recibe «Hola, qué gusto saludarle de nuevo. ¿Sigue buscando llantas o necesita otra medida?» y no se le presenta el negocio otra vez; el `/restart`
+  sí devuelve la presentación. (R-22) Si el primer mensaje ya trae la medida: saludo + «En 225/70R16 tengo estas opciones:», la lámina y UNA pregunta
+  («¿Para qué carro es?»), sin modelo (`services/primerMensajeConMedida.ts`). Con la medida a medias («225 70»): «Me falta un numerito de la medida. ¿Es
+  225/70R15 o 225/70R16? …», con las dos que más hay en el catálogo. Sin stock: «En este momento no tengo X. ¿Qué carro tiene? …». (R-23) La medida ya se
+  entendía escrita de 13 formas; quedó fijada con prueba. «¿Eres un bot?» ya no le quita el chat al cliente: se le dice que sí y cómo pedir un asesor
+  (`domain/esUnBot.ts`). (R-24) Prueba A/B del mensaje que acompaña la cotización: teléfono par = el de siempre, impar = uno corto de un solo bloque
+  (`cierreCortoDeLaCotizacion`); queda en `metadata.variante` del mensaje `piece='quote'`. (R-25) Sin stock, se ofrece la talla de al lado que sí hay —la que
+  el juez de equivalencias aprueba— con una frase de qué cambia: «es 1 cm más ancha y 0,9 cm más baja; va en el mismo aro 16». (R-26) Si el cliente llama al
+  número del bot, se le contesta por chat (`wa/llamadas.ts`): una respuesta por llamada, máximo una cada 30 min, con el teléfono del local elegido o de todos.
+- **Por qué:** el saludo era un párrafo y dos bloques («demasiado bloque, demasiado párrafo»), y a quien ya mandaba la medida se le contestaba igual que a
+  quien solo saludaba. Lo que tiene que cumplirse siempre (el saludo, la pregunta única, qué cambia en la equivalente) quedó en código, no en el prompt.
+- **Competimotor y Mundillantas:** reciben el saludo nuevo de una línea, pero su pedido de medida de la apertura corta («Puede mandarme la medida escrita…» +
+  «¿Qué medida usa? Ej: 225/65R17») NO cambia: es el que se midió en su base el 26-nov. Con `nuncaDecirNoHay` la medida sin stock sigue yendo al agente.
+- **Lo que falta para que R-26 sirva:** (a) los locales de Depot no tienen teléfono cargado en el perfil (`Local.telefono`, campo nuevo): hasta que se
+  cargue, la respuesta a la llamada ofrece el asesor en vez de un número. (b) No se pudo comprobar que Meta mande el evento `calls` al número de Depot: hace
+  falta tener la Calling API activa y la app suscrita a ese campo. El manejador quedó probado con el webhook firmado en el simulador.
+- **Pruebas cambiadas:** las que tenían escrito el saludo viejo (`saludo`, `firstContact`, `pedidoDeMedidaSaludo`, `nombreDePerfil`, `saludoFijo`,
+  `saludoTrasReinicio`, `mundillantasMarcaUnica`, `perfilMundillantas`) y `pideAsesor` («¿eres un bot?» a secas ya no es pedir un asesor).
+- **Pruebas:** `checklistV3SaludoYMedidas.test.ts`, 102 casos; corridos contra `main` fallaban 62 de los 101 que había entonces, y con el cambio pasan todos. Simulador de Depot
+  (`escenarios-checklist-v3-saludo.mjs`, puerto 4450), ocho casos × 3 en chats separados: 24 de 24 («hola», «hola necesito 225/70R16», «225 70», sin
+  stock, sin stock con talla de al lado, cliente que vuelve a los 3 días, «¿eres un bot?» y la llamada entrante por webhook firmado). Ninguno de los
+  turnos de entrada llamó a un modelo. `escenario-variante-ab.mjs`, una conversación con cada teléfono hasta la cotización: `metadata.variante` = B con
+  el impar y A con el par. El humo del simulador mandaba «necesito llantas 195/65R15», que ahora se contesta sin modelo: se le agregó el carro para que
+  siga viendo correr al agente y al Guardián. Suite: 5.858 pasan y 8 fallan, los mismos que en `main` (ahí fallan 9).
+- **Sin hacer aquí:** el simulador se levantó sin leer las variables de Railway (la carpeta del worktree no está enlazada): los modelos se dedujeron de
+  `ai_runs` y los interruptores `AI_*` quedaron como en `.env`. Las rutas nuevas no usan modelo, así que no cambia lo probado; la conversación de la
+  variante A/B sí corrió con esos modelos deducidos. Las respuestas fijas con pregunta salen en dos burbujas (el dato y la pregunta), por el paso
+  `pregunta_en_su_propio_mensaje` que ya tenía el bot.
+
 ## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
 
 - **Qué:** (1) «2055516», «205 55 16» y «2657016» se leen como medida (`medidasPegadas` en `tireSize.ts`); teléfonos, cédulas y

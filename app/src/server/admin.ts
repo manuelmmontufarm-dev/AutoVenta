@@ -48,6 +48,8 @@ import { politica } from "../negocio/politica.js";
 import { informeGuardian } from "../services/guardian.js";
 import { canjearCupon, consultarCupon, resumenCupones } from "../services/coupons.js";
 import { fotoDelTicket, historialDelTicket, quienEnElPanel, registrarAccion, registrarCambioDelPanel } from "../services/accionesDelPanel.js";
+import { registrarChatDelAsesor } from "./rutas/chatDelAsesor.js";
+import { registrarAvisosV3 } from "./rutas/avisosV3.js";
 import {
   agregarFactura, confirmaGanado, confirmarVentaEnElPanel, listarPendientes, revisarCierreGanado, ventaCompleta, ventaDelTicket,
 } from "../services/registroDeVentas.js";
@@ -97,7 +99,9 @@ import { getFinalStageArrivals, getHubFeed, getHubMessages, getHubMetrics, getHu
 import { mesesConDatos } from "../services/periodoMensual.js";
 import { getEchoHealth } from "../services/echoHealth.js";
 import { resumenVentasConfirmadas } from "../services/ventasConfirmadas.js";
+import { registrarVentasPorAsesor } from "./rutas/ventasPorAsesor.js";
 import { decidirParaCerrar, leerParaCerrar, type AccionParaCerrar } from "../services/paraCerrar.js";
+import { registrarReactivacion } from "./rutas/reactivacion.js";
 import { comprobablesVacios, resumenComprobables } from "../services/metricasComprobables.js";
 import { CargaRechazada, estadoCatalogoArchivo, estadoFacturasImportadas, hayCatalogoArchivo, guardarMapeoCatalogo, guardarMapeoFacturas, importarCatalogoYSincronizar, importarFacturasYSincronizar, leerMapeoCatalogo, leerMapeoFacturas } from "../services/fuentes/archivo.js";
 import { cuentaParaCliente, marcarPagado, resumenBilling } from "../services/billing.js";
@@ -206,6 +210,7 @@ import { negocio } from "../negocio/index.js";
 import { nombreDelResponsable } from "./privacidad.js";
 import { enviarAvisoDeLaManana, getAvisoManana, saveAvisoManana, ultimoResultadoAvisoManana } from "../services/avisoDeLaManana.js";
 import { sincronizarPlantillas } from "../services/plantillasMeta.js";
+import { registrar as registrarReactivacionAutomatica } from "./rutas/reactivacionAutomatica.js";
 import { registrarEnviado } from "../wa/outboundRegistry.js";
 import {
   SESIONES_HABILITADAS,
@@ -576,6 +581,11 @@ export function createAdminRouter(): express.Router {
   // claves) y cómo terminó. Las acciones de ticket además guardan su foto
   // antes/después con `registrarAccion`.
   router.use(registrarCambioDelPanel);
+  registrarVentasPorAsesor(router);
+  registrarChatDelAsesor(router);
+  registrarReactivacion(router);
+  registrarReactivacionAutomatica(router);
+  registrarAvisosV3(router);
 
   // Quién es el negocio de esta instancia, para que el panel no diga Depot en
   // el servicio de otro cliente (MULTICLIENTE.md §3.2).

@@ -1,9 +1,9 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BillingSection } from "../components/billing";
 import { BarChart, LineChart } from "../components/charts";
 import {
   Bloque, BloquesPlegados, Cargando, Cifra, Cifras, CuandoEscribenBloque, CuandoSeFacturaBloque, CuantoTardanBloque, DelChatALaFacturaBloque,
-  ParteDeLaTiendaBloque, VentasComprobadasBloque, estadoComprobables,
+  ParteDeLaTiendaBloque, VentasComprobadasBloque, VentasPorAsesorBloque, estadoComprobables,
   SIN_SISTEMA_CONTABLE,
   esRegistro,
 } from "../components/comprobables";
@@ -11,6 +11,7 @@ import { SelectorDeMes, etiquetaDeMes } from "../components/mes";
 import { IconChevronR } from "../components/icons";
 import { Campo, PageHeader } from "../components/ui";
 import { TODOS } from "../data/types";
+import { descargarComisiones, useVentasPorAsesor } from "../data/ventasPorAsesor";
 import { money, relTime } from "../lib/format";
 import { navigate } from "../router";
 import { mesEnCurso, useHub, useNow } from "../store";
@@ -54,6 +55,14 @@ export function Dashboard() {
   const listo = estado === "listo" && c ? c : null;
   /** Sin sistema contable: las ventas son las registradas con factura (Competimotor, 21-nov). */
   const registro = esRegistro(c);
+
+  // Ventas por asesor (checklist v3): su propia consulta, del mismo mes que
+  // Métricas. Se vuelve a pedir con cada tanda de números nuevos.
+  const mesDelReparto = metrics?.periodo?.clave ?? mesElegido;
+  const repartoGuardado = useVentasPorAsesor();
+  const cargarReparto = repartoGuardado.cargar;
+  useEffect(() => { void cargarReparto(mesDelReparto); }, [cargarReparto, mesDelReparto, metrics]);
+  const reparto = repartoGuardado.mes === mesDelReparto ? repartoGuardado.datos : null;
 
   // Un punto por día. El rótulo es la fecha corta: «12/9».
   const porDia = useMemo(
@@ -134,8 +143,18 @@ export function Dashboard() {
           </FilaKpis>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <VentasComprobadasBloque c={c} vc={vc} estado={estado} enElPeriodo={enElPeriodo} now={now} sinFactura={s?.ganadosSinRegistrar ?? 0} />
+            <VentasComprobadasBloque c={c} vc={vc} estado={estado} enElPeriodo={enElPeriodo} now={now} sinFactura={s?.ganadosSinRegistrar ?? 0} reparto={reparto} />
             <ParteDeLaTiendaBloque c={c} estado={estado} enElPeriodo={enElPeriodo} />
+            {/* A lo ancho: el detalle para comisiones es una tabla de seis columnas. */}
+            <div className="lg:col-span-2">
+              <VentasPorAsesorBloque
+                reparto={reparto}
+                error={repartoGuardado.error}
+                cargando={cargando}
+                enElPeriodo={enElPeriodo}
+                onDescargar={() => descargarComisiones(mesDelReparto)}
+              />
+            </div>
             <DelChatALaFacturaBloque c={c} estado={estado} periodoTexto={enElPeriodo} />
             <CuantoTardanBloque c={c} estado={estado} />
             <div className="lg:col-span-2"><CuandoSeFacturaBloque c={c} estado={estado} /></div>

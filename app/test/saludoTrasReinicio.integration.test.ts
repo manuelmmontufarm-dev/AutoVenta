@@ -71,16 +71,17 @@ describe.sequential("el saludo sobrevive al /restart", () => {
   });
 
   it("la bienvenida del ciclo anterior no borra la del ciclo nuevo", async () => {
+    const BIENVENIDA = firstContactReply({ ahora: new Date("2026-12-24T14:00:00Z"), version: 0 });
     const id = await conversacion("593900000301", 2);
     // Lo que se dijo ANTES del /restart: la misma bienvenida, hace segundos.
-    await yaDijimos(id, 1, firstContactReply());
+    await yaDijimos(id, 1, BIENVENIDA);
 
-    const salida = await calco().aplicar(firstContactReply(), {
+    const salida = await calco().aplicar(BIENVENIDA, {
       conversation: { id, current_cycle: 2 },
     } as never);
 
-    expect(salida).toBe(firstContactReply());
-    expect(salida).toContain("Soy Martín, de Depot Tire");
+    expect(salida).toBe(BIENVENIDA);
+    expect(salida).toContain("Le saluda Martín, de Depot Tire");
   });
 
   it("dentro del mismo ciclo el candado sigue mordiendo (conv 3 c20, 31-ago)", async () => {

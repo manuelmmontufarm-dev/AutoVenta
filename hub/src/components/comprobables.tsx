@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { Franja, MetricasComprobables, VentasConfirmadas } from "../data/types";
+import type { QuienVendio, VentasPorAsesor } from "../data/ventasPorAsesor";
 import { money, relTime } from "../lib/format";
 import { navigate } from "../router";
 import { BarrasDeParte, BarrasPareadas, FunnelChart, LineChart } from "./charts";
@@ -185,9 +186,15 @@ const GRUPOS = [
  * depende de que alguien la marque a mano en el tablero. Arriba el total con
  * y sin IVA y su rango; después quién la atendió; el detalle, plegado.
  */
-export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now, sinFactura = 0 }: {
+export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now, sinFactura = 0, reparto = null }: {
   /** Ventas registradas a las que les falta la factura o el monto: no cuentan, y el bloque lo dice. */
   sinFactura?: number;
+  /**
+   * El reparto por asesor (checklist v3). Cuando ya llegó, quién atendió se
+   * lee de ahí —con nombre— y la barra vieja «Bot solo / Bot + asesor / Asesor»
+   * no sale: decía «Bot solo» de una venta en la que el asesor escribió una vez.
+   */
+  reparto?: VentasPorAsesor | null;
   c: MetricasComprobables | undefined;
   vc: VentasConfirmadas | undefined;
   estado: EstadoComprobables;
@@ -205,7 +212,8 @@ export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now, sinFa
         ? `actualizado ${relTime(ultimaSync, now)}${vc?.ultimaFactura ? ` · última factura ${diaCorto(vc.ultimaFactura)}` : ""}`
         : "leyendo facturas de Contífico…";
 
-  if (estado === "listo" && c && esRegistro(c)) return <VentasRegistradasBloque c={c} enElPeriodo={enElPeriodo} now={now} sinFactura={sinFactura} />;
+  const asesorDe = asesorPorTicket(reparto);
+  if (estado === "listo" && c && esRegistro(c)) return <VentasRegistradasBloque c={c} enElPeriodo={enElPeriodo} now={now} sinFactura={sinFactura} asesorDe={asesorDe} />;
 
   let cuerpo: ReactNode;
   if (estado === "cargando") cuerpo = <Cargando />;
@@ -227,7 +235,7 @@ export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now, sinFa
               <span className={`${mono} text-text`}>{Math.round(v.rango.bajo)}</span> y <span className={`${mono} text-text`}>{Math.round(v.rango.alto)}</span> ventas:
               una venta más o una menos es suerte, no una tendencia.
             </p>
-            <Grupos grupos={v.grupos} n={v.n} />
+            {asesorDe ? <VerElReparto /> : <Grupos grupos={v.grupos} n={v.n} />}
           </>
         ) : (
           // Servidor sin el contrato nuevo: la tarjeta de siempre, que también sale de Contífico.
@@ -265,7 +273,7 @@ export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now, sinFa
                       <td className={`${mono} pr-4 text-right whitespace-nowrap`}>{money(v.total)}</td>
                       <td className="max-w-[260px] truncate pr-3 text-text2" title={v.llantas}>{v.llantas}</td>
                       <td className="pr-3 whitespace-nowrap">{[...new Set(v.facturas.map((f) => f.local))].join(" · ")}</td>
-                      <td className="pr-3 whitespace-nowrap">{GRUPOS.find((g) => g.clave === v.grupo)?.nombre ?? (v.atendio === "bot" ? "Bot" : "Asesor")}{!v.cotizado && <span className="text-text2"> · sin cotización</span>}</td>
+                      <td className="pr-3 whitespace-nowrap">{asesorDe?.get(v.ticketId) ?? GRUPOS.find((g) => g.clave === v.grupo)?.nombre ?? (v.atendio === "bot" ? "Bot" : "Asesor")}{!v.cotizado && <span className="text-text2"> · sin cotización</span>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -311,7 +319,7 @@ export function VentasComprobadasBloque({ c, vc, estado, enElPeriodo, now, sinFa
  * dice el número de factura y quién la registró; no hay llantas ni local
  * porque eso está en la factura, que todavía no leemos.
  */
-function VentasRegistradasBloque({ c, enElPeriodo, now, sinFactura }: { c: MetricasComprobables; enElPeriodo: string; now: number; sinFactura: number }) {
+function VentasRegistradasBloque({ c, enElPeriodo, now, sinFactura, asesorDe }: { c: MetricasComprobables; enElPeriodo: string; now: number; sinFactura: number; asesorDe: Map<number, string> | null }) {
   const v = c.ventas;
   const detalle = c.registradas;
   return (
@@ -324,7 +332,7 @@ function VentasRegistradasBloque({ c, enElPeriodo, now, sinFactura }: { c: Metri
         <span className={`${mono} text-text`}>{Math.round(v.rango.bajo)}</span> y <span className={`${mono} text-text`}>{Math.round(v.rango.alto)}</span> ventas:
         una venta más o una menos es suerte, no una tendencia.
       </p>
-      <Grupos grupos={v.grupos} n={v.n} />
+      {asesorDe ? <VerElReparto /> : <Grupos grupos={v.grupos} n={v.n} />}
       {sinFactura > 0 && (
         // Una venta marcada sin factura no es «0 ventas»: es una venta a medio
         // registrar (Carlos, 8-dic). Se dice acá para que no parezca que se perdió.
@@ -354,7 +362,7 @@ function VentasRegistradasBloque({ c, enElPeriodo, now, sinFactura }: { c: Metri
                     </td>
                     <td className={`${mono} pr-4 text-right whitespace-nowrap`}>{money(r.total)}</td>
                     <td className="pr-3 whitespace-nowrap">{[...new Set(r.facturas.map((f) => f.vendedor))].join(" · ")}</td>
-                    <td className="pr-3">{GRUPOS.find((g) => g.clave === r.grupo)?.nombre ?? "Bot"}</td>
+                    <td className="pr-3">{asesorDe?.get(r.ticketId) ?? GRUPOS.find((g) => g.clave === r.grupo)?.nombre ?? "Bot"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -390,6 +398,148 @@ function Grupos({ grupos, n }: { grupos: MetricasComprobables["ventas"]["grupos"
       </div>
     </div>
   );
+}
+
+/* ── Ventas por asesor y detalle para comisiones (checklist v3) ────────── */
+
+/** ticket → a quién se le cuenta; `null` mientras el reparto no llegó (se usa lo de antes). */
+function asesorPorTicket(reparto: VentasPorAsesor | null | undefined): Map<number, string> | null {
+  if (!reparto?.disponible) return null;
+  return new Map(reparto.detalle.filter((f) => f.celularEnFactura).map((f) => [f.ticketId, f.asesor]));
+}
+
+function VerElReparto() {
+  return <p className="text-[13px] text-text2">A quién se le cuenta cada una está en «Ventas por asesor».</p>;
+}
+
+const NOTA_DE_QUIEN: Record<QuienVendio, string> = {
+  asesor: "escribió desde su perfil antes de la factura",
+  celular: "se escribió desde el celular, sin nombre: no comisiona",
+  admin: "se escribió con la clave de administrador, sin usuario: no comisiona",
+  bot: "nadie del equipo escribió antes de la factura",
+};
+
+/** Los asesores en el rojo de la casa, de más a menos; lo que no comisiona, en gris. */
+function tintaDe(quien: QuienVendio, puesto: number): string {
+  if (quien === "bot") return "rgba(0,0,0,.14)";
+  if (quien !== "asesor") return "rgba(0,0,0,.32)";
+  return `rgba(180,69,58,${Math.max(0.3, 1 - puesto * 0.22)})`;
+}
+
+/**
+ * A quién se le cuenta cada venta comprobada (R-28, R-29) y el detalle con el
+ * que se paga la comisión (R-30). El total es el mismo de «Ventas comprobadas»:
+ * acá solo cambia el reparto. Una venta es del asesor que escribió desde su
+ * perfil aunque haya sido una sola vez; sin celular en la factura, no cuenta.
+ */
+export function VentasPorAsesorBloque({ reparto, error, cargando, enElPeriodo, onDescargar }: {
+  reparto: VentasPorAsesor | null;
+  error: string | null;
+  cargando: boolean;
+  enElPeriodo: string;
+  /** Baja el CSV del período que se está mirando. */
+  onDescargar: () => Promise<void>;
+}) {
+  const [bajando, setBajando] = useState(false);
+  const [falloAlBajar, setFalloAlBajar] = useState<string | null>(null);
+  const registro = reparto?.fuente === "registro";
+  const columnaCelular = registro ? "Factura registrada" : "Celular en factura";
+
+  let cuerpo: ReactNode;
+  if (!reparto) cuerpo = error && !cargando ? <p className="text-[13px] text-signal">No se pudo cargar el reparto: {error}</p> : <Cargando />;
+  else if (!reparto.disponible) cuerpo = <p className="text-[13px] text-text2">Leyendo facturas…</p>;
+  else {
+    const { total, porAsesor, detalle, sinComprobar } = reparto;
+    const comisionan = detalle.filter((f) => f.cuenta);
+    const montoQueCuenta = comisionan.reduce((s, f) => s + (f.venta ?? 0), 0);
+    let puesto = 0;
+    const filas = porAsesor.map((g) => ({ ...g, tinta: tintaDe(g.quien, g.quien === "asesor" ? puesto++ : 0) }));
+    const descargar = async () => {
+      setBajando(true);
+      setFalloAlBajar(null);
+      try { await onDescargar(); } catch (e) { setFalloAlBajar(e instanceof Error ? e.message : "No se pudo descargar"); } finally { setBajando(false); }
+    };
+    cuerpo = (
+      <>
+        <Cifra valor={`${num(comisionan.length)} de ${num(total.ventas)}`}>
+          {total.ventas === 1 ? "venta" : "ventas"} {enElPeriodo} {comisionan.length === 1 ? "cuenta" : "cuentan"} para un asesor · <span className={mono}>{money(montoQueCuenta)}</span> de <span className={mono}>{money(total.monto)}</span>
+        </Cifra>
+        <div className="flex flex-col gap-2.5" data-testid="ventas-por-asesor">
+          <div className="flex h-3 overflow-hidden rounded-[3px] bg-black/[.06]" role="img" aria-label={filas.map((g) => `${g.nombre}: ${g.ventas}`).join(", ")}>
+            {total.ventas > 0 && filas.map((g) => <div key={`${g.quien}:${g.nombre}`} style={{ width: `${(g.ventas / total.ventas) * 100}%`, background: g.tinta }} />)}
+          </div>
+          <div className="grid grid-cols-[minmax(110px,auto)_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13px]">
+            {filas.map((g) => (
+              <Campo key={`${g.quien}:${g.nombre}`} etiqueta={g.nombre}>
+                <span className="inline-block size-2.5 translate-y-[1px] rounded-[2px]" style={{ background: g.tinta }} aria-hidden />{" "}
+                <span className={mono}>{g.ventas} · {money(g.monto)}</span>{" "}
+                <span className="text-text2">{NOTA_DE_QUIEN[g.quien]}</span>
+              </Campo>
+            ))}
+          </div>
+        </div>
+        {sinComprobar.ventas > 0 && (
+          <Aviso>
+            {sinComprobar.ventas === 1 ? "Hay 1 venta marcada como ganada" : `Hay ${sinComprobar.ventas} ventas marcadas como ganadas`} {enElPeriodo} que no {sinComprobar.ventas === 1 ? "cuenta" : "cuentan"}:{" "}
+            {registro ? "falta registrar la factura." : "la factura no trae el celular del cliente."} {sinComprobar.ventas === 1 ? "Está" : "Están"} en el detalle, como «Falta».
+          </Aviso>
+        )}
+        {/* El botón va arriba a la derecha, en la línea del título del detalle: abierto o cerrado, se ve. */}
+        <div className="relative">
+          <details className="group min-w-0" data-testid="detalle-comisiones">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-[6px] border border-line-strong px-3 py-1.5 text-[13px] font-medium select-none hover:bg-bg [&::-webkit-details-marker]:hidden">
+              <span className="group-open:hidden">Detalle para comisiones · {detalle.length === 1 ? "1 venta" : `${detalle.length} ventas`}</span>
+              <span className="hidden group-open:inline">Ocultar el detalle</span>
+            </summary>
+            {detalle.length > 0 ? (
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full min-w-[640px] text-left text-[13px]">
+                  <thead className="text-[12px] font-medium text-text2">
+                    <tr><th className="py-2 pr-3">Cliente</th><th className="pr-3">{columnaCelular}</th><th className="pr-3">Qué hizo</th><th className="pr-3">Asesor</th><th className="pr-4 text-right">Venta</th><th>Comisión</th></tr>
+                  </thead>
+                  <tbody>
+                    {detalle.map((f) => (
+                      <tr key={f.ticketId} className="cursor-pointer border-t border-line hover:bg-bg" onClick={() => navigate(`ticket/${f.ticketId}`)}>
+                        <td className="py-2 pr-3"><NombreCliente nombre={f.cliente} telefono={f.telefono} enFila className="font-medium" /></td>
+                        <td className={`pr-3 whitespace-nowrap ${f.celularEnFactura ? "" : "font-medium text-warn"}`}>{f.celularEnFactura ? "Sí" : "Falta"}</td>
+                        <td className="pr-3">{f.queHizo ?? <span className="text-text2">—</span>}</td>
+                        <td className="pr-3">{f.asesor}</td>
+                        <td className={`${mono} pr-4 text-right whitespace-nowrap`}>{f.venta == null ? <span className="text-text2">sin monto</span> : money(f.venta)}</td>
+                        <td className="min-w-[130px] py-1.5">
+                          <span className={f.cuenta ? "font-medium" : "text-text2"}>{f.cuenta ? "Cuenta" : "No cuenta"}</span>
+                          {!f.cuenta && f.motivo && <div className="text-[12px] text-text2">{f.motivo}</div>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="mt-2 text-[13px] text-text2">Ninguna venta {enElPeriodo} todavía.</p>
+            )}
+          </details>
+          <button
+            type="button"
+            onClick={() => void descargar()}
+            disabled={bajando}
+            className="absolute top-0 right-0 inline-flex items-center rounded-[6px] border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-medium hover:bg-bg disabled:opacity-60"
+          >
+            {bajando ? "Descargando…" : reparto.periodo.todos ? "Descargar todo" : "Descargar mes"}
+          </button>
+          {falloAlBajar && <p className="mt-1.5 text-[12px] text-signal">{falloAlBajar}</p>}
+        </div>
+        <ComoSeCuenta>
+          <p>La venta se le cuenta al último asesor que le escribió al cliente desde su perfil del panel antes de la factura, aunque haya escrito una sola vez. Lo que se escribe desde el celular del local no tiene nombre y no le comisiona a nadie. Si nadie escribió, es «Bot solo».</p>
+          <p>{registro
+            ? "Solo cuentan las ventas registradas con su número de factura y el monto pagado."
+            : "Solo cuentan las ventas cuya factura trae el celular con el que el cliente escribió: sin el celular en la factura no hay cómo comprobar que es el mismo cliente."}</p>
+          <p>«Necesita asesor»: el cliente pidió un asesor antes de que le escribiera. «Reactivación»: el asesor escribió con la ventana de 24 h cerrada (plantilla) o más de 30 días después de la cotización. Lo demás es «Seguimiento».</p>
+        </ComoSeCuenta>
+      </>
+    );
+  }
+
+  return <Bloque titulo="Ventas por asesor" nota="a quién se le cuenta cada venta comprobada">{cuerpo}</Bloque>;
 }
 
 /* ── Bloque 2 · Parte de las llantas de la tienda ──────────────────────── */
