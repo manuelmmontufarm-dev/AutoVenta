@@ -1,5 +1,8 @@
 # Seguimientos de ventas — operación exclusiva en staging
 
+> **Sin revisar desde el 31-jul-2026.** Puede describir cosas que ya cambiaron (modelos, deploys,
+> servicios de Railway). Compruébalo contra el código y las variables de Railway antes de actuar.
+
 Este procedimiento aplica únicamente a `https://autoventa-staging.up.railway.app/`. No usar el proyecto, servicio, base de datos ni número comercial de producción.
 
 ## Servicios Railway

@@ -1,5 +1,8 @@
 # Guion de operación — AutoVenta
 
+> **Sin revisar desde el 7-ago-2026.** Puede describir cosas que ya cambiaron (modelos, deploys,
+> servicios de Railway). Compruébalo contra el código y las variables de Railway antes de actuar.
+
 Lo que hay que tener resuelto **antes** de ponerle volumen real a Depot, y cómo
 se hace cada cosa. El orden es de más urgente a menos.
 
