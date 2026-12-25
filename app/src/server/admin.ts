@@ -49,6 +49,7 @@ import { informeGuardian } from "../services/guardian.js";
 import { canjearCupon, consultarCupon, resumenCupones } from "../services/coupons.js";
 import { fotoDelTicket, historialDelTicket, quienEnElPanel, registrarAccion, registrarCambioDelPanel } from "../services/accionesDelPanel.js";
 import { registrarChatDelAsesor } from "./rutas/chatDelAsesor.js";
+import { registrarAvisosV3 } from "./rutas/avisosV3.js";
 import {
   agregarFactura, confirmaGanado, confirmarVentaEnElPanel, listarPendientes, revisarCierreGanado, ventaCompleta, ventaDelTicket,
 } from "../services/registroDeVentas.js";
@@ -584,6 +585,7 @@ export function createAdminRouter(): express.Router {
   registrarChatDelAsesor(router);
   registrarReactivacion(router);
   registrarReactivacionAutomatica(router);
+  registrarAvisosV3(router);
 
   // Quién es el negocio de esta instancia, para que el panel no diga Depot en
   // el servicio de otro cliente (MULTICLIENTE.md §3.2).

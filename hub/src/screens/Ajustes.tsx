@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNegocio, type LocalDelNegocio } from "../data/negocio";
 import { seleccionActual, useMarcas } from "../data/marca";
 import { authHeaders } from "../data/realSource";
+import { enviarResumenAhora, estadoAvisosV3, guardarResumenManana, guardarSinWhatsapp, type EstadoAvisosV3 } from "../data/avisos";
 import { useHub } from "../store";
 import { Segmented } from "../components/ui";
 import { BotPowerSwitch } from "./Settings";
@@ -186,6 +187,7 @@ export function Ajustes() {
 
       {tab === "avisos" && (
         <div className="flex flex-col gap-4">
+          <SeccionAvisosPorLaApp editable={esNivelMaximo} onError={setError} />
           <SeccionAsesores editable={esNivelMaximo} onError={setError} />
           <SeccionAvisoManana editable={esNivelMaximo} onError={setError} />
           <SeccionMatrizAvisos editable={esNivelMaximo} onError={setError} />
@@ -821,7 +823,7 @@ function SeccionAsesores({ editable, onError }: { editable: boolean; onError: (e
   return (
     <Tarjeta
       titulo="Quién recibe los avisos"
-      sub="El bot avisa por WhatsApp a los de esta lista. El nivel de cada número decide qué avisos le llegan; los niveles se crean y se ajustan en la tarjeta de abajo."
+      sub="El bot avisa a los de esta lista: por la app a quien la tiene activada y por WhatsApp al resto. El nivel de cada número decide qué avisos le llegan; los niveles se crean y se ajustan en la tarjeta de abajo."
     >
       {locales.length > 0 && (
         <p className="mb-2 rounded-[6px] bg-bg p-2.5 text-[12px] text-text2">
@@ -987,6 +989,86 @@ function SeccionMarcas({ profiles, setProfiles, onError }: {
 }
 
 // ---------------------------------------------------------------------------
+
+/**
+ * Avisos por la app (checklist v3, R-14 y R-18, 24-dic-2026). Quien tiene la
+ * app activada ya recibe todo por la app. El interruptor es el paso que falta:
+ * que a quien NO la tiene tampoco le salga nada por WhatsApp. Nace apagado y
+ * dice a quién dejaría sin avisos antes de prenderlo.
+ */
+function SeccionAvisosPorLaApp({ editable, onError }: { editable: boolean; onError: (e: string) => void }) {
+  const [estado, setEstado] = useState<EstadoAvisosV3 | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const fallo = (e: unknown, respaldo: string) => onError(e instanceof Error ? e.message : respaldo);
+  const cargar = () => estadoAvisosV3().then(setEstado).catch((e) => fallo(e, "No se pudo cargar el estado de los avisos"));
+  useEffect(() => { void cargar(); }, []);
+
+  const cambiarWhatsapp = async (activo: boolean) => {
+    if (!estado) return;
+    if (activo && estado.sinApp.length
+      && !window.confirm(`${estado.sinApp.join(", ")} no ${estado.sinApp.length === 1 ? "tiene" : "tienen"} la app activada y ${estado.sinApp.length === 1 ? "dejará" : "dejarán"} de recibir avisos. ¿Apagar igual los avisos por WhatsApp?`)) return;
+    setEstado({ ...estado, sinWhatsapp: activo });
+    try { await guardarSinWhatsapp(activo); } catch (e) { fallo(e, "No se pudo guardar"); void cargar(); }
+  };
+  const cambiarResumen = async (cambio: Partial<EstadoAvisosV3["resumen"]>) => {
+    if (!estado) return;
+    const resumen = { ...estado.resumen, ...cambio };
+    setEstado({ ...estado, resumen });
+    try { await guardarResumenManana(resumen); } catch (e) { fallo(e, "No se pudo guardar"); void cargar(); }
+  };
+  const enviarAhora = async () => {
+    setEnviando(true);
+    try { await enviarResumenAhora(); await cargar(); } catch (e) { fallo(e, "No se pudo enviar"); } finally { setEnviando(false); }
+  };
+
+  const u = estado?.ultimoResumen;
+  return <Tarjeta
+    titulo="Avisos por la app"
+    sub="Quien tiene la app activada recibe todos sus avisos por la app y ninguno por WhatsApp. Las cotizaciones enviadas y las ventas ya no suenan una por una: quedan en el historial de Avisos."
+  >
+    {!estado && <p className="text-[12px] text-text2">Cargando…</p>}
+    {estado && <div className="flex flex-col gap-3 text-[12px]" data-testid="avisos-por-la-app">
+      <div className="flex flex-wrap gap-1.5">
+        {estado.asesores.map((a) => (
+          <span key={a.nombre} className={`rounded-full px-2.5 py-1 font-medium ${a.conApp ? "bg-ok/15 text-ok" : "border border-line text-text2"}`}>
+            {a.nombre} · {a.conApp ? "con la app" : "sin la app (WhatsApp)"}
+          </span>
+        ))}
+        {estado.asesores.length === 0 && <span className="text-text2">No hay nadie en la lista de avisos.</span>}
+      </div>
+      <label className="flex items-start gap-2 font-semibold">
+        <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[var(--color-ok)]" checked={estado.sinWhatsapp} disabled={!editable}
+          data-testid="sin-whatsapp" onChange={(e) => void cambiarWhatsapp(e.target.checked)} />
+        <span>
+          No mandar avisos por WhatsApp a nadie
+          <span className="block font-normal text-text2">
+            {estado.sinApp.length === 0
+              ? "Todos tienen la app: nadie se queda sin avisos."
+              : `Sin la app: ${estado.sinApp.join(", ")}. ${estado.sinWhatsapp ? "Hoy no le llegan avisos por ningún lado." : "Si lo prendes, se queda sin avisos hasta que active la app."}`}
+          </span>
+        </span>
+      </label>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-3">
+        <label className="flex items-center gap-2 font-semibold">
+          <input type="checkbox" className="size-4 accent-[var(--color-ok)]" checked={estado.resumen.activo} disabled={!editable}
+            onChange={(e) => void cambiarResumen({ activo: e.target.checked })} />
+          Resumen de la mañana por sucursal
+        </label>
+        <label className="flex items-center gap-2">
+          <span className="text-text2">Hora</span>
+          <input type="time" className="settings-input w-auto" value={estado.resumen.hora} disabled={!editable}
+            onChange={(e) => e.target.value && void cambiarResumen({ hora: e.target.value })} />
+        </label>
+        {editable && <button onClick={() => void enviarAhora()} disabled={enviando}
+          className="rounded-full bg-bg px-2.5 py-1 font-semibold disabled:opacity-50">{enviando ? "Enviando…" : "Enviar ahora"}</button>}
+      </div>
+      <p className="text-text2">
+        Una notificación por sucursal: quién viene hoy, quién podría venir y cuántos siguen con 0 intentos. Solo por la app.
+        {u ? ` Último: ${new Date(u.enviadoEn).toLocaleString("es-EC", { timeZone: "America/Guayaquil", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · ${u.sucursales.reduce((n, s) => n + s.telefonosAvisados, 0)} teléfono(s)${u.manual ? " (a mano)" : ""}.` : ""}
+      </p>
+    </div>}
+  </Tarjeta>;
+}
 
 interface AvisoMananaConfig { activo: boolean; hora: string; plantilla: string; idioma: string }
 interface AvisoMananaResultado { dia: string; enviadoEn: string; total: number; enviados: number; fallos: { nombre: string; error: string }[]; manual: boolean }

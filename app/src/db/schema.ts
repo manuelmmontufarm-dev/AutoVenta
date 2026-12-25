@@ -49,7 +49,8 @@ import { runPromocionesMigration } from "./migrations/040_promociones.js";
 import { runTokensEscritosEnCacheMigration } from "./migrations/041_tokens_escritos_en_cache.js";
 import { runEscrituraCache1hMigration } from "./migrations/043_escritura_cache_1h.js";
 import { runRecordatorioDelDiaMigration } from "./migrations/044_recordatorio_del_dia.js";
-import { runCasosSinAsesorMigration } from "./migrations/045_casos_sin_asesor.js";
+import { CASOS_SIN_ASESOR_MIGRATION_ID, runCasosSinAsesorMigration } from "./migrations/045_casos_sin_asesor.js";
+import { AVISO_ATENDIDO_MIGRATION_ID, runAvisoAtendidoMigration } from "./migrations/049_aviso_atendido.js";
 import { REACTIVACION_AUTOMATICA_MIGRATION_ID, runReactivacionAutomaticaMigration } from "./migrations/051_reactivacion_automatica.js";
 import { runAvisosASoporteMigration } from "./migrations/042_avisos_a_soporte.js";
 
@@ -475,8 +476,8 @@ async function aplicarEsquema(db: Sql): Promise<void> {
   await runEscrituraCache1hMigration(db);
   await runRecordatorioDelDiaMigration(db);
   await runCasosSinAsesorMigration(db);
-  // La 051 va última: es la que `ULTIMA_MIGRACION_REGISTRADA` mira ahora. Al integrar
-  // los sprints del checklist v3 (046…052), la constante apunta a la que quede al final.
+  await runAvisoAtendidoMigration(db);
+  // La 051 va última: es la que `ULTIMA_MIGRACION_REGISTRADA` mira.
   await runReactivacionAutomaticaMigration(db);
   // 030 NO va acá: crea índices con CONCURRENTLY y corre después de abrir el
   // puerto (`crearIndicesEnSegundoPlano`), para que un deploy con la base
