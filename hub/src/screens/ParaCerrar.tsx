@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconX } from "../components/icons";
 import { AgregarFactura, CamposCierreGanado, DATOS_VACIOS, faltaParaCerrar } from "../components/venta";
 import { EmptyState, MarcaAsesor, MedidaChip, Modal, PageHeader, Segmented, SkeletonRows } from "../components/ui";
-import { useParaCerrar } from "../data/paraCerrar";
+import { CONFIRMAR_LLANTA, FALTA_LLANTA, faltaLlanta, localDe, medidaDe, useParaCerrar, valorDe } from "../data/paraCerrar";
 import type { AccionParaCerrar, ClienteArchivado, ClienteEmpujando, ClienteParaCerrar, ClientePospuesto, CurvaLlegada, DatosCierreGanado, Temperatura, VentasPendientes } from "../data/types";
 import { coincideTelefono, money, relTime, telefonoLegible } from "../lib/format";
 import { NombreCliente } from "../components/cliente";
@@ -17,6 +17,9 @@ import { source, useHub, useNow } from "../store";
  * al lado el desglose del día tocado, los que no vinieron y los que no dijeron
  * día (con el tope de 10 por día para el equipo). Empujando (ya les
  * escribieron; se puede ignorar) y el Archivo (14 días sin texto) son listas. Las reglas viven en app/src/domain/paraCerrar.ts.
+ *
+ * Entra también quien confirmó día sin haber elegido llanta (checklist v3): su
+ * tarjeta dice qué falta confirmar y el calendario lo marca «Falta llanta».
  */
 
 type Vista = "cerrar" | "empujando" | "porcompletar" | "archivo";
@@ -76,7 +79,7 @@ export function ParaCerrar() {
   };
 
   const subs: Record<Vista, string> = {
-    cerrar: "Ya aceptaron precio y local, y el último mensaje es de ellos",
+    cerrar: "Aceptaron precio y local, o ya dijeron qué día vienen; el último mensaje es de ellos",
     empujando: "Ya les escribieron. Salen si compran, con la ✕ o a los 14 días",
     porcompletar: "Dijeron «ya compré», o son ganados sin factura: confirma y completa la venta",
     archivo: "14 días sin texto. No salen en ninguna lista, pero aquí siguen",
@@ -138,7 +141,7 @@ export function ParaCerrar() {
             compraron={datos.compraron}
             now={now}
             onSacar={(c) => void hacer(`${c.nombre ?? "Cliente"} salió de Empujando`, accion(c.ticketId, { accion: "sacar" }), accion(c.ticketId, { accion: "devolver" }))}
-            onVendido={(c) => venderA({ ticketId: c.ticketId, nombre: c.nombre, telefono: c.telefono, detalle: `${money(c.total)} · ${c.llantas}` })}
+            onVendido={(c) => venderA({ ticketId: c.ticketId, nombre: c.nombre, telefono: c.telefono, detalle: faltaLlanta(c) ? `${valorDe(c, money)} · ${FALTA_LLANTA.toLowerCase()}` : `${money(c.total)} · ${c.llantas}` })}
             onPerdido={setPerdiendo}
             onPosponer={setPosponiendo}
             onTraer={(c) => void hacer(`${c.nombre ?? "Cliente"} volvió a la lista`, accion(c.ticketId, { accion: "no_posponer" }), accion(c.ticketId, { accion: "posponer", hasta: c.hasta }))}
@@ -444,7 +447,7 @@ function Calendario({ y, m, hoy, porDia, seleccionado, onDia, onMes, onHoy, ataj
               type="button"
               onClick={() => onDia(k)}
               aria-pressed={sel}
-              aria-label={`${SEMANA[d.getDay()]} ${d.getDate()}: ${citas.length} ${citas.length === 1 ? "cliente" : "clientes"}`}
+              aria-label={`${SEMANA[d.getDay()]} ${d.getDate()}: ${citas.length} ${citas.length === 1 ? "cliente" : "clientes"}${citas.some((x) => faltaLlanta(x.c)) ? `, ${citas.filter((x) => faltaLlanta(x.c)).length} sin llanta elegida` : ""}`}
               className={`flex min-h-[56px] min-w-0 flex-col items-stretch gap-0.5 border-line px-1 pt-1.5 pb-2 text-left transition-colors md:min-h-[92px] ${i % 7 < 6 ? "border-r" : ""} ${i < dias.length - 7 ? "border-b" : ""} ${fuera ? "bg-black/[.018]" : ""} ${sel ? "bg-signal-tint shadow-[inset_0_0_0_2px_var(--color-signal)]" : "hover:bg-signal-tint"}`}
             >
               <span className="flex items-center justify-between px-1 pb-0.5">
@@ -505,6 +508,7 @@ function Renglon({ cita, tenue }: { cita: Cita; tenue: boolean }) {
         {cita.c.nombre ?? telefonoLegible(cita.c.telefono)}
       </span>
       {cita.c.visitaHora && <span className="col-start-2 truncate font-mono text-[10.5px] text-text2">{cita.c.visitaHora}</span>}
+      {faltaLlanta(cita.c) && <span className="col-start-2 truncate text-[10.5px] font-semibold text-warn">{FALTA_LLANTA}</span>}
     </span>
   );
 }
@@ -546,6 +550,7 @@ function LadoDia({ dia, hoy, citas, now, ...acciones }: { dia: string; hoy: stri
   const titulo = rel === "Hoy" ? "Vienen hoy" : ["Mañana", "Ayer"].includes(rel) ? `${rel} · ${fecha}` : fecha;
   const detalle = dia === hoy ? "Confirmar que llegan y que la llanta está lista."
     : dia < hoy ? "Ese día ya pasó: los que siguen aquí no compraron. Reagendar."
+    : citas.some((x) => faltaLlanta(x.c)) ? "Dijeron que vienen este día. Con los de «Falta llanta», confirmar antes cuál vienen a buscar."
     : "Dijeron que vienen este día.";
   return (
     <>
@@ -626,15 +631,12 @@ function TarjetaPospuesto({ c, dia, hoy, now, onPosponer, onTraer }: { c: Client
         <MarcaPospuesto grande />
         <NombreCliente nombre={c.nombre} telefono={c.telefono} onAbrir={abrir} partir apilado className="text-[15px] leading-tight font-semibold" telClassName="text-[12.5px]" />
         {c.atiendeAsesor && <MarcaAsesor />}
-        <span className="tnum ml-auto shrink-0 font-mono text-[13px] text-text2">{money(c.total)}</span>
+        <span className="tnum ml-auto shrink-0 font-mono text-[13px] text-text2">{valorDe(c, money)}</span>
       </div>
-      <div className="flex min-w-0 items-center gap-2 border-t border-line pt-2">
-        {c.medida && <MedidaChip medida={c.medida} size="sm" />}
-        <span className="truncate text-[12px] text-text2">{c.llantas}</span>
-      </div>
+      <LlantaDeLaTarjeta c={c} />
       <div className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
         <span className="font-mono font-bold text-[#4b3fb0]">Vuelve {diaCorto(dia, hoy).toLowerCase()}</span>
-        <span>{c.local}</span>
+        <span className={c.local ? "" : "text-text2"}>{localDe(c)}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
         <span className="whitespace-nowrap rounded-[5px] bg-[#6b5bd6]/10 px-2 py-0.5 text-[12px] font-semibold text-[#4b3fb0]">Pospuesto</span>
@@ -646,6 +648,27 @@ function TarjetaPospuesto({ c, dia, hoy, now, onPosponer, onTraer }: { c: Client
         <button className="h-8 rounded-[6px] px-2 text-[13px] text-text2 hover:bg-black/[.04] hover:text-text" onClick={() => onTraer(c)}>Traer ya</button>
       </div>
     </article>
+  );
+}
+
+/**
+ * Qué llanta viene a buscar. Si confirmó día sin elegirla, lo que hay que
+ * hacer antes de que llegue: confirmarla (Joaquín, 22-dic).
+ */
+function LlantaDeLaTarjeta({ c }: { c: ClienteParaCerrar | ClienteEmpujando | ClientePospuesto }) {
+  if (faltaLlanta(c)) {
+    return (
+      <div className="flex min-w-0 items-start gap-2 border-t border-line pt-2">
+        {c.medida && <MedidaChip medida={c.medida} size="sm" />}
+        <span className="text-[12.5px] leading-snug font-semibold text-warn">{CONFIRMAR_LLANTA}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="flex min-w-0 items-center gap-2 border-t border-line pt-2">
+      {c.medida && <MedidaChip medida={c.medida} size="sm" />}
+      <span className="truncate text-[12px] text-text2">{c.llantas}</span>
+    </div>
   );
 }
 
@@ -667,19 +690,17 @@ function TarjetaActiva({ cita, hoy, now, onVendido, onPerdido, onPosponer, onSac
         <Punto cita={cita} grande />
         <NombreCliente nombre={c.nombre} telefono={c.telefono} onAbrir={abrir} partir apilado className="text-[15px] leading-tight font-semibold" telClassName="text-[12.5px]" />
         {c.atiendeAsesor && <MarcaAsesor />}
-        <span className="tnum ml-auto shrink-0 font-mono text-[13px] text-text2">{money(c.total)}</span>
+        <span className="tnum ml-auto shrink-0 font-mono text-[13px] text-text2">{valorDe(c, money)}</span>
       </div>
-      <div className="flex min-w-0 items-center gap-2 border-t border-line pt-2">
-        {c.medida && <MedidaChip medida={c.medida} size="sm" />}
-        <span className="truncate text-[12px] text-text2">{c.llantas}</span>
-      </div>
+      <LlantaDeLaTarjeta c={c} />
       <div className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
         <span className={`font-mono font-bold ${dia === hoy ? "text-signal" : paso ? (t === "ultima" ? "text-warn" : "text-text3") : dia ? "" : "text-text2"}`}>
           {dia ? `${diaCorto(dia, hoy)}${c.visitaHora ? ` · ${c.visitaHora}` : ""}` : "Sin día"}
         </span>
-        <span>{c.local}</span>
+        <span className={c.local ? "" : "text-text2"}>{localDe(c)}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
+        {faltaLlanta(c) && <Etiqueta tono="warn">{FALTA_LLANTA}</Etiqueta>}
         <EtiquetaTemperatura c={c} />
         {cita.tipo === "empujando" ? (
           <Etiqueta>Le escribieron {relTime(cita.c.ultimoAsesor, now)}</Etiqueta>
@@ -838,9 +859,9 @@ function VistaEmpujando({ lista, compraron, now, onSacar }: {
                   {c.atiendeAsesor && <MarcaAsesor />}
                 </span>
               </Celda>
-              <Celda mono>{c.medida ?? c.llantas}</Celda>
-              <Celda mono derecha>{money(c.total)}</Celda>
-              <Celda tenue>{c.local}</Celda>
+              <Celda mono>{medidaDe(c)}</Celda>
+              <Celda mono derecha>{valorDe(c, money)}</Celda>
+              <Celda tenue>{localDe(c)}</Celda>
               <Celda tenue>{relTime(c.ultimoAsesor, now)}</Celda>
               <Celda mono derecha clase={c.seArchivaEn <= 2 ? "text-signal" : "text-text2"}>{c.seArchivaEn} {c.seArchivaEn === 1 ? "día" : "días"}</Celda>
               <Celda>
@@ -888,8 +909,8 @@ function VistaArchivo({ lista, now, onRevivir }: { lista: ClienteArchivado[]; no
                   {c.sacado && <span className="text-[11px] text-text3">sacado</span>}
                 </span>
               </Celda>
-              <Celda mono>{c.medida ?? c.llantas}</Celda>
-              <Celda mono derecha>{money(c.total)}</Celda>
+              <Celda mono>{medidaDe(c)}</Celda>
+              <Celda mono derecha>{valorDe(c, money)}</Celda>
               <Celda tenue>{c.ultimoTexto ? relTime(c.ultimoTexto, now) : "—"}</Celda>
               <Celda><button className="h-7 rounded-[6px] px-2 text-[13px] text-text2 hover:bg-black/[.04] hover:text-text" onClick={() => onRevivir(c)}>Sacar del archivo</button></Celda>
             </tr>
