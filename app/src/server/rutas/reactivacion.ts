@@ -7,11 +7,14 @@
  */
 import type { Router } from "express";
 import { leerReactivacion } from "../../services/reactivacion.js";
+import { ajusteDeReactivacion } from "../../services/reactivacionAutomatica.js";
 
 export function registrarReactivacion(router: Router): void {
   router.get("/hub/reactivacion", async (_req, res) => {
     try {
-      res.json({ ok: true, reactivacion: await leerReactivacion() });
+      // Con la automática prendida el panel esconde la pestaña: ya no hace falta que alguien entre a escribirles.
+      const [reactivacion, ajuste] = await Promise.all([leerReactivacion(), ajusteDeReactivacion()]);
+      res.json({ ok: true, reactivacion: { ...reactivacion, automatica: ajuste.activo } });
     } catch (error) {
       console.error("❌ reactivacion:", error);
       res.status(500).json({ ok: false, error: "No se pudo leer la lista de reactivación" });

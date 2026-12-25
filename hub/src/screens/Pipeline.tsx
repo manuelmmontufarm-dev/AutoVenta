@@ -669,13 +669,17 @@ export function Pipeline() {
 
   const sub = `${abiertos.length} tickets abiertos${mes !== TODOS ? ` en ${etiquetaDeMes(mes, { corta: true })}` : ""}, de izquierda a derecha según avanzan`;
   const porRecuperar = reactivacion?.porRecuperar.clientes ?? 0;
+  // Con la automática prendida no hay pestaña: el bot les escribe solo (Ajustes → Seguimientos).
+  const reactivacionAutomatica = reactivacion?.automatica === true;
 
   const acciones: ReactNode = (
     <>
       <SelectorDeMes />
-      <button onClick={() => navigate("reactivacion")} className="btn-quiet h-9 rounded-[6px] px-3 text-[13px]" title="Clientes de meses anteriores que cotizaron y no compraron">
-        Reactivación{porRecuperar > 0 && <span className="tnum ml-1.5 font-mono text-text2">{porRecuperar}</span>}
-      </button>
+      {!reactivacionAutomatica && (
+        <button onClick={() => navigate("reactivacion")} className="btn-quiet h-9 rounded-[6px] px-3 text-[13px]" title="Clientes de meses anteriores que cotizaron y no compraron">
+          Reactivación{porRecuperar > 0 && <span className="tnum ml-1.5 font-mono text-text2">{porRecuperar}</span>}
+        </button>
+      )}
       <AccionesPuestaAlDia onListo={() => void refrescar()} />
       {finalStage && (
         <button onClick={() => setVerFinal(true)} className="btn-quiet h-9 rounded-[6px] px-3 text-[13px]">
@@ -694,8 +698,10 @@ export function Pipeline() {
         <p className="mx-4 mb-3 text-[12px] text-text2 md:mx-8 md:-mt-2 md:mb-3">
           {enReactivacion.size > 0 && (
             <>
-              {enReactivacion.size} cliente{enReactivacion.size === 1 ? "" : "s"} de meses anteriores que no compraron {enReactivacion.size === 1 ? "está" : "están"} en{" "}
-              <button onClick={() => navigate("reactivacion")} className="font-medium text-signal underline underline-offset-[3px]">Reactivación</button>
+              {enReactivacion.size} cliente{enReactivacion.size === 1 ? "" : "s"} de meses anteriores que no compraron {enReactivacion.size === 1 ? "está" : "están"}{" "}
+              {reactivacionAutomatica
+                ? <>en la reactivación automática</>
+                : <>en <button onClick={() => navigate("reactivacion")} className="font-medium text-signal underline underline-offset-[3px]">Reactivación</button></>}
               , no en este tablero.{" "}
             </>
           )}
