@@ -200,6 +200,12 @@ export interface Ticket {
   /** Las facturas del ticket (dos compras = un ticket, dos facturas) y lo pagado en total. */
   facturas?: FacturaDelTicket[];
   totalPagado?: number;
+  /** Mensajes que escribió una persona del negocio en este ciclo (ni el bot ni las notas). */
+  intentos?: number;
+  /** Días enteros que el cliente lleva sin contestar; 0 si lo último del chat es suyo. */
+  diasSinRespuesta?: number;
+  /** El cliente espera a una persona: pidió asesor, o el chat lo lleva alguien y lo último es del cliente. */
+  necesitaAsesor?: boolean;
 }
 
 export interface VentaDelTicket {

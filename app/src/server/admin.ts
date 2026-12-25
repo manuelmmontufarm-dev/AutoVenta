@@ -100,6 +100,7 @@ import { getEchoHealth } from "../services/echoHealth.js";
 import { resumenVentasConfirmadas } from "../services/ventasConfirmadas.js";
 import { registrarVentasPorAsesor } from "./rutas/ventasPorAsesor.js";
 import { decidirParaCerrar, leerParaCerrar, type AccionParaCerrar } from "../services/paraCerrar.js";
+import { registrarReactivacion } from "./rutas/reactivacion.js";
 import { comprobablesVacios, resumenComprobables } from "../services/metricasComprobables.js";
 import { CargaRechazada, estadoCatalogoArchivo, estadoFacturasImportadas, hayCatalogoArchivo, guardarMapeoCatalogo, guardarMapeoFacturas, importarCatalogoYSincronizar, importarFacturasYSincronizar, leerMapeoCatalogo, leerMapeoFacturas } from "../services/fuentes/archivo.js";
 import { cuentaParaCliente, marcarPagado, resumenBilling } from "../services/billing.js";
@@ -580,6 +581,7 @@ export function createAdminRouter(): express.Router {
   router.use(registrarCambioDelPanel);
   registrarVentasPorAsesor(router);
   registrarChatDelAsesor(router);
+  registrarReactivacion(router);
 
   // Quién es el negocio de esta instancia, para que el panel no diga Depot en
   // el servicio de otro cliente (MULTICLIENTE.md §3.2).

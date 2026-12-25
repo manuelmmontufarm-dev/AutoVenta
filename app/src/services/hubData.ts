@@ -3,6 +3,7 @@ import { medioParaLaLista } from "./mediosDelChat.js";
 import { sql } from "../db/client.js";
 import { atiendeUnaPersona as atiendeUnaPersonaDominio, type FilaDeTurno } from "../domain/turnoDelHumano.js";
 import { resolverPeriodo } from "./periodoMensual.js";
+import { diasSinRespuesta, necesitaAsesor } from "../domain/reactivacion.js";
 import type { Stage } from "../domain/pipeline.js";
 
 interface QuoteRow {
@@ -63,6 +64,11 @@ interface TicketRow {
   venta_registrada: { id: number; vendedor: string; registradaEn: string; factura: string | null; monto: number | null; origen: string } | null;
   compra_por_confirmar: { dijoEn: string; texto: string | null } | null;
   facturas: Array<{ ventaId: number; factura: string; monto: number | null; vendedor: string; registradaEn: string; origen: string }> | null;
+  /** Checklist v3 (R-08, R-07, R-10): lo que escribió una persona en el ciclo y si el cliente pidió asesor. */
+  intentos: number;
+  ultimo_asesor_ciclo: Date | null;
+  ultimo_saliente_ciclo: Date | null;
+  pidio_asesor_en: Date | null;
 }
 
 /**
@@ -151,6 +157,7 @@ async function consultarHubTickets(options: { id?: number; mes?: string | null }
       d.offer as active_discount, pending_discount.rule as pending_discount,
       vr.venta as venta_registrada,
       fv.facturas,
+      v3.intentos, v3.ultimo_asesor_ciclo, v3.ultimo_saliente_ciclo, pide.pidio_asesor_en,
       case when c.compra_por_confirmar_cycle = c.current_cycle and c.stage not in ('ganado', 'perdido')
         then jsonb_build_object('dijoEn', c.compra_por_confirmar_at, 'texto', c.compra_por_confirmar_texto)
       end as compra_por_confirmar,
@@ -275,9 +282,26 @@ async function consultarHubTickets(options: { id?: number; mes?: string | null }
         order by lower(regexp_replace(v.factura, '\\s+', '', 'g')), v.created_at
       ) u
     ) fv on true
+    -- Checklist v3: «N intentos» = salientes del ciclo que escribió una persona
+    -- (ni el bot ni las notas), y el pedido de asesor que sigue sin resolver.
+    left join lateral (
+      select
+        (count(*) filter (where msg.author_kind is distinct from 'bot'))::int as intentos,
+        max(msg.created_at) filter (where msg.author_kind is distinct from 'bot') as ultimo_asesor_ciclo,
+        max(msg.created_at) as ultimo_saliente_ciclo
+      from messages msg
+      where msg.conversation_id = c.id and msg.cycle = c.current_cycle
+        and msg.direction = 'outbound' and msg.type <> 'note'
+    ) v3 on true
+    left join lateral (
+      select max(al.created_at) as pidio_asesor_en from bot_alerts al
+      where al.conversation_id = c.id and al.cycle = c.current_cycle
+        and al.type = 'human_requested' and al.status in ('open', 'snoozed')
+    ) pide on true
     order by coalesce(m.created_at, c.updated_at) desc
   `;
 
+  const ahora = new Date();
   return rows.map((row) => ({
     id: Number(row.id),
     telefono: row.phone,
@@ -333,6 +357,18 @@ async function consultarHubTickets(options: { id?: number; mes?: string | null }
     ventanaCierraEn: row.last_customer_message_at
       ? new Date(row.last_customer_message_at.getTime() + 24 * 60 * 60 * 1000).toISOString()
       : undefined,
+    // Checklist v3: lo que pinta la tarjeta del tablero y sus filtros.
+    intentos: Number(row.intentos ?? 0),
+    diasSinRespuesta: diasSinRespuesta(
+      { ultimoCliente: row.last_customer_message_at, ultimoSaliente: row.ultimo_saliente_ciclo }, ahora,
+    ) ?? undefined,
+    necesitaAsesor: necesitaAsesor({
+      abierto: row.status === "open",
+      pidioAsesorEn: row.pidio_asesor_en,
+      atiendeUnaPersona: atiendeUnaPersona(row, ahora),
+      ultimoCliente: row.last_customer_message_at,
+      ultimoAsesor: row.ultimo_asesor_ciclo,
+    }),
   }));
 }
 
