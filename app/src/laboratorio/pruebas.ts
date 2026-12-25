@@ -17,16 +17,23 @@ export interface Prueba {
   desde: string;
   /** Último dígito del teléfono de quienes reciben lo nuevo; el resto es el control. */
   digitosNuevo: string[];
+  /**
+   * El número que decide. `cotiza`: de los chats donde el cliente escribió, cuántos cotizan.
+   * `visita_tras_cotizar`: de los chats cotizados, cuántos dan día de visita. Un cambio que
+   * ocurre DESPUÉS de la cotización no puede mover el primero.
+   */
+  mide: "cotiza" | "visita_tras_cotizar";
   tipo: TipoDePrueba;
-  /** En proporción: 0.05 son 5 puntos de % de chats que cotizan. */
+  /** En proporción: 0.05 son 5 puntos. En `superior` es la diferencia que la prueba puede notar. */
   margen: number;
   chatsPorBrazo: number;
   /** Si llega este día sin los chats planeados, se cierra como no concluyente. */
   hasta: string;
-  /** `ab_vendedor`: el freno del servidor sabe apagarla. */
-  freno: "ab_vendedor" | null;
+  /** Qué apaga el freno del servidor; null si no sabe apagarla. */
+  freno: "ab_vendedor" | "cierre_corto" | null;
   estado: "corriendo" | "cerrada";
-  veredicto?: Exclude<Veredicto, "faltan_datos"> | "frenada";
+  /** `decidida_antes`: Manuel eligió sin llegar a los chats planeados; no es un veredicto estadístico. */
+  veredicto?: Exclude<Veredicto, "faltan_datos"> | "frenada" | "decidida_antes";
   aprendizaje?: string;
 }
 
@@ -38,12 +45,33 @@ export const PRUEBAS: Prueba[] = [
     cambia: "Solo el modelo (y su esfuerzo) del vendedor: AI_AB_VENDEDOR_*.",
     desde: "2026-11-29T00:16:30Z",
     digitosNuevo: ["1", "3", "5", "7", "9"],
+    mide: "cotiza",
     tipo: "no_inferior",
     margen: 0.05,
     // Sale de chatsPorBrazo() con la tasa de ese día y 5 puntos. Se fijó el 24-dic, con la prueba empezada: queda dicho en la guía.
     chatsPorBrazo: 1300,
     hasta: "2027-02-28",
     freno: "ab_vendedor",
+    estado: "cerrada",
+    veredicto: "decidida_antes",
+    aprendizaje: "El 24-dic Manuel pasó a todos los teléfonos a Haiku antes de llegar a los chats planeados. Hasta ahí no se veía "
+      + "diferencia al cotizar y costaba menos, pero la muestra no alcanzaba para descartar una caída de 5 puntos.",
+  },
+  {
+    id: "2026-12-cierre-corto",
+    negocio: "depot",
+    hipotesis: "Con un cierre corto después de la cotización, más clientes dan día de visita.",
+    cambia: "Solo el mensaje que acompaña la cotización (cierreCortoDeLaCotizacion): sin la invitación ni el motivo del descuento.",
+    // Se publicó el 24-dic en la tarde; se cuenta desde que pares e impares usan el mismo modelo.
+    desde: "2026-12-25T02:50:00Z",
+    digitosNuevo: ["1", "3", "5", "7", "9"],
+    mide: "visita_tras_cotizar",
+    tipo: "superior",
+    margen: 0.1,
+    // Fijado antes de la primera cotización con el cierre corto. Para notar 10 puntos.
+    chatsPorBrazo: 240,
+    hasta: "2027-02-28",
+    freno: "cierre_corto",
     estado: "corriendo",
   },
 ];

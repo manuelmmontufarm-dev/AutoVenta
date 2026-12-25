@@ -1,3 +1,16 @@
+## 24-dic-2026 · Depot · el laboratorio mide la prueba que de verdad corre (cierre corto) y dice qué está mal con la clave
+
+- **Qué:** se cierra `2026-11-vendedor-haiku` como `decidida_antes` y se registra `2026-12-cierre-corto`. Cada prueba dice qué número la decide
+  (`mide`): `cotiza` o `visita_tras_cotizar`. El freno también apaga el cierre corto (`varianteDelCierre`). La clave vale en `x-laboratorio-key` o en
+  `Authorization`, con o sin «Bearer», y el 401 distingue «no llegó» de «no coincide».
+- **Por qué:** esa misma noche Manuel pasó a todos a Haiku en otra sesión y el registro siguió diciendo que había un A/B de modelos. El cierre corto
+  sale después de la cotización: medirlo por «% que cotiza» no podía dar nunca una respuesta. La primera corrida en la nube dio 401 sin decir por qué.
+- **Pruebas:** `laboratorio.test.ts`, `laboratorio.integration.test.ts` (clave, conteo por visita y freno del cierre corto), `checklistV3SaludoYMedidas`,
+  `abVendedor`, `simuladorFidelidad`, `perfilAjeno.*` y `sim:humo`; typecheck de `app`. El humo del perfil ejemplo da 2 en rojo («el agente corrió»,
+  «el guardián revisó») y da los mismos 2 en `main` limpio.
+- **No probado:** la corrida en la nube con datos; depende de la clave cargada en el entorno.
+- **Horas:** 1.
+
 ## 24-dic-2026 · Depot · laboratorio: medir, decidir y frenar pruebas desde una tarea en la nube (`feat/laboratorio-de-pruebas`)
 
 - **Qué:** registro de pruebas (`app/src/laboratorio/pruebas.ts`), las cuentas en código (`domain/laboratorio.ts`: intervalo, veredicto solo al llegar

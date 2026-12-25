@@ -26,3 +26,14 @@ export function varianteDelTelefono(telefono: string | null | undefined): Varian
   const digito = ultimoDigito(telefono);
   return digito !== null && digito % 2 === 1 ? "B" : "A";
 }
+
+/** Lo prende el freno del laboratorio (services/laboratorio.ts) si el cierre corto hace daño. */
+let cierreCortoFrenado = false;
+export function ponerFrenoDelCierreCorto(frenado: boolean): void {
+  cierreCortoFrenado = frenado;
+}
+
+/** El cierre que recibe este teléfono hoy: el de su grupo, o el de siempre si la prueba se frenó. */
+export function varianteDelCierre(telefono: string | null | undefined): Variante {
+  return cierreCortoFrenado ? "A" : varianteDelTelefono(telefono);
+}

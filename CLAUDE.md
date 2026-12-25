@@ -83,11 +83,11 @@ bot, y lo que se pruebe ahí deja de decir algo del que atiende a los clientes.
   culpar a tu cambio: `main` a veces trae fallos propios (el 14-dic-2026 eran
   8, PR #160; el número de hoy hay que medirlo, no copiarlo de acá).
 
-## Qué modelo hace qué (leído de Railway el 22-dic-2026)
+## Qué modelo hace qué (leído de Railway el 24-dic-2026)
 
 | Pieza | Depot (`AutoVenta`) | Competimotor (`Competimotors`) y `Mundillantas` |
 |---|---|---|
-| Vendedor | A/B: teléfono impar `claude-haiku-5-5` (esfuerzo medium), par `claude-sonnet-5-5` | `claude-sonnet-5-5` |
+| Vendedor | `claude-haiku-5-5` (esfuerzo medium) para todos | `claude-haiku-5-5` (esfuerzo medium) para todos |
 | Guardián, visión y clasificador | `claude-haiku-5-5` | `claude-haiku-5-5` |
 | Respaldo si Claude falla | `gpt-5.5` | `gpt-5.5` |
 | Audios | `gpt-4o-transcribe` | `gpt-4o-transcribe` |
@@ -99,7 +99,8 @@ de otro cliente.
 - El vendedor y el Guardián Claude entran por las variables del canary (`OPENAI_CANARY_MODEL`,
   `OPENAI_CANARY_MODEL_VENDEDOR`, `OPENAI_CANARY_MODEL_GUARDIAN`, `AI_CANARY_DIGITS`, `AI_CANARY_SCOPE`),
   que hoy cubren a todos los teléfonos. Por eso `OPENAI_MODEL=gpt-5.5` no es el modelo que atiende. Lo
-  decide `app/src/agent/canary.ts`; el A/B de Depot sale de `AI_AB_VENDEDOR_*`.
+  decide `app/src/agent/canary.ts`; `AI_AB_VENDEDOR_*` manda sobre
+  eso, y desde el 24-dic pone a Haiku en los diez dígitos de los tres clientes (ya no es un A/B).
 - Todo modelo de chat pasa por `completarChat` (`app/src/agent/chat.ts`): un nombre que empieza con
   `claude-` va a Anthropic y el resto a OpenAI. No llames a `openai.chat.completions.create` directo: ese
   camino queda fuera de las pruebas sin avisar.
