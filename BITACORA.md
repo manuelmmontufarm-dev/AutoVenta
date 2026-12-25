@@ -6,6 +6,13 @@
 - **Pruebas:** `reactivacionAutomatica.test.ts` (14) e `.integration` (21, con casos nuevos de control, conviene y sin permiso), `reactivacion.*`, `simuladorFidelidad`, `perfilAjeno.*`, `sim:humo` y humo del perfil ejemplo; suite completa con 7 archivos en rojo que ya lo estaban en `main`; typecheck de `app` y `hub`; panel reconstruido.
 - **No probado:** un envío real ni la pantalla en un navegador.
 - **Horas:** 2.
+## 24-dic-2026 · Todos · el panel de Depot no cargaba: faltaba un índice en las alertas
+
+- **Qué:** índice `bot_alerts_conversation_idx` (conversation_id, cycle, type) en la migración 030 de índices de la bandeja, y creado a mano en la base de Depot.
+- **Por qué:** la lista de chats pasó a buscar el pedido de asesor de cada chat y leía las 39.579 alertas una vez por chat; las consultas ocuparon las 5 conexiones y nadie podía entrar.
+- **Pruebas:** `indicesBandeja.integration.test.ts` (falla sin el índice); las cuatro comprobaciones del bot; en producción `/health` responde y la lista de 500 chats tarda 1,5 s.
+- **No probado:** el ingreso al panel con una cuenta real.
+- **Horas:** 0,5.
 
 ## 24-dic-2026 · Todos · las instrucciones del repo: «Terminado» para lo que no es un arreglo y gráficos de control con muestra mínima
 

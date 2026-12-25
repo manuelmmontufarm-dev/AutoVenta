@@ -24,6 +24,9 @@ const INDICES: { nombre: string; definicion: string }[] = [
   { nombre: "sales_history_conversation_idx", definicion: "sales_history (conversation_id, cycle)" },
   { nombre: "follow_up_attempts_conversation_cycle_idx", definicion: "follow_up_attempts (conversation_id, cycle, created_at desc)" },
   { nombre: "conversations_updated_idx", definicion: "conversations (updated_at desc)" },
+  // 24-dic-2026: la lista empezó a buscar el pedido de asesor de cada chat y
+  // sin esto leía las 39.579 alertas de Depot una vez por chat: nadie entraba.
+  { nombre: "bot_alerts_conversation_idx", definicion: "bot_alerts (conversation_id, cycle, type)" },
 ];
 
 export async function runIndicesInboxMigration(sql: Sql): Promise<void> {
