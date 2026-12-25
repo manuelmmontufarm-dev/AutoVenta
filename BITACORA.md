@@ -17,6 +17,34 @@
   `app` y `hub`. Visto en el panel local (simulador con dobles, base `autoventa_sim_v3_calendario`, puerto 4430) con cuatro clientes sembrados.
 - **Sin recompilar el panel:** `app/site/admin` no va en este commit (regla del plan v3: se reconstruye una vez al integrar).
 - **Horas:** 1
+## 24-dic-2026 · Todos (pedido de Depot) · ventas por asesor y detalle para comisiones (checklist v3, sprint 7)
+
+- **Qué:** Métricas tiene un bloque nuevo, **«Ventas por asesor»**: ventas y monto por nombre, «Celular del local» y «Bot solo» (R-28). La venta se
+  le cuenta al **último asesor que escribió desde su perfil del panel antes de la factura, aunque haya escrito una sola vez** (R-29); antes eso era
+  «Bot solo». Lo escrito desde el celular del local no tiene nombre y no le comisiona a nadie; lo escrito con la clave de administrador, tampoco.
+  Debajo, el **«Detalle para comisiones»** (R-30): cliente, celular en factura (Sí/Falta), qué hizo el asesor (Seguimiento / Reactivación / Necesita
+  asesor), asesor, venta y Cuenta / No cuenta con el porqué; y el botón **«Descargar mes»** baja ese detalle en CSV (`comisiones-2026-12.csv`, con
+  punto y coma y coma decimal para que Excel lo abra en columnas). Un ticket cerrado como ganado a mano cuya factura no trae el celular sale como
+  «Falta / No cuenta» y no suma arriba.
+- **Por qué:** Joaquín (PDF del 22-dic) y la reunión del 24-dic: el método nuevo de comisión de Depot es «la venta es del asesor que escribió desde su
+  perfil, siempre que la factura traiga el celular del cliente». La barra vieja contaba mensajes: un asesor que escribía una vez quedaba como «Bot solo»
+  y no había nombre por ningún lado.
+- **Cómo:** el reparto vive en `services/ventasPorAsesor.ts` (funciones puras `atribuir`, `repartir`, `csvDeComisiones` + la lectura). El nombre sale de
+  `messages.metadata->>'autor'`; el pedido de asesor, de `bot_alerts` (`human_requested`); la plantilla, de `metadata.plantilla`. Rutas nuevas, solo
+  lectura, en `server/rutas/ventasPorAsesor.ts`: `GET /api/hub/ventas-por-asesor` y `…/ventas-por-asesor.csv`. En el panel, `hub/src/data/ventasPorAsesor.ts`
+  y `VentasPorAsesorBloque` en `comprobables.tsx`.
+- **Lo que NO cambia:** cuántas ventas hay ni cuánto suman (el total del reparto es el de «Ventas comprobadas», lo fija una prueba contra Postgres). El
+  cruce (`cruceVigente`) conserva su forma: solo suma `escribioAsesor`; `atendio` y `grupo` quedan igual, así que «Para cerrar» y el festejo de ventas
+  siguen como estaban. Con el reparto a la vista, el bloque «Ventas comprobadas» ya no pinta la barra «Bot solo / Bot + asesor / Asesor».
+- **Vale para los tres clientes:** con facturas (Contífico o archivo) la columna es «Celular en factura»; sin sistema contable (Competimotor), «Factura
+  registrada» y las ventas son las registradas con número de factura.
+- **Pruebas:** `ventasPorAsesor.test.ts` (22: una sola vez → asesor, último del panel, después de la factura no cuenta, celular del local, los tres «qué
+  hizo», total intacto, sin celular no cuenta, CSV con comillas y sin fórmulas) y `ventasPorAsesor.integration.test.ts` (4, contra Postgres). Las de ventas
+  confirmadas, festejo, facturas por archivo y fidelidad del simulador, en verde; `sim:humo` en verde; typecheck de `app` y `hub` en verde. Visto en el
+  panel local con siete clientes de mentira: 6 ventas / $2.875 arriba y en el reparto; «Bot solo» pasa de 4 a 1.
+  `metricasVentasRegistradas.integration.test.ts` falla igual en `main` sin este cambio (espera que el detalle no traiga teléfonos y desde el 3-dic los trae).
+- **Sin probar:** con las facturas reales de Depot (no se tocó producción). El panel compilado (`app/site/admin`) no va en este commit: se reconstruye al integrar.
+- **Horas:** 1.5
 
 ## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
 
