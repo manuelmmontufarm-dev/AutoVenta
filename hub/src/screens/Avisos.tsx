@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { IconCampana, IconChevronR } from "../components/icons";
 import { EmptyState, PageHeader } from "../components/ui";
 import { NombreCliente } from "../components/cliente";
-import { activarPush, configPush, desactivarPush, esIos, estadoPush, instalada, useAvisos, type Aviso, type ConfigPush, type EstadoPush } from "../data/avisos";
+import { activarPush, configPush, desactivarPush, esIos, estadoPush, instalada, resumenDeHoy, useAvisos, type Aviso, type ClienteDelResumen, type ConfigPush, type EstadoPush, type ResumenDeSucursal } from "../data/avisos";
 import { entregarPdf, traerReporteDelDia, type PdfListo } from "../data/catalog";
 import { diaDelChat, horaCorta } from "../lib/format";
 import { navigate } from "../router";
@@ -53,6 +53,7 @@ export function Avisos() {
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6 md:px-8">
         <div className="mx-auto flex max-w-[560px] flex-col gap-4">
           <Activacion nombre={usuario?.nombre ?? null} conUsuario={Boolean(usuario)} />
+          <ResumenDeHoy />
           {verReporte && <ReporteDelDia />}
 
           {!cargado ? (
@@ -130,8 +131,13 @@ function Fila({ aviso }: { aviso: Aviso }) {
           )}
           {resumen && <span className="block truncate text-[13px] text-text2">{resumen}</span>}
         </span>
-        <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${aviso.canal === "app" ? "bg-text text-white" : "border border-line text-text2"}`}>
-          {aviso.canal === "app" ? "App" : aviso.estado === "failed" ? "WhatsApp falló" : "WhatsApp"}
+        <span className="mt-0.5 flex shrink-0 flex-col items-end gap-1">
+          {aviso.atendidoPor && (
+            <span className="rounded-full bg-ok/15 px-2 py-0.5 text-[11px] font-medium text-ok" data-testid="aviso-atendido">Lo atiende {aviso.atendidoPor.split(/\s+/)[0]}</span>
+          )}
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${aviso.sinSonar || aviso.canal !== "app" ? "border border-line text-text2" : "bg-text text-white"}`}>
+            {aviso.sinSonar ? "Sin sonar" : aviso.canal === "app" ? "App" : aviso.estado === "failed" ? "No salió" : "WhatsApp"}
+          </span>
         </span>
         <IconChevronR size={14} className={`mt-1 shrink-0 text-text3 transition-transform ${abierta ? "rotate-90" : ""}`} />
       </button>
@@ -146,6 +152,65 @@ function Fila({ aviso }: { aviso: Aviso }) {
         </div>
       )}
     </li>
+  );
+}
+
+const plata = (n: number): string => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+
+/**
+ * El resumen de las 8:30 (checklist v3, R-18): por sucursal, quién viene hoy,
+ * quién podría venir y a cuántos nadie del equipo les ha escrito. Es lo mismo
+ * que llega en la notificación de la mañana, y se ve aunque no se tenga la app.
+ */
+function ResumenDeHoy() {
+  const [sucursales, setSucursales] = useState<ResumenDeSucursal[] | null>(null);
+  useEffect(() => {
+    void resumenDeHoy().then((r) => setSucursales(r.sucursales)).catch(() => setSucursales([]));
+  }, []);
+  const conAlgo = (sucursales ?? []).filter((s) => s.vienenHoy.length || s.podrianVenir.length);
+  if (!conAlgo.length) return null;
+  return (
+    <div className="rounded-[12px] border border-line bg-surface p-4" data-testid="resumen-de-hoy">
+      <p className="text-[15px] font-semibold">Resumen de hoy</p>
+      <div className="mt-2 flex flex-col gap-3">
+        {conAlgo.map((s) => (
+          <section key={s.local?.slug ?? "todo"} data-testid="resumen-sucursal">
+            {s.local && (sucursales?.length ?? 0) > 1 && <h3 className="text-[13px] font-semibold">{s.local.nombre}</h3>}
+            <ListaDelResumen titulo={`Vienen hoy (${s.vienenHoy.length})`} clientes={s.vienenHoy} vacio="Nadie confirmó visita para hoy." />
+            <ListaDelResumen titulo={`Podrían venir (${s.podrianVenir.length})`} clientes={s.podrianVenir} />
+            {s.sinIntentos > 0 && (
+              <p className="mt-1 text-[13px] font-medium text-signal">{s.sinIntentos} {s.sinIntentos === 1 ? "sigue" : "siguen"} con 0 intentos: nadie del equipo les ha escrito.</p>
+            )}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ListaDelResumen({ titulo, clientes, vacio }: { titulo: string; clientes: ClienteDelResumen[]; vacio?: string }) {
+  const [todos, setTodos] = useState(false);
+  if (!clientes.length) return vacio ? <p className="mt-1 text-[13px] text-text2">{vacio}</p> : null;
+  const visibles = todos ? clientes : clientes.slice(0, 4);
+  return (
+    <div className="mt-1">
+      <p className="text-[12px] font-semibold text-text2">{titulo}</p>
+      <ul>
+        {visibles.map((c) => (
+          <li key={c.conversationId}>
+            <button type="button" onClick={() => navigate(`ticket/${c.conversationId}`)} className="flex w-full items-baseline gap-2 py-1 text-left text-[13px]">
+              <span className="min-w-0 flex-1 truncate font-medium">{c.cliente}</span>
+              <span className="tnum shrink-0 text-text2">
+                {[c.medida, c.monto != null ? plata(c.monto) : "sin valor aún", c.hora, c.intentos === 0 ? "0 intentos" : null].filter(Boolean).join(" · ")}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {clientes.length > visibles.length && (
+        <button type="button" onClick={() => setTodos(true)} className="text-[13px] font-semibold underline underline-offset-[3px]">Ver los {clientes.length}</button>
+      )}
+    </div>
   );
 }
 
@@ -246,8 +311,8 @@ function Activacion({ nombre, conUsuario }: { nombre: string | null; conUsuario:
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold">Notificaciones activadas</p>
           <Detalle>
-            Las cotizaciones enviadas, las ventas confirmadas y el reporte del día te llegan por aquí y ya no por WhatsApp. Lo urgente
-            (un cliente pide un asesor, está listo para pagar, una cita) te sigue llegando por WhatsApp y además aquí.
+            Todos tus avisos te llegan por aquí y ya ninguno por WhatsApp: un cliente que pide un asesor, tu cliente que respondió,
+            el que confirmó el día y el resumen de la mañana. Las cotizaciones enviadas y las ventas no suenan: quedan abajo, en la lista.
           </Detalle>
         </div>
         <button type="button" onClick={() => void apagar()} disabled={ocupado} className="btn-quiet h-9 shrink-0 rounded-[6px] px-3 text-[13px]">Apagar</button>
@@ -281,8 +346,7 @@ function Activacion({ nombre, conUsuario }: { nombre: string | null; conUsuario:
     <div className={caja} data-testid="push-apagado">
       <p className="text-[15px] font-semibold">Recibe los avisos en este teléfono</p>
       <Detalle>
-        Al activarlas, las cotizaciones enviadas, las ventas confirmadas y el reporte del día te llegan por la app y dejan de llegarte
-        por WhatsApp. Lo urgente sigue por WhatsApp y además llega aquí.
+        Al activarlas, todos tus avisos te llegan por la app y dejan de llegarte por WhatsApp. Si las apagas, vuelven a salir por WhatsApp.
       </Detalle>
       {!conUsuario ? (
         <p className="mt-3 text-[13px] text-signal">Entra con tu usuario (no con la clave administrativa) para activarlas.</p>

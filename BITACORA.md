@@ -1,3 +1,29 @@
+## 24-dic-2026 · Todos · checklist v3, sprint 4: los avisos a los asesores salen por la app (R-14…R-19)
+
+- **Qué:** (R-14) quien tiene la app activada recibe **todos** sus avisos por la app y ninguno por WhatsApp (antes lo urgente le salía por
+  los dos lados); vale igual si la tiene en el panel de la otra marca. Interruptor nuevo en Ajustes → Avisos, **apagado al llegar**: «No mandar
+  avisos por WhatsApp a nadie»; la tarjeta dice quién no tiene la app y pide confirmar antes de prenderlo. (R-15) «necesita asesor» (los cuatro
+  motivos con que el bot pasa un chat a una persona) va a los asesores de la sucursal del cliente —sin sucursal, a todos—; cuando un usuario
+  del panel abre o toma el chat, el aviso queda «Lo atiende …» y a los demás se les reemplaza la notificación; si nadie entra ni le escribe
+  en 10 min, suena **una** vez más (por WhatsApp solo como texto con la ventana abierta, nunca plantilla). (R-16) aviso nuevo «Tu cliente
+  respondió», solo al asesor que firmó el último mensaje del panel. (R-17) «confirmó día» a los de esa sucursal; la notificación ahora trae
+  día, medida y monto. (R-18) resumen de las 8:30, una notificación por sucursal: quién viene hoy, quién podría venir (cotización de los
+  últimos 7 días sin día) y cuántos siguen con 0 intentos; también se ve en la pantalla Avisos. (R-19) «cotización enviada» y «venta
+  confirmada» ya no suenan una por una: se guardan en el historial como «Sin sonar»; varios mensajes seguidos del cliente suenan una vez.
+- **Por qué:** Meta bloqueó el número de Depot en diciembre y los avisos automáticos a los asesores por WhatsApp son justo lo que parece
+  spam. Joaquín (PDF del 22-dic, reunión del 24-dic) pidió menos avisos, al asesor correcto y por la app.
+- **Cómo queda seguro:** nadie se queda sin aviso por defecto. Sin tocar nada, quien no tiene la app sigue recibiendo por WhatsApp; y a
+  quien la tiene, el WhatsApp solo se le quita si la notificación de verdad salió. El interruptor estricto vive en `frenoDeAvisos.ts`, la
+  compuerta de todo texto y toda plantilla a un asesor. La alarma a soporte («el bot no responde») **no cambia**: sigue por app y WhatsApp.
+- **Decisiones que conviene saber:** la sucursal del asesor **no** es una columna nueva: ya existía `settings.asesores_por_local` (casillas
+  de local en Ajustes → Avisos) y se usa esa. La migración `049` agrega a `advisor_notifications` quién entró al chat (`atendido_por`,
+  `atendido_at`). Los vigilantes (re-aviso, resumen, «tu cliente respondió») arrancan desde `server/rutas/avisosV3.ts`, sin tocar `index.ts`.
+  La celebración de «venta del bot» (pedida el 8-nov) queda en el historial y ya no suena: lo dice R-19.
+- **Pruebas:** `avisosV3.integration.test.ts` (22: reparto por canal y por sucursal, interruptor, retiro, re-aviso, «tu cliente respondió»,
+  resumen) y `resumenDeLaManana.test.ts` (6). Se actualizaron a propósito `avisosEnLaApp.integration`, `avisoNoEntregado.integration`,
+  `avisosPorRol`, `celebrarVenta` y el fixture de Depot del 19-nov. Las cuatro comprobaciones del bot en verde; panel visto en el simulador.
+- **Horas:** 0.6
+
 ## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
 
 - **Qué:** (1) «2055516», «205 55 16» y «2657016» se leen como medida (`medidasPegadas` en `tireSize.ts`); teléfonos, cédulas y

@@ -23,6 +23,10 @@ export interface Aviso {
   cuando: string;
   /** ¿Le salió a quien está mirando? Desde el 5-dic-2026; un servidor viejo no lo manda. */
   mio?: boolean;
+  /** Quién entró al chat de un «necesita asesor» (checklist v3, R-15). */
+  atendidoPor?: string | null;
+  /** Se guardó sin sonar: queda en el historial, no interrumpe a nadie (R-19). */
+  sinSonar?: boolean;
 }
 
 export interface ConfigPush {
@@ -89,7 +93,9 @@ export const useAvisos = create<EstadoAvisos>((set, get) => ({
         const tope = antes.reduce((m, a) => Math.max(m, a.id), 0);
         // En pantalla saltan solo los propios: la lista muestra los de todo el
         // equipo, pero la tarjeta que interrumpe es para lo que le toca a uno.
-        const llegaron = r.avisos.filter((a) => a.id > tope && (!hayMios || a.mio)).sort((a, b) => a.id - b.id).slice(-2);
+        // Lo que se guarda sin sonar (cotización enviada, venta) tampoco salta
+        // en pantalla: queda en la lista (R-19).
+        const llegaron = r.avisos.filter((a) => a.id > tope && !a.sinSonar && (!hayMios || a.mio)).sort((a, b) => a.id - b.id).slice(-2);
         for (const a of llegaron) useHub.getState().avisar(tarjetaDe(a));
       }
       set({ avisos: r.avisos, soloMios: r.soloMios, hayMios, verReporte: r.verReporte === true, cargado: true });
@@ -105,7 +111,49 @@ export const useAvisos = create<EstadoAvisos>((set, get) => ({
 }));
 
 export const avisosNuevos = (s: Pick<EstadoAvisos, "avisos" | "visto"> & { hayMios?: boolean }): number =>
-  s.avisos.filter((a) => a.id > s.visto && (!s.hayMios || a.mio)).length;
+  s.avisos.filter((a) => a.id > s.visto && !a.sinSonar && (!s.hayMios || a.mio)).length;
+
+// ── Checklist v3 (24-dic-2026): todo por la app ──────────────────────────────
+
+/** Ajustes → Avisos: quién tiene la app y el interruptor «sin WhatsApp». */
+export interface EstadoAvisosV3 {
+  sinWhatsapp: boolean;
+  asesores: { nombre: string; conApp: boolean }[];
+  /** Los que hoy se quedarían sin avisos si se apaga el WhatsApp. */
+  sinApp: string[];
+  resumen: { activo: boolean; hora: string };
+  ultimoResumen: { dia: string; enviadoEn: string; manual: boolean; sucursales: { local: string | null; telefonosAvisados: number }[] } | null;
+}
+
+export const estadoAvisosV3 = (): Promise<EstadoAvisosV3> => pedir<EstadoAvisosV3>("avisos-v3/estado");
+
+export const guardarSinWhatsapp = (activo: boolean): Promise<{ sinWhatsapp: boolean }> =>
+  pedir("avisos-v3/sin-whatsapp", { method: "PUT", body: JSON.stringify({ activo }) });
+
+export const guardarResumenManana = (config: { activo: boolean; hora: string }): Promise<{ config: { activo: boolean; hora: string } }> =>
+  pedir("avisos-v3/resumen", { method: "PUT", body: JSON.stringify(config) });
+
+export const enviarResumenAhora = (): Promise<{ ok?: boolean }> => pedir("avisos-v3/resumen/enviar", { method: "POST", body: "{}" });
+
+export interface ClienteDelResumen {
+  conversationId: number;
+  cliente: string;
+  telefono: string;
+  medida: string | null;
+  monto: number | null;
+  hora: string | null;
+  intentos: number;
+}
+
+/** El resumen de las 8:30 de una sucursal (R-18). */
+export interface ResumenDeSucursal {
+  local: { slug: string; nombre: string } | null;
+  vienenHoy: ClienteDelResumen[];
+  podrianVenir: ClienteDelResumen[];
+  sinIntentos: number;
+}
+
+export const resumenDeHoy = (): Promise<{ sucursales: ResumenDeSucursal[] }> => pedir("avisos-v3/resumen");
 
 // ── Activar las notificaciones ───────────────────────────────────────────────
 
@@ -149,8 +197,8 @@ function claveABytes(base64: string): Uint8Array {
 
 /**
  * Pide el permiso (tiene que venir de un toque del usuario), suscribe este
- * teléfono y le dice al servidor qué asesor es. Desde ahí, sus avisos «de
- * enterarse» dejan de salir por WhatsApp y llegan por la app.
+ * teléfono y le dice al servidor qué asesor es. Desde ahí TODOS sus avisos
+ * dejan de salir por WhatsApp y llegan por la app (checklist v3, R-14).
  */
 export async function activarPush(telefono: string | null): Promise<void> {
   const permiso = await Notification.requestPermission();
