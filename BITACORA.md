@@ -1,3 +1,9 @@
+## 24-dic-2026 · Todos · plan maestro del checklist v3 de Depot (7 sprints en paralelo)
+
+- **Qué:** `docs/planning/PLAN-CHECKLIST-DEPOT-V3-MASTER-PROMPT.md`: 31 requisitos sacados del PDF de Joaquín (22-dic) y de la reunión del 24-dic, partidos en 7 sprints por archivos (asesor con nombre, pipeline y reactivación, calendario con día, avisos por la app, saludo y medidas, reactivación automática, ventas por asesor) más el cierre.
+- **Por qué:** Manuel pidió un prompt por bloque y correrlos en subchats. Solo documentación; no cambia el bot.
+- **Horas:** 0,5.
+
 ## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
 
 - **Qué:** (1) «2055516», «205 55 16» y «2657016» se leen como medida (`medidasPegadas` en `tireSize.ts`); teléfonos, cédulas y
