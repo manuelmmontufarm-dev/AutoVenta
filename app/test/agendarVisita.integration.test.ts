@@ -113,6 +113,24 @@ describe("agendar_visita", () => {
     expect(alerta?.summary).toMatch(/sábado/i);
   });
 
+  it("un día que el negocio cerró en Ajustes no se agenda, y dice por qué (24-dic-2026)", async () => {
+    const { getStoreHours, hoyEnEcuador, saveStoreHours } = await import("../src/services/settings.js");
+    const antes = structuredClone(await getStoreHours());
+    const manana = hoyEnEcuador(new Date(Date.now() + 86_400_000));
+    const cerrado = structuredClone(antes);
+    for (const local of Object.values(cerrado)) {
+      local.excepciones = [{ fecha: manana, motivo: "NAVIDAD", open: "08:30", close: "17:30", closed: true }];
+    }
+    await saveStoreHours(cerrado);
+    try {
+      const fila = await conversacion("593990009124");
+      const r = JSON.parse(await agendar(fila, "593990009124", "mañana paso").execute({ dia: "mañana" }));
+      expect(r.error).toBe("dia_cerrado");
+      expect(r.regla).toMatch(/NAVIDAD/);
+      expect((await hechos(fila.id)).visit_date).toBeNull();
+    } finally { await saveStoreHours(antes); }
+  });
+
   it("con hora pero sin día, anota la franja y pide solo la fecha", async () => {
     const phone = "593980002003";
     const fila = await conversacion(phone);

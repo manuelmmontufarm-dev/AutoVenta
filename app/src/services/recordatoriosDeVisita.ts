@@ -6,6 +6,7 @@ import { appendMessage } from "./conversations.js";
 import { isBotActive } from "./botPower.js";
 import { emitLiveEvent } from "./liveEvents.js";
 import { relojDeGuayaquil } from "./avisoDeLaManana.js";
+import { getStoreHours, visitaEnDiaCerrado } from "./settings.js";
 
 /**
  * Los mensajes al CLIENTE alrededor de su visita (19-nov-2026).
@@ -201,8 +202,18 @@ export async function barrerRecordatorios(tipo: TipoRecordatorio, ahora = new Da
     }
   }
 
+  const hours = await getStoreHours();
   const resultado: ResultadoBarrido = { tipo, enviados: 0, omitidos: 0, fallos: 0 };
   for (const c of candidatos) {
+    // EL LOCAL CIERRA ESE DÍA (24-dic-2026): Wilson y Manolo tenían visita el
+    // 24, Depot cargó después que cerraba, y les llegó «Ya tenemos listas sus
+    // llantas» y «hoy tiene su visita». Ninguno de los tres textos vale ahí; el
+    // aviso de que cierra lo da el seguimiento (`followUpMessages.ts`).
+    if (visitaEnDiaCerrado(hours, c.nearest_store, c.visit_date)) {
+      console.log(`⏭️  Recordatorio «${tipo}» de la conv ${c.id} sin enviar: ${c.nearest_store ?? "el negocio"} cierra el ${dia}.`);
+      resultado.omitidos += 1;
+      continue;
+    }
     // Si el cliente está escribiendo, la conversación ya está viva: un mensaje
     // automático encima estorba. Víspera: escribió en las últimas 6 h. Mismo día
     // y ausencia: escribió desde el día de la visita (avisó que no podía, o que ya viene).

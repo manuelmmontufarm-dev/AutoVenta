@@ -131,7 +131,7 @@ import { preguntaSiEsUnBot, respuestaDeQueEsUnBot } from "./domain/esUnBot.js";
 import { manejadoresDeLlamada } from "./wa/llamadas.js";
 import { bloqueDelSaludoFijoVigente, clienteEscribioDespuesDe } from "./services/saludoFijo.js";
 import { contieneElPedidoDeMedida } from "./domain/firstContact.js";
-import { algunLocalAbre, esHoraExacta, getStoreHours, localAbre, localAtiendeALaHora } from "./services/settings.js";
+import { esHoraExacta, getStoreHours, localAbre, localAtiendeALaHora } from "./services/settings.js";
 import { negocio, localPorNombre } from "./negocio/index.js";
 import {
   esPlazoDeDecision, etapaDelCierreDelTurno, respuestaDeCierreDelTurno, respuestaDePlazoDeDecision, tipoDeCierreDelTurno,
@@ -1051,11 +1051,16 @@ async function botonesDelUltimoBloque(
   if (!ultimo) return null;
   try {
     const hours = await getStoreHours();
+    // El local que ya eligió: en un feriado puede abrir uno y cerrar el otro.
+    const [ficha] = await sql<{ nearest_store: string | null }[]>`
+      select nearest_store from conversations where id=${conversation.id}
+    `;
+    const clave = ficha?.nearest_store ? localPorNombre(negocio, ficha.nearest_store)?.claveHorario ?? null : null;
     const propuesta = botonesParaBloque(ultimo, {
       ciclo: conversation.current_cycle,
       mensajeDelCliente,
       bloquesAnteriores: bloques.slice(0, -1),
-      estaAbierto: (fecha) => algunLocalAbre(hours, fecha),
+      estaAbierto: (fecha) => localAbre(hours, clave, fecha),
     });
     if (!propuesta || propuesta.botones.length < 2) return null;
     return {
