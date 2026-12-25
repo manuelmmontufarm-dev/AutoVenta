@@ -82,6 +82,13 @@ export interface VentaConfirmada {
   grupo: GrupoAtencion;
   mensajesAsesor: number;
   mensajesBot: number;
+  /**
+   * Una persona escribió en el chat, aunque haya sido una sola vez (checklist
+   * v3, R-29). `atendio` y `grupo` siguen como estaban —los usan el festejo de
+   * ventas y las tarjetas viejas—; a QUIÉN se le cuenta la venta, con nombre,
+   * lo decide `ventasPorAsesor.ts`.
+   */
+  escribioAsesor: boolean;
   /** Día del primer contacto del chat: con `dia`, el rezago chat → factura. */
   primerDia: string;
   cotizado: boolean;
@@ -152,6 +159,7 @@ export function cruzar(facturas: FacturaContifico[], conversaciones: Conversacio
       grupo: grupoDeAtencion(c.mensajesAsesor, c.mensajesBot),
       mensajesAsesor: c.mensajesAsesor,
       mensajesBot: c.mensajesBot,
+      escribioAsesor: c.mensajesAsesor >= 1,
       primerDia: c.primerDia,
       cotizado: c.cotizaciones > 0,
     });
