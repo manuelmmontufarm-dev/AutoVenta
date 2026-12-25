@@ -1,3 +1,11 @@
+## 24-dic-2026 · Todos · checklist v3 de Depot: los siete sprints integrados y el panel reconstruido
+
+- **Qué:** se juntan los PR 173 a 179 (calendario con día, ventas por asesor, asesor con nombre, pipeline y reactivación, reactivación automática, avisos por la app, saludo y medidas). Conflictos solo en esta bitácora, en la línea de rutas de `admin.ts` y en el orden de migraciones de `schema.ts` (049 y luego 051; `ULTIMA_MIGRACION_REGISTRADA` = 051). Panel reconstruido una sola vez (`app/site/admin`).
+- **Por qué:** un solo deploy para los tres clientes en vez de siete.
+- **Pruebas:** typecheck de `app` y `hub`; suite completa 5.997 en verde y 8 archivos en rojo que son los mismos de `main`; las cuatro comprobaciones del bot.
+- **Queda apagado al llegar:** la reactivación automática y el interruptor «nada por WhatsApp».
+- **Horas:** 1.
+
 ## 24-dic-2026 · Todos · en «Para cerrar» entra todo el que confirmó día, aunque no haya elegido llanta (checklist v3, S3)
 
 - **Qué:** (R-12) `leerParaCerrar` pasa de `join lateral` a `left join lateral` contra `quotes`: entra quien tiene `visit_date` aunque no
