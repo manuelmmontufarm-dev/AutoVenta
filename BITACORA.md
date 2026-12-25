@@ -11,6 +11,21 @@
 - **No probado:** la corrida en la nube con datos; depende de la clave cargada en el entorno.
 - **Horas:** 1.
 
+## 24-dic-2026 · Simulador · el humo del perfil ejemplo bajaba el inventario real de Depot
+
+- **Qué:** con un perfil de catálogo por archivo, el simulador quita del entorno toda fuente de catálogo que traiga el `.env` o la terminal
+  (`sinCatalogoAjeno`, `scripts/sim/lib/entorno-prod.mjs`). Y al cerrar espera a que el bot muera, y lo mata si no obedece en 3 s (`lib/cerrar-proceso.mjs`).
+- **Por qué:** `--perfil ejemplo --humo --env-file app/.env` daba «0 llamadas al modelo» y «0 revisiones». No era el saludo fijo del PR #180: el
+  mensaje del humo ya trae el carro y el turno sí llegaba al agente. La clave real de Contífico de Depot viajaba en ese `.env`, el bot de otro
+  negocio descargaba su inventario (~27 s) y el humo dejaba de esperar 9 s después de la presentación. Sin esa clave, el mismo código pasa 8/8.
+  Al repetirlo salió lo segundo: el bot no se muere con SIGTERM (corta sus tareas y deja el servidor abierto) y la corrida siguiente encontraba
+  la base tomada.
+- **No cambia:** el bot, el mensaje del humo ni sus comprobaciones. Solo el simulador y sus pruebas.
+- **Pruebas:** `simPorPerfil.test.ts` (2 casos nuevos) y `simCierre.test.ts` (nueva), en rojo sin el arreglo. Humo del perfil ejemplo 3 veces
+  seguidas con la misma base y puertos, 8/8; `sim:humo` 8/8; `simuladorFidelidad`, `perfilAjeno.*` y typecheck en verde.
+- **No probado:** la suite completa ni el perfil mundillantas en el simulador (su `.env.sim.mundillantas` no trae claves de catálogo).
+- **Horas:** 0,5.
+
 ## 24-dic-2026 · Depot · laboratorio: medir, decidir y frenar pruebas desde una tarea en la nube (`feat/laboratorio-de-pruebas`)
 
 - **Qué:** registro de pruebas (`app/src/laboratorio/pruebas.ts`), las cuentas en código (`domain/laboratorio.ts`: intervalo, veredicto solo al llegar

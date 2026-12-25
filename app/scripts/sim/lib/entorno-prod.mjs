@@ -142,6 +142,24 @@ export function perfilDeSimulacion(id) {
   return perfil;
 }
 
+/** Todo lo que conecta al bot con un inventario: Contífico y la hoja de Google. */
+const FUENTES_DE_CATALOGO = [
+  /^CONTIFICO_/, /^CATALOG_SHEET_ID$/, /^GOOGLE_(SERVICE_ACCOUNT_EMAIL|PRIVATE_KEY)$/,
+];
+
+/**
+ * El entorno sin las fuentes de catálogo que traiga el `.env` o la terminal.
+ *
+ * Para un perfil con catálogo por archivo no basta con no exportarlas: con
+ * `--env-file app/.env` (lo normal en un worktree) la clave real de Depot viajaba
+ * adentro, y el bot de OTRO negocio bajaba y ofrecía el inventario de Depot. El
+ * humo del perfil ejemplo falló por eso el 24-dic-2026: la descarga tardaba ~27 s
+ * y dejaba de esperar antes de que contestara el agente.
+ */
+export function sinCatalogoAjeno(entorno) {
+  return Object.fromEntries(Object.entries(entorno).filter(([clave]) => !calza(FUENTES_DE_CATALOGO, clave)));
+}
+
 export const DEFINIDAS_POR_EL_SIM = [
   "DATABASE_URL", "PGSSL", "PGUSER", "PORT",
   "OPENAI_API_KEY", "OPENAI_API_KEY_SIM", "OPENAI_BASE_URL", "OPENAI_ADMIN_KEY",
