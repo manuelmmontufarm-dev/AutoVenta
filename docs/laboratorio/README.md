@@ -20,7 +20,8 @@ La ventana usa `LABORATORIO_KEY`, que no abre nada más. La clave de la base y l
 1. **Se escribe antes de empezar.** `margen`, `chatsPorBrazo` y `tipo` no se tocan después: cambiarlos viendo
    los datos es elegir el resultado.
 2. **Una sola a la vez por negocio.** Con dos no se sabe cuál movió el número, y los chats no alcanzan.
-3. **Un solo número decide: % de chats que cotizan.** Las ventas con factura son lo que importa, pero son tan
+3. **Un solo número decide, y se elige antes (`mide`).** `cotiza`: % de chats que cotizan. `visita_tras_cotizar`: de los
+   cotizados, % que da día de visita; es el que toca si el cambio ocurre después de la cotización. Las ventas con factura son lo que importa, pero son tan
    pocas que notar un cambio de 2 a 3 % pide unos 3.800 chats por brazo. Ventas, visitas, costo, errores y
    correcciones del Guardián se vigilan y se cuentan, no deciden.
 4. **El grupo sale del último dígito del teléfono**, así un cliente siempre habla con el mismo bot.
@@ -57,10 +58,17 @@ Por eso a producción van **cambios grandes**. Los chicos se deciden en el simul
 Mergear, publicar en `main`, cambiar variables de Railway, escribirle a un cliente. **El repo es público**: ni cifras
 del negocio ni pedazos de chats van a un commit, un PR o un issue. Los números van en el reporte de la corrida.
 
-## La prueba que ya corría
+## Las pruebas hasta hoy
 
-`2026-11-vendedor-haiku` empezó el 28-nov sin chats planeados. El número (1.300 por brazo) y el margen (5 puntos)
-se fijaron el 24-dic, con la prueba empezada. No es lo ideal, y por eso queda dicho.
+- `2026-11-vendedor-haiku` **se cerró sin veredicto estadístico**. Empezó el 28-nov sin chats planeados, y el 24-dic Manuel
+  pasó a todos a Haiku antes de llegar a los 1.300 por brazo. Competimotor y Mundillantas pasaron el mismo día, sin prueba.
+- `2026-12-cierre-corto` **es la que corre**. Los impares reciben un cierre corto después de la cotización. Los chats planeados
+  se fijaron antes de la primera cotización con ese cierre. El código lo aplica a los tres clientes; acá solo se mide Depot.
+
+**Al leer el gráfico de control:** hasta el 24-dic la mitad de los teléfonos usaba Sonnet; desde el 25-dic todos usan Haiku. Si
+aparece una señal después de esa fecha, el cambio de modelo es la primera sospecha.
+La reactivación automática (dígitos 0-1 sin mensaje) está apagada. Si se prende, reparte por el mismo dígito y puede mover visitas:
+hay que decirlo en el reporte.
 
 ## Prender y apagar
 

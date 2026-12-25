@@ -16,8 +16,10 @@ const huella = (s: string) => createHash("sha256").update(s).digest();
 function exigirClave(req: express.Request, res: express.Response, next: express.NextFunction) {
   const clave = process.env.LABORATORIO_KEY?.trim();
   if (!clave) return res.status(503).json({ ok: false, error: "El laboratorio está apagado: falta LABORATORIO_KEY" });
-  const dada = req.header("x-laboratorio-key") ?? "";
-  if (!timingSafeEqual(huella(dada), huella(clave))) return res.status(401).json({ ok: false, error: "Clave del laboratorio requerida" });
+  // El secreto de la nube se llena a mano: también vale en `Authorization`, con o sin «Bearer», que es lo que trae el formulario.
+  const dada = (req.header("x-laboratorio-key") ?? req.header("authorization") ?? "").replace(/^Bearer\b/i, "").trim();
+  if (!dada) return res.status(401).json({ ok: false, error: "No llegó ninguna clave del laboratorio" });
+  if (!timingSafeEqual(huella(dada), huella(clave))) return res.status(401).json({ ok: false, error: "La clave del laboratorio llegó pero no coincide con LABORATORIO_KEY" });
   res.setHeader("Cache-Control", "no-store");
   next();
 }

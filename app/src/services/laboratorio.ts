@@ -12,6 +12,7 @@ import { sql } from "../db/client.js";
 import { config } from "../config.js";
 import { negocio } from "../negocio/index.js";
 import { ponerFrenoDelAB } from "../agent/canary.js";
+import { ponerFrenoDelCierreCorto } from "../domain/varianteAB.js";
 import {
   chatsPorBrazo, comparar, graficoP, hayQueFrenar, sinDatosPersonales, veredicto, type Conteo,
 } from "../domain/laboratorio.js";
@@ -29,16 +30,25 @@ const CHATS_MINIMOS_DEL_DIA = 10;
 const LLAVE_FRENO = "laboratorio_freno";
 export const TOPE_DE_CHATS = 60;
 
+/** Cada freno, con lo que apaga. El que no es de la prueba que corre queda suelto. */
+const FRENOS = { ab_vendedor: ponerFrenoDelAB, cierre_corto: ponerFrenoDelCierreCorto };
+function aplicarFreno(prueba: Prueba | null, frenada: boolean): void {
+  for (const [cual, poner] of Object.entries(FRENOS)) poner(frenada && prueba?.freno === cual);
+}
+
 const redondear = (n: number, d = 4) => Math.round(n * 10 ** d) / 10 ** d;
 
-export interface Brazo extends Conteo { visitas: number; usd: number; turnosVendedor: number; turnosDeRespaldo: number; errores: number; ventas: number }
+/** `n` y `exitos` son los del número que decide (`prueba.mide`); `chats` son todos los que escribieron. */
+export interface Brazo extends Conteo { chats: number; cotizaron: number; visitas: number; usd: number; turnosVendedor: number; turnosDeRespaldo: number; errores: number; ventas: number }
 
 /** Los dos brazos de una prueba, con la misma definición desde el 29-nov: chats donde el cliente escribió. */
 export async function brazosDe(prueba: Prueba): Promise<{ nuevo: Brazo; control: Brazo }> {
   const enNuevo = sql`right(regexp_replace(c.phone, '\\D', '', 'g'), 1) in ${sql(prueba.digitosNuevo)}`;
-  const chats = await sql<{ nuevo: boolean; n: number; cotizaron: number; visitas: number }[]>`
+  const cotizo = sql`exists (select 1 from quotes q where q.conversation_id = c.id and q.created_at >= ${prueba.desde})`;
+  const chats = await sql<{ nuevo: boolean; n: number; cotizaron: number; visitas: number; cotizados_con_visita: number }[]>`
     select ${enNuevo} as nuevo, count(*)::int as n,
-      count(*) filter (where exists (select 1 from quotes q where q.conversation_id = c.id and q.created_at >= ${prueba.desde}))::int as cotizaron,
+      count(*) filter (where ${cotizo})::int as cotizaron,
+      count(*) filter (where ${cotizo} and c.visit_date >= ${prueba.desde})::int as cotizados_con_visita,
       count(*) filter (where c.visit_date is not null and c.updated_at >= ${prueba.desde})::int as visitas
     from conversations c
     where exists (select 1 from messages m where m.conversation_id = c.id and m.direction = 'inbound' and m.created_at >= ${prueba.desde})
@@ -61,8 +71,11 @@ export async function brazosDe(prueba: Prueba): Promise<{ nuevo: Brazo; control:
     const rs = corridas.filter((x) => x.nuevo === nuevo);
     const vendedor = rs.filter((r) => r.call_type === "chat");
     const suma = (xs: typeof rs, f: (r: (typeof rs)[number]) => number) => xs.reduce((a, r) => a + f(r), 0);
+    const decide = prueba.mide === "cotiza"
+      ? { n: c?.n ?? 0, exitos: c?.cotizaron ?? 0 }
+      : { n: c?.cotizaron ?? 0, exitos: c?.cotizados_con_visita ?? 0 };
     return {
-      n: c?.n ?? 0, exitos: c?.cotizaron ?? 0, visitas: c?.visitas ?? 0,
+      ...decide, chats: c?.n ?? 0, cotizaron: c?.cotizaron ?? 0, visitas: c?.visitas ?? 0,
       usd: redondear(suma(rs, (r) => costoEnUsd(r.model, { input: r.entrada, cached: r.cache, cacheWrite: r.escrito, cacheWrite1h: r.escrito1h, output: r.salida })), 2),
       turnosVendedor: suma(vendedor, (r) => r.n),
       turnosDeRespaldo: suma(vendedor.filter((r) => r.model === config.openai.model), (r) => r.n),
@@ -82,8 +95,9 @@ async function frenoGuardado(): Promise<{ prueba: string; cuando: string } | nul
 export async function recuperarFrenoDelLaboratorio(): Promise<void> {
   try {
     const freno = await frenoGuardado();
-    const activa = Boolean(freno && freno.prueba === pruebaCorriendo(negocio.id)?.id);
-    ponerFrenoDelAB(activa);
+    const prueba = pruebaCorriendo(negocio.id);
+    const activa = Boolean(freno && freno.prueba === prueba?.id);
+    aplicarFreno(prueba, activa);
     if (activa) console.log(`🛑 Laboratorio: la prueba ${freno!.prueba} sigue frenada desde ${freno!.cuando}`);
   } catch (error) {
     console.error("⚠️  Laboratorio: no se pudo leer el freno:", error instanceof Error ? error.message : error);
@@ -94,9 +108,9 @@ export async function recuperarFrenoDelLaboratorio(): Promise<void> {
 export async function frenarPrueba(): Promise<{ frenada: boolean; motivo: string }> {
   const prueba = pruebaCorriendo(negocio.id);
   if (!prueba) return { frenada: false, motivo: "No hay ninguna prueba corriendo" };
-  if (prueba.freno !== "ab_vendedor") return { frenada: false, motivo: "Esta prueba no tiene freno automático" };
+  if (!prueba.freno) return { frenada: false, motivo: "Esta prueba no tiene freno automático" };
   if ((await frenoGuardado())?.prueba === prueba.id) {
-    ponerFrenoDelAB(true);
+    aplicarFreno(prueba, true);
     return { frenada: true, motivo: "Ya estaba frenada" };
   }
   const { nuevo, control } = await brazosDe(prueba);
@@ -109,9 +123,9 @@ export async function frenarPrueba(): Promise<{ frenada: boolean; motivo: string
     await tx`insert into audit_events (actor, action, entity_type, entity_id, after_value)
       values ('laboratorio', 'prueba_frenada', 'laboratorio', ${prueba.id}, ${tx.json(valor)})`;
   });
-  ponerFrenoDelAB(true);
-  console.error(`🛑 Laboratorio: prueba ${prueba.id} FRENADA (z = ${valor.z}). Todos vuelven al vendedor de control.`);
-  return { frenada: true, motivo: `Cotizaba menos que el control (z = ${valor.z})` };
+  aplicarFreno(prueba, true);
+  console.error(`🛑 Laboratorio: prueba ${prueba.id} FRENADA (z = ${valor.z}). Todos vuelven al control.`);
+  return { frenada: true, motivo: `Lo nuevo rendía menos que el control (z = ${valor.z})` };
 }
 
 export async function resumenDelLaboratorio(ahora = new Date()) {

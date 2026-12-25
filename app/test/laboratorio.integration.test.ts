@@ -16,11 +16,6 @@ process.env.NODE_ENV = "test";
 process.env.NEGOCIO = "depot";
 process.env.ADMIN_KEY = "clave-admin";
 process.env.LABORATORIO_KEY = "clave-lab";
-process.env.OPENAI_CANARY_MODEL = "claude-haiku-5-5";
-process.env.OPENAI_CANARY_MODEL_VENDEDOR = "claude-sonnet-5-5";
-process.env.AI_CANARY_DIGITS = "0,1,2,3,4,5,6,7,8,9";
-process.env.AI_AB_VENDEDOR_MODEL = "claude-haiku-5-5";
-process.env.AI_AB_VENDEDOR_DIGITS = "1,3,5,7,9";
 delete process.env.CONTIFICO_API_KEY;
 
 const BASE = `autoventa_laboratorio_${process.pid}`;
@@ -33,23 +28,23 @@ await admin.end();
 const { sql } = await import("../src/db/client.js");
 const { ensureSchema } = await import("../src/db/schema.js");
 const { createAdminRouter } = await import("../src/server/admin.js");
-const { modeloCanary, ponerFrenoDelAB } = await import("../src/agent/canary.js");
+const { varianteDelCierre, ponerFrenoDelCierreCorto } = await import("../src/domain/varianteAB.js");
 const { recuperarFrenoDelLaboratorio } = await import("../src/services/laboratorio.js");
 
 let server: Server, url: string;
 const IMPAR = "593990000001";
-const vendedor = () => modeloCanary("vendedor", IMPAR, "gpt-5.5");
+const cierre = () => varianteDelCierre(IMPAR);
 const pedir = async (ruta: string, clave: string | null, method = "GET") => {
   const r = await fetch(`${url}/api${ruta}`, { method, headers: clave ? { "x-laboratorio-key": clave } : {} });
   return { status: r.status, body: await r.json() as any };
 };
 
-/** `n` chats terminados en `digito`; los primeros `cotizan` reciben cotización. */
-async function sembrar(digito: number, n: number, cotizan: number) {
+/** `n` chats terminados en `digito`; cotizan los primeros `cotizan`, y de esos dan día los primeros `visitan`. */
+async function sembrar(digito: number, n: number, cotizan: number, visitan: number) {
   await sql`
     with c as (
-      insert into conversations (phone, name)
-      select '5939' || lpad(i::text, 7, '0') || ${String(digito)}::text, 'Rosario Quishpe' from generate_series(1, ${n}::int) i returning id, phone),
+      insert into conversations (phone, name, visit_date)
+      select '5939' || lpad(i::text, 7, '0') || ${String(digito)}::text, 'Rosario Quishpe', case when i <= ${visitan}::int then now() + interval '2 days' end from generate_series(1, ${n}::int) i returning id, phone),
     m as (
       insert into messages (conversation_id, role, direction, author_kind, content)
       select id, 'user', 'inbound', 'customer', t from c, unnest(array['Hola soy Rosario, 205/55R16', 'mi cel 0998765432']) t returning 1)
@@ -59,8 +54,8 @@ async function sembrar(digito: number, n: number, cotizan: number) {
 
 beforeAll(async () => {
   await ensureSchema();
-  await sembrar(1, 60, 18);
-  await sembrar(2, 60, 20);
+  await sembrar(1, 90, 50, 15);
+  await sembrar(2, 90, 50, 17);
   const app = express();
   app.use("/api", createAdminRouter());
   await new Promise<void>((ok) => { server = app.listen(0, "127.0.0.1", ok); });
@@ -84,17 +79,29 @@ describe("laboratorio", () => {
     expect(panel.status).toBe(401);
   });
 
+  it("vale como la manda el formulario de la nube, y el rechazo dice qué está mal", async () => {
+    const con = async (headers: Record<string, string>) => {
+      const x = await fetch(`${url}/api/laboratorio/resumen`, { headers });
+      return { status: x.status, error: (await x.json() as any).error };
+    };
+    expect((await con({ authorization: "Bearer clave-lab" })).status).toBe(200);
+    expect((await con({ "x-laboratorio-key": "Bearer clave-lab" })).status).toBe(200);
+    expect(await con({})).toMatchObject({ status: 401, error: expect.stringContaining("No llegó") });
+    expect(await con({ authorization: "Bearer" })).toMatchObject({ status: 401, error: expect.stringContaining("No llegó") });
+    expect(await con({ "x-laboratorio-key": "otra" })).toMatchObject({ status: 401, error: expect.stringContaining("no coincide") });
+  });
+
   it("sin LABORATORIO_KEY configurada queda cerrado", async () => {
     delete process.env.LABORATORIO_KEY;
     expect((await pedir("/laboratorio/resumen", "")).status).toBe(503);
     process.env.LABORATORIO_KEY = "clave-lab";
   });
 
-  it("cuenta cada brazo y no da veredicto antes de tiempo", async () => {
+  it("cuenta de los cotizados cuántos dan día, y no da veredicto antes de tiempo", async () => {
     const { status, body } = await pedir("/laboratorio/resumen", "clave-lab");
     expect(status).toBe(200);
-    expect(body.prueba.nuevo).toMatchObject({ n: 60, exitos: 18 });
-    expect(body.prueba.control).toMatchObject({ n: 60, exitos: 20 });
+    expect(body.prueba.nuevo).toMatchObject({ n: 50, exitos: 15, chats: 90, cotizaron: 50 });
+    expect(body.prueba.control).toMatchObject({ n: 50, exitos: 17, chats: 90, cotizaron: 50 });
     expect(body.prueba).toMatchObject({ veredicto: "faltan_datos", frenar: false, frenada: false });
   });
 
@@ -111,20 +118,20 @@ describe("laboratorio", () => {
   it("se niega a frenar una prueba sana", async () => {
     const { body } = await pedir("/laboratorio/frenar", "clave-lab", "POST");
     expect(body.frenada).toBe(false);
-    expect(vendedor()).toBe("claude-haiku-5-5");
+    expect(cierre()).toBe("B");
   });
 
-  it("con daño frena, los impares vuelven a Sonnet, queda anotado y sobrevive a un reinicio", async () => {
-    await sql`delete from quotes where conversation_id in (select id from conversations where right(phone, 1) = '1')`;
+  it("con daño frena, los impares vuelven al cierre de siempre, queda anotado y sobrevive a un reinicio", async () => {
+    await sql`update conversations set visit_date = null where right(phone, 1) = '1'`;
     const { body } = await pedir("/laboratorio/frenar", "clave-lab", "POST");
     expect(body.frenada).toBe(true);
-    expect(vendedor()).toBe("claude-sonnet-5-5");
+    expect(cierre()).toBe("A");
     expect(await sql`select 1 from audit_events where action = 'prueba_frenada'`).toHaveLength(1);
 
-    ponerFrenoDelAB(false); // lo que deja un proceso recién arrancado
-    expect(vendedor()).toBe("claude-haiku-5-5");
+    ponerFrenoDelCierreCorto(false); // lo que deja un proceso recién arrancado
+    expect(cierre()).toBe("B");
     await recuperarFrenoDelLaboratorio();
-    expect(vendedor()).toBe("claude-sonnet-5-5");
+    expect(cierre()).toBe("A");
     expect((await pedir("/laboratorio/resumen", "clave-lab")).body.prueba.frenada).toBe(true);
   });
 });

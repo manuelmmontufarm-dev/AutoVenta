@@ -67,7 +67,7 @@ import {
 import { porQueNoPasaPorElLocal } from "../services/dondeEstaElCliente.js";
 import { dondeEstaElCliente } from "../domain/fueraDeCobertura.js";
 import { hayQueElegirLocal } from "../domain/storeSelection.js";
-import { varianteDelTelefono } from "../domain/varianteAB.js";
+import { varianteDelCierre } from "../domain/varianteAB.js";
 import { cierreSinVisita } from "../domain/compraADistancia.js";
 import {
   appendMessage,
@@ -4441,7 +4441,7 @@ export function buildTools(ctx: AgentContext) {
         ? avisoDeCantidad(items[0].cantidad)
         : null;
       const cierre = buildStoreChoiceBlocks();
-      const varianteDelMensaje = varianteDelTelefono(ctx.customerPhone);
+      const varianteDelMensaje = varianteDelCierre(ctx.customerPhone);
       // Con UN solo local no hay nada que elegir: es como si ya lo hubiera
       // elegido, y el cierre va directo al día con la cifra del descuento.
       const localDeLaVisita = localElegido ?? (hayQueElegirLocal ? null : business.stores[0]?.name ?? null);
