@@ -1,3 +1,23 @@
+## 24-dic-2026 · Todos · en «Para cerrar» entra todo el que confirmó día, aunque no haya elegido llanta (checklist v3, S3)
+
+- **Qué:** (R-12) `leerParaCerrar` pasa de `join lateral` a `left join lateral` contra `quotes`: entra quien tiene `visit_date` aunque no
+  tenga cotización, medida ni local elegido. Sin día la regla no cambia (cotización de esta visita y local elegido; con un solo local basta
+  la cotización), así que la lista «Sin día» no crece. (R-13) Campo nuevo `faltaLlanta` (`leFaltaLlanta` en `domain/paraCerrar.ts`: sin
+  cotización en esta visita, o cotización que no dice ni medida ni llanta) en Para cerrar, Empujando, Pospuestos y Archivo. La tarjeta dice
+  «Confirmar modelo y llanta por la que se va a acercar», el día del calendario «Falta llanta», el monto «sin valor aún» y, si tampoco eligió
+  local, «Sin sucursal». El puntaje con total 0 (o sin número) ya no se rompe: lo ordena la cita.
+- **Por qué:** le pasó a Joaquín (PDF del 22-dic): un cliente dijo qué día iba sin haber elegido llanta; como no había cotización no había
+  fila, no salió en el calendario y el local no lo esperaba.
+- **Lo que no cambia:** la curva de llegada (`estadisticaDeLlegada`) tiene sus propias consultas y no se tocó: misma población. «Compró» sin
+  cotización se cuenta desde el primer mensaje de esta visita, para que una factura de una visita anterior no saque al que volvió.
+- **Pruebas cambiadas:** `paraCerrarUnSoloLocal.integration.test.ts`: el caso «con varios locales exige local elegido» tenía día puesto; ahora
+  ese cliente entra por R-12, y la prueba fija lo mismo para quien NO dio día.
+- **Pruebas:** `paraCerrarConDia.integration.test.ts` (6, contra Postgres local; 4 fallan sin el cambio) y 5 casos nuevos en
+  `paraCerrar.test.ts` (fallan los 5 sin el cambio). `llegada.test.ts`, `simuladorFidelidad.test.ts` y `sim:humo` en verde; typecheck de
+  `app` y `hub`. Visto en el panel local (simulador con dobles, base `autoventa_sim_v3_calendario`, puerto 4430) con cuatro clientes sembrados.
+- **Sin recompilar el panel:** `app/site/admin` no va en este commit (regla del plan v3: se reconstruye una vez al integrar).
+- **Horas:** 1
+
 ## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
 
 - **Qué:** (1) «2055516», «205 55 16» y «2657016» se leen como medida (`medidasPegadas` en `tireSize.ts`); teléfonos, cédulas y
