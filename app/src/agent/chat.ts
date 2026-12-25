@@ -161,6 +161,11 @@ export interface OpcionesDeChat {
    * Claude se lleva los 45 s de siempre, el respaldo nunca alcanza a revisar.
    */
   tiempoClaudeMs?: number;
+  /**
+   * El trabajo de fondo (Neumo) no le contesta a nadie: si Claude falla, espera
+   * al próximo latido. Ni gasta en el respaldo ni pausa a Claude para el vendedor.
+   */
+  sinRespaldo?: boolean;
 }
 
 export async function completarChat(
@@ -169,8 +174,12 @@ export async function completarChat(
   opciones: OpcionesDeChat = {},
 ): Promise<ChatCompletion> {
   if (!esModeloClaude(peticion.model)) return openai.chat.completions.create(peticion);
-  const respaldo = config.anthropic.respaldoOpenAI;
+  const respaldo = opciones.sinRespaldo ? "" : config.anthropic.respaldoOpenAI;
   const ahora = Date.now();
+  if (opciones.sinRespaldo && pausaVigente(peticion.model, ahora)) {
+    // Con `status`: no se llamó a nadie, así que no hay nada que anotar como gasto.
+    throw Object.assign(new Error("Claude está en pausa por un fallo reciente"), { status: 503 });
+  }
 
   const pausa = respaldo ? pausaVigente(peticion.model, ahora) : null;
   if (respaldo && pausa) {

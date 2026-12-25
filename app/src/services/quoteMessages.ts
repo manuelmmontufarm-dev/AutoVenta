@@ -11,6 +11,8 @@ import { PREGUNTA_CUAL_DE_ESAS } from "../domain/medidasDelVehiculo.js";
 import { CIERRE_PIDE_MEDIDA_SIN_VEHICULO } from "../domain/aperturaCorta.js";
 import { ETIQUETA_DEL_ESCALON } from "../domain/salesIntent.js";
 import { preguntaDeEquivalente } from "../domain/equivalentePendiente.js";
+import { rellenar } from "../domain/neumo.js";
+import { textoDeNeumo } from "../domain/neumoPlan.js";
 import { PREGUNTA_DE_LOCAL, hayQueElegirLocal } from "../domain/storeSelection.js";
 import type { CatalogItem } from "../domain/catalog.js";
 import { getTirePatternProfile } from "../domain/tireKnowledge.js";
@@ -418,7 +420,13 @@ export function buildVisitPlanQuestion(input: {
   /** «Ahora», para las pruebas del horario (Sprint 2). Por defecto, el reloj. */
   ahora?: Date;
 }): string {
-  const motivo = input.conDescuentoAutorizado
+  // Neumo solo toca el motivo del caso normal: con un descuento extra autorizado
+  // o sin cotización, lo que se dice es una condición del negocio.
+  const motivoProbado = input.localElegido && hayQueElegirLocal && !input.conDescuentoAutorizado && input.conCotizacion !== false
+    ? textoDeNeumo("motivo_dia") : null;
+  const motivo = motivoProbado !== null
+    ? ` ${rellenar(motivoProbado, { ahorro: input.ahorro ? fraseDeAhorro({ ...input.ahorro, modo: input.ahorro.modo ?? "porcentaje" }) : null })}`.trimEnd()
+    : input.conDescuentoAutorizado
     ? " Con ese dato le aviso al asesor y le dejo anotado su descuento extra para que se lo respeten apenas llegue."
     : input.conCotizacion === false
       ? " Con ese dato le aviso al asesor para que le atienda apenas llegue."
@@ -507,8 +515,12 @@ export function ubicacionDelLocalUnico(cola?: string, mapa: string = buildStoreL
 export function invitacionConMapas(mapas: string): string {
   const invitacion = "puede pasar sin compromiso a verlas y probarlas en su vehículo";
   if (!hayQueElegirLocal) return ubicacionDelLocalUnico(invitacion, mapas);
-  return `Puede pasar sin compromiso a verlas y probarlas en su vehículo.\n${mapas}`;
+  return [invitacionDelNegocio(), mapas].filter(Boolean).join("\n");
 }
+
+/** La frase antes de los mapas: la de siempre, o la que Neumo le está probando a este cliente (vacía = ninguna). */
+const invitacionDelNegocio = (): string =>
+  textoDeNeumo("invitacion") ?? "Puede pasar sin compromiso a verlas y probarlas en su vehículo.";
 
 /**
  * El cierre de la cotización, en DOS mensajes en vez de uno.
@@ -538,10 +550,7 @@ export function buildStoreChoiceBlocks(): { ubicaciones: string; pregunta: strin
   }
   const mapas = buildStoreLinksBlock();
   return {
-    ubicaciones: [
-      "Puede pasar sin compromiso a verlas y probarlas en su vehículo.",
-      mapas,
-    ].filter(Boolean).join("\n"),
+    ubicaciones: [invitacionDelNegocio(), mapas].filter(Boolean).join("\n"),
     pregunta: `${PREGUNTA_DE_LOCAL} 📍`,
   };
 }

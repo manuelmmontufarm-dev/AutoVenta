@@ -18,6 +18,7 @@ import {
 } from "../domain/laboratorio.js";
 import { PRUEBAS, pruebaCorriendo, type Prueba } from "../laboratorio/pruebas.js";
 import { costoEnUsd } from "./billing.js";
+import { paraElLaboratorio } from "./neumo.js";
 import { cruceVigente, ultimaSyncFacturas } from "./ventasConfirmadas.js";
 
 const TZ = "America/Guayaquil";
@@ -163,7 +164,7 @@ export async function resumenDelLaboratorio(ahora = new Date()) {
   const p = base.n ? base.exitos / base.n : 0.3;
   return {
     negocio: negocio.id, generado: ahora.toISOString(), facturasAl: ultimaSyncFacturas()?.toISOString() ?? null,
-    prueba: actual, cerradas: PRUEBAS.filter((x) => x.negocio === negocio.id && x.estado === "cerrada"),
+    prueba: actual, neumo: await paraElLaboratorio(), cerradas: PRUEBAS.filter((x) => x.negocio === negocio.id && x.estado === "cerrada"),
     cotiza: graficoP(dias), guardian7d: { ...guardian, hallazgos },
     /** Para planear la próxima prueba con la tasa de hoy. */
     chatsPorBrazoParaNotar: { "+5 puntos": chatsPorBrazo(p, 0.05), "+10 puntos": chatsPorBrazo(p, 0.1) },

@@ -30,6 +30,7 @@ const VIGILANCIA_MS = 5 * 60_000;
  * por fecha. Revisar más seguido no adelanta nada.
  */
 const VISITAS_MS = 15 * 60_000;
+const LATIDO_DE_NEUMO_MS = 5 * 60_000;
 
 /**
  * ¿Le toca a este proceso correr el worker? Solo se apaga con la señal
@@ -365,6 +366,27 @@ async function supervisarPrefacturas(signal: AbortSignal): Promise<void> {
 }
 
 /**
+ * El latido de Neumo, el que lee los chats y mejora el bot (docs/neumo/README.md).
+ * El candado por hora vive adentro. Solo corre en Railway: una copia local o el
+ * simulador gastarían IA leyendo chats de mentira. `NEUMO_LATIDO=1` lo prende afuera.
+ */
+async function supervisarNeumo(signal: AbortSignal): Promise<void> {
+  const { RAILWAY_ENVIRONMENT_ID, RAILWAY_ENVIRONMENT_NAME = "", RAILWAY_SERVICE_NAME = "" } = process.env;
+  const deVerdad = RAILWAY_ENVIRONMENT_ID && !/staging/i.test(`${RAILWAY_ENVIRONMENT_NAME} ${RAILWAY_SERVICE_NAME}`);
+  if (!deVerdad && process.env.NEUMO_LATIDO !== "1") return;
+  while (!signal.aborted) {
+    await esperar(LATIDO_DE_NEUMO_MS, signal);
+    if (signal.aborted) return;
+    try {
+      const { latido } = await import("../services/neumo.js");
+      await latido();
+    } catch (error) {
+      console.warn("⚠️ El latido de Neumo falló:", error instanceof Error ? error.message : error);
+    }
+  }
+}
+
+/**
  * Supervisa el bucle: si revienta (por ejemplo, la base se cae un momento) lo
  * vuelve a levantar. En el servicio dedicado ese trabajo lo hacía Railway
  * reiniciando el proceso; aquí no puede morirse el HTTP por culpa del worker.
@@ -417,4 +439,5 @@ export function startEmbeddedFollowUpWorker(): void {
   void supervisarRecordatoriosDeVisita(controller.signal);
   void supervisarReporteDiario(controller.signal);
   void supervisarPrefacturas(controller.signal);
+  void supervisarNeumo(controller.signal);
 }

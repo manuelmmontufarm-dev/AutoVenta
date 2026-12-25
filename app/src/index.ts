@@ -7,7 +7,9 @@ import { sembrar4x3DeAjustes, sembrarDescuentoDeSiempre, sembrarPromocionDeLaPol
 import { business, config } from "./config.js";
 import { validarCanaryAlArrancar } from "./agent/canary.js";
 import { recuperarFrenoDelLaboratorio } from "./services/laboratorio.js";
+import { planAlDia } from "./services/neumoPlan.js";
 import { conElTelefonoDelTurno, instalarCompuertaDeTemporada } from "./services/temporadaDelTurno.js";
+import { anotarExposicion } from "./services/neumoPlan.js";
 import { mensajeDeTemporadaParaElSaludo } from "./services/hechosDeTemporada.js";
 import { anuncioDelSaludo } from "./domain/anuncioDelSaludo.js";
 import { getActiveBenefits } from "./services/benefits.js";
@@ -666,7 +668,7 @@ async function atenderTurno(
       : saludoDeVuelta
         ? SALUDO_AL_QUE_VUELVE
       : isFirstGenericMessage
-      ? (presentadoAntes ? pedidoDeMedidaDelPrimerContacto() : firstContactReply(opcionesDelSaludo))
+      ? await anotarExposicion("pedido_medida", conversation.id, from).then(() => presentadoAntes ? pedidoDeMedidaDelPrimerContacto() : firstContactReply(opcionesDelSaludo))
       // R-22: la medida sola en el primer mensaje, o a medias. Sin modelo.
       : await primerMensajeConMedida()
         ?? await medidaAMedias()
@@ -1525,6 +1527,7 @@ iniciarVigilanciaDelSaldo();
 const app = createServer();
 void validarCanaryAlArrancar();
 void recuperarFrenoDelLaboratorio();
+void planAlDia();
 instalarCompuertaDeTemporada();
 app.listen(config.port, () => {
   console.log(`🚀 AutoVenta escuchando en :${config.port}`);

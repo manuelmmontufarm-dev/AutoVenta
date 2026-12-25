@@ -1,4 +1,5 @@
 import { pidioTiempo } from "../domain/clientePosterga.js";
+import { textoDeNeumo } from "../domain/neumoPlan.js";
 import { loQueDijoElCliente } from "../domain/fechaDeVisita.js";
 /**
  * EL ÁNGEL GUARDIÁN — revisión con IA de cada respuesta ANTES de enviarla.
@@ -280,6 +281,22 @@ const CIERRE_EN_DOS_MENSAJES = negocio.locales.length >= 2
 const CUANDO_SE_PREGUNTA_EL_DIA = negocio.locales.length >= 2
   ? "El DÍA no se pregunta en ese turno: se pregunta recién cuando el cliente ya eligió local. Si el borrador junta las dos preguntas —local y día— o mete la pregunta dentro del bloque de los links, corrígelo respetando los separadores '---'."
   : `Hay UN SOLO local (${negocio.locales[0]?.nombreCorto ?? negocio.nombre}): no hay local que elegir, así que la pregunta del día (por ejemplo «¿Puede acercarse hoy o qué día le agendo la cita?») SÍ va en ese segundo mensaje y NO se quita aunque los hechos digan «Local ya elegido: (ninguno)». Solo si el borrador mete la pregunta dentro del bloque del link, sepárala respetando los separadores '---'.`;
+
+/**
+ * Neumo prueba textos aprobados en tres puntos (docs/neumo/README.md). Sin este
+ * hecho la regla 16 «completaba» la invitación que la prueba quita a propósito,
+ * y los dos grupos terminaban recibiendo lo mismo.
+ */
+function hechoDelTextoEnPrueba(): string | null {
+  const sinInvitacion = textoDeNeumo("invitacion") === "";
+  const textos = (["invitacion", "motivo_dia", "texto_seguimiento"] as const).map(textoDeNeumo).filter((t): t is string => Boolean(t));
+  if (!sinInvitacion && !textos.length) return null;
+  return ["TEXTO APROBADO PARA ESTE CLIENTE:",
+    sinInvitacion ? "el mensaje de los mapas va SIN frase de invitación a propósito; no agregues «sin compromiso» ni otra." : null,
+    textos.length ? `si el borrador trae alguna de estas frases, su redacción está aprobada (lo que va entre llaves ya viene cambiado por el dato): ${textos.map((t) => `«${t}»`).join(" · ")}.` : null,
+    "Corrige solo si contradice un dato o repite algo que el cliente ya contestó.",
+  ].filter(Boolean).join(" ");
+}
 
 export const INSTRUCCIONES = `Eres el ÁNGEL GUARDIÁN del bot de ventas de ${business.name} (llantas, ${negocio.ciudad}). Revisas el BORRADOR que el bot está por enviar y lo apruebas o lo corriges. No eres el vendedor: eres el auditor que ve la conversación desde afuera.
 
@@ -1178,6 +1195,7 @@ export async function armarContexto(
     opciones.tipo === "seguimiento" && politica.seguimientos && /¿(?:Se la separo|Le agendo una cita|se la cotizo)\?/i.test(borrador)
       ? "SEGUIMIENTO CON PREGUNTA DE SÍ/NO: este recordatorio aporta UN dato nuevo (la llanta con su precio en efectivo, o lo incluido y la dirección) y cierra con «¿Se la separo?», «¿se la cotizo?» o «¿Le agendo una cita?». Esa pregunta es la legítima y se conserva TAL CUAL: NO es pregunta_de_mas. PROHIBIDO agregarle la lista de opciones (el cliente ya la vio) y PROHIBIDO cambiarlo por «quedo pendiente de su mensaje» o «quedo atento»: un seguimiento sin dato ni pregunta no se envía."
       : null,
+    hechoDelTextoEnPrueba(),
     hechoDeLaLlanta,
     // HECHO DURO (auditoría 25-27 sep, convs 23356 ×5 y 23561): la herramienta
     // rechazó cotizar por falta de autorización, el candado

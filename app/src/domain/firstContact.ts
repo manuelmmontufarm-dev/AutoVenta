@@ -1,3 +1,5 @@
+import { PREGUNTA_DE_MEDIDA } from "./neumo.js";
+import { textoDeNeumo, textosEnUso } from "./neumoPlan.js";
 import { MARCAS_DE_LLANTA_CONOCIDAS } from "./marcasDeLlanta.js";
 import { FIRMA_DEL_SALUDO } from "./saludo.js";
 import { cabeceraDelSaludo } from "./saludoDelDia.js";
@@ -208,8 +210,15 @@ export function firstContactReply(opciones: OpcionesDelSaludo = {}): string {
  */
 export function pedidoDeMedidaDelPrimerContacto(): string {
   if (politica.aperturaCorta) return PEDIDO_DE_LA_APERTURA_CORTA;
-  return "¿Qué medida de llanta busca? Si no la sabe, mándeme una foto del costado de la llanta o dígame qué carro tiene y yo le ayudo.";
+  return textoDeNeumo("pedido_medida") ?? PEDIDO_DE_SIEMPRE;
 }
+
+const PEDIDO_DE_SIEMPRE =
+  "¿Qué medida de llanta busca? Si no la sabe, mándeme una foto del costado de la llanta o dígame qué carro tiene y yo le ayudo.";
+
+/** Todas las formas en que hoy sale el pedido: la de siempre y las que Neumo esté usando. */
+const pedidosEnUso = (): string[] =>
+  (politica.aperturaCorta ? [PEDIDO_DE_LA_APERTURA_CORTA] : [PEDIDO_DE_SIEMPRE, ...textosEnUso("pedido_medida")]);
 
 const PEDIDO_DE_LA_APERTURA_CORTA = [
   "Puede mandarme la medida escrita, una foto del costado de la llanta o decirme su vehículo.",
@@ -230,9 +239,9 @@ const PEDIDO_DE_LA_APERTURA_CORTA = [
  */
 export function sinElPedidoDeMedida(texto: string): string {
   const lineasDelPedido = lineasDelPedidoDeMedida();
-  return texto
+  return pedidosEnUso()
     // El pedido pegado detrás del saludo, en la misma línea (desde el 24-dic)…
-    .split(pedidoDeMedidaDelPrimerContacto()).join("")
+    .reduce((resto, pedido) => resto.split(pedido).join(""), texto)
     // …y el pedido de varias líneas, que `prepararSalida` reparte en bloques.
     .split("\n")
     .filter((linea) => !lineasDelPedido.has(linea.trim()))
@@ -244,14 +253,16 @@ export function sinElPedidoDeMedida(texto: string): string {
 
 /** ¿Este bloque trae el pedido de medida (entero, o alguna de sus líneas)? */
 export function contieneElPedidoDeMedida(texto: string): boolean {
-  if (texto.includes(pedidoDeMedidaDelPrimerContacto())) return true;
+  if (pedidosEnUso().some((pedido) => texto.includes(pedido))) return true;
+  // Una variante de Neumo que ya terminó: todas llevan esta pregunta tal cual.
+  if (!politica.aperturaCorta && texto.includes(PREGUNTA_DE_MEDIDA)) return true;
   const lineasDelPedido = lineasDelPedidoDeMedida();
   return texto.split("\n").some((linea) => lineasDelPedido.has(linea.trim()));
 }
 
 function lineasDelPedidoDeMedida(): Set<string> {
   return new Set(
-    pedidoDeMedidaDelPrimerContacto().split("\n").map((linea) => linea.trim()).filter(Boolean),
+    pedidosEnUso().flatMap((pedido) => pedido.split("\n")).map((linea) => linea.trim()).filter(Boolean),
   );
 }
 

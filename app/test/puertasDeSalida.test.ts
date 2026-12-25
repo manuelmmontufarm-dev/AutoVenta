@@ -158,6 +158,23 @@ describe.sequential("las puertas por las que el bot le habla a un cliente", () =
       expect(revisados).toContain("Le confirmo el total en un momento.");
     });
 
+    it("la pregunta del día sale con el texto del grupo en que Neumo anotó al cliente", async () => {
+      const { brazoDe } = await import("../src/domain/neumo.js");
+      const { planAlDia } = await import("../src/services/neumoPlan.js");
+      await appSql`insert into neumo_pruebas (id, palanca, valor_nuevo, valor_control, mide, hipotesis, porque, autor, base, efecto, por_brazo, hasta)
+        values ('puerta', 'motivo_dia', ${appSql.json("Así el asesor ya sabe que viene.")}, null, 'visita', 'h', 'p', 't', 0.2, 0.1, 100, now() + interval '9 days')`;
+      await planAlDia(true);
+      let n = 0; while (brazoDe(`59397${2_000_000 + n}`, "puerta") !== "nuevo") n += 1;
+      const id = await conversacionHuerfana(`59397${2_000_000 + n}`, "ok gracias");
+      await appSql`update conversations set nearest_store = 'Depot Tire Quito Sur', stage = 'seguimiento_venta' where id = ${id}`;
+      await appSql`insert into quotes (conversation_id, items, subtotal, tax, total) values (${id}, '[]', 1, 0, 1)`;
+      respuestaDelModelo.texto = "Con gusto, ya tiene su cotización.";
+      await resumeBot.resumeBotIfUnanswered(id);
+      expect(await appSql`select brazo from neumo_exposiciones where conversation_id = ${id}`).toEqual([{ brazo: "nuevo" }]);
+      expect(enviados.join("\n")).toContain("Así el asesor ya sabe que viene.");
+      await appSql`delete from neumo_pruebas`; await planAlDia(true);
+    });
+
     it("la pregunta de más también se quita al retomar", async () => {
       respuestaDelModelo.texto = "Tengo la FALKEN en stock. ¿Cuántas llantas necesita?";
       const id = await conversacionHuerfana(`593900000${process.pid % 1000}4`, "¿tiene?");

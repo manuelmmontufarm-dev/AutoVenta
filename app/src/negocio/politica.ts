@@ -209,6 +209,11 @@ export interface PoliticaComercial {
    */
   ventaConDosPrecios?: boolean;
   /**
+   * OPCIONAL: Neumo revisa los chats de este negocio y prueba mejoras solo
+   * (docs/neumo/README.md). Sin el campo no lee, no prueba ni gasta.
+   */
+  neumo?: boolean;
+  /**
    * OPCIONAL (Sprint 2): la cola del encabezado del bloque *INCLUYE* que va
    * pegado a la primera lista («sin costo, comprando 2 o 4 llantas»). Las
    * líneas salen de la tabla `benefits`, nunca de acá. Sin el campo el bloque

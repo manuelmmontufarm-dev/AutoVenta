@@ -1,3 +1,4 @@
+import { conNeumo } from "../domain/neumoPlan.js";
 import { runAgent } from "../agent/agent.js";
 import { metadataDeOferta } from "./ofertaVigente.js";
 import { enviarTicketDeCupon } from "./coupons.js";
@@ -110,7 +111,9 @@ export async function resumeBotIfUnanswered(conversationId: number): Promise<Res
       textoDelCliente: claimed.last_text, inicioDelTurno, ofertaDelTurno: ctx.ofertaDelTurno ?? null,
       medidaSinConfirmar: ctx.medidaSinConfirmar,
     };
-    const salida = await prepararSalida(reply, contextoDeSalida);
+    // Con el teléfono del turno, como en `index.ts`: sin él, el candado del cierre
+    // escribe el texto de siempre a quien Neumo anotó en el grupo nuevo.
+    const salida = await conNeumo(claimed.phone, () => prepararSalida(reply, contextoDeSalida));
     // Un candado bloqueó el envío (duplicado/atascado): ya alertó al asesor y
     // para el que llama esto equivale a que no había nada seguro que responder.
     if (!salida.texto) return "nothing_pending";

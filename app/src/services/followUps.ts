@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { rellenar } from "../domain/neumo.js";
+import { asignacion } from "../domain/neumoPlan.js";
+import { PREGUNTA_DE_LOCAL } from "../domain/storeSelection.js";
+import { anotarExposicion, planAlDia } from "./neumoPlan.js";
 import { createHash } from "node:crypto";
 import { business, config } from "../config.js";
 import { sql } from "../db/client.js";
@@ -842,6 +846,7 @@ export async function scheduleConversationFollowUps(
   const [conversation, policy] = await Promise.all([
     getConversationForFollowUp(conversationId),
     getFollowUpPolicy(),
+    planAlDia(),
   ]);
   if (!conversation) return;
   if (
@@ -965,12 +970,35 @@ export async function scheduleConversationFollowUps(
   // abajo se agenda igual, y es él quien decide si le escribe.
   const tope = await topeDeSeguimientos(conversationId);
   const maximoPorSilencio = politica.seguimientos?.maximoPorSilencio ?? Infinity;
-  const schedule = computeInWindowSchedule({
-    lastCustomerMessageAt: conversation.last_customer_message_at,
-    lastRelevantBotMessageAt: conversation.last_assistant_message_at,
-    policy: { ...policy, maxInWindowAttempts: Math.min(policy.maxInWindowAttempts, maximoPorSilencio) },
+  const agendaCon = (firstDelayMinutes: number) => computeInWindowSchedule({
+    lastCustomerMessageAt: conversation.last_customer_message_at!,
+    lastRelevantBotMessageAt: conversation.last_assistant_message_at!,
+    policy: { ...policy, firstDelayMinutes, maxInWindowAttempts: Math.min(policy.maxInWindowAttempts, maximoPorSilencio) },
     now,
   });
+  // CUÁNTO ESPERAR lo puede estar probando Neumo, solo con cotización en mano.
+  // La firma del plan (`base`) sigue saliendo de Ajustes a propósito: si llevara
+  // el valor de la prueba, empezar o cerrar una reprogramaría chats que ya
+  // recibieron su recordatorio y les llegaría dos veces.
+  const espera = conversation.stage === "cotizacion_enviada" ? asignacion("hora_seguimiento", conversation.phone) : null;
+  const deSiempre = agendaCon(policy.firstDelayMinutes);
+  // Si con la espera nueva el recordatorio cae fuera de la ventana, sale a la hora de siempre: nunca se pierde.
+  const conEspera = (valor: unknown) => {
+    const agenda = typeof valor === "number" ? agendaCon(valor) : deSiempre;
+    return agenda.firstDueAt ? agenda : deSiempre;
+  };
+  const schedule = conEspera(espera?.valor);
+  if (espera?.prueba && !tope) {
+    // De noche el horario de silencio puede dejar a los dos grupos a la misma
+    // hora: ahí no se prueba nada, y contarlo escondería el efecto. El cliente
+    // entra cuando sale el primero de los dos recordatorios.
+    const horas = [espera.prueba.nuevo, espera.prueba.control].map((v) => conEspera(v).firstDueAt?.getTime());
+    if (horas[0] && horas[1] && horas[0] !== horas[1]) {
+      await anotarExposicion("hora_seguimiento", conversationId, conversation.phone, {
+        desde: conversation.last_assistant_message_at, cuando: new Date(Math.min(horas[0], horas[1])),
+      });
+    }
+  }
   if (schedule.firstDueAt && !tope) {
     await insertJob({
       conversationId,
@@ -1536,6 +1564,8 @@ function jobCopyContext(context: FollowUpJobContext) {
 /** El hecho que un seguimiento deja en su mensaje cuando la plantilla llevó la lista con precios. */
 export interface ListaConPrecios { codigos: Array<string | null | undefined>; cantidad: number }
 
+const enMinuscula = (pregunta: string) => pregunta.replace(/^¿\p{L}/u, (c) => c.toLowerCase());
+
 /**
  * Devuelve el texto definitivo del seguimiento, redactándolo con IA solo si
  * todavía está pendiente (`aiPending`). El resultado se persiste en el payload
@@ -1580,11 +1610,26 @@ export async function ensureFollowUpJobCopy(input: {
   const textoConPregunta = copyContext.seguimientoConPregunta
     ? buildContextualFollowUpMessage(copyContext, kind, now, conPregunta)
     : null;
+  // Neumo prueba el primer recordatorio de quien ya tiene su cotización y todavía
+  // no dio día. Quién entra se decide ANTES de mirar qué texto le toca.
+  const entraEnLaPrueba = kind === "in_window_first" && context.stage === "cotizacion_enviada"
+    && !copyContext.sinVisita && !enDiaCerrado && !context.visit_date && !copyContext.customerCommitment
+    && context.active_discount_amount === null;
+  if (entraEnLaPrueba) await anotarExposicion("texto_seguimiento", context.id, context.phone);
+  const probado = entraEnLaPrueba ? asignacion("texto_seguimiento", context.phone).valor : null;
   const copy = copyContext.sinVisita === "compra_a_distancia"
     ? { text: buildContextualFollowUpMessage(copyContext, kind, now), source: "determinista_compra_a_distancia" }
     // Que el local cierra es un hecho: no se deja a la redacción con IA.
     : enDiaCerrado
       ? { text: buildContextualFollowUpMessage(copyContext, kind, now), source: "determinista_dia_cerrado" }
+    : typeof probado === "string"
+      ? {
+          text: rellenar(probado, {
+            medida: context.tire_size ? ` ${context.tire_size}` : "",
+            pregunta_visita: context.nearest_store ? `¿qué día le queda mejor pasar por *${context.nearest_store}*?` : enMinuscula(PREGUNTA_DE_LOCAL),
+          }),
+          source: "neumo",
+        }
     : conPregunta.conPreguntaDeSiNo && textoConPregunta
       ? { text: textoConPregunta, source: "determinista_pregunta_si_no" }
     : await generateFollowUpCopy(

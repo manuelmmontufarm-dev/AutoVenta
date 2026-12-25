@@ -1,5 +1,8 @@
 # Laboratorio: probar cambios del bot y decidir con números
 
+> Desde el 25-dic-2026 las pruebas de **textos y tiempos** de Depot las lleva sola [Neumo](../neumo/README.md). Este laboratorio queda
+> para lo que Neumo no toca: cambios de código, de modelo o de prompt, y los errores que él encuentra. Su `resumen` trae `neumo`.
+
 Una tarea en la nube (Claude Opus 5.6) mide el bot, lee chats, propone cambios y dice cuándo una prueba
 ganó o perdió. Manuel aprueba lo que sale a producción. Esta guía es la que lee la tarea en cada corrida.
 
@@ -19,7 +22,8 @@ La ventana usa `LABORATORIO_KEY`, que no abre nada más. La clave de la base y l
 
 1. **Se escribe antes de empezar.** `margen`, `chatsPorBrazo` y `tipo` no se tocan después: cambiarlos viendo
    los datos es elegir el resultado.
-2. **Una sola a la vez por negocio.** Con dos no se sabe cuál movió el número, y los chats no alcanzan.
+2. **Una sola a la vez por negocio** entre las de este registro: todas reparten por el mismo último dígito, y con dos no se sabe cuál movió
+   el número. Las de Neumo pueden ser varias porque cada una reparte distinto y toca un punto distinto (una por punto).
 3. **Un solo número decide, y se elige antes (`mide`).** `cotiza`: % de chats que cotizan. `visita_tras_cotizar`: de los
    cotizados, % que da día de visita; es el que toca si el cambio ocurre después de la cotización. Las ventas con factura son lo que importa, pero son tan
    pocas que notar un cambio de 2 a 3 % pide unos 3.800 chats por brazo. Ventas, visitas, costo, errores y
@@ -62,8 +66,8 @@ del negocio ni pedazos de chats van a un commit, un PR o un issue. Los números 
 
 - `2026-11-vendedor-haiku` **se cerró sin veredicto estadístico**. Empezó el 28-nov sin chats planeados, y el 24-dic Manuel
   pasó a todos a Haiku antes de llegar a los 1.300 por brazo. Competimotor y Mundillantas pasaron el mismo día, sin prueba.
-- `2026-12-cierre-corto` **es la que corre**. Los impares reciben un cierre corto después de la cotización. Los chats planeados
-  se fijaron antes de la primera cotización con ese cierre. El código lo aplica a los tres clientes; acá solo se mide Depot.
+- `2026-12-cierre-corto` **pasó a Neumo** el 25-dic, sin veredicto: es su primera prueba de `invitacion`, ahora repartida por teléfono completo y no
+  por par o impar. En los otros clientes el cierre corto sigue como estaba.
 
 **Al leer el gráfico de control:** hasta el 24-dic la mitad de los teléfonos usaba Sonnet; desde el 25-dic todos usan Haiku. Si
 aparece una señal después de esa fecha, el cambio de modelo es la primera sospecha.

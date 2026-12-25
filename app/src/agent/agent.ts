@@ -71,6 +71,8 @@ import {
   ordenDeServicioDeTemporada,
 } from "../services/hechosDeTemporada.js";
 import { conElTelefonoDelTurno } from "../services/temporadaDelTurno.js";
+import { anotarExposicion } from "../services/neumoPlan.js";
+import { textoDeNeumo } from "../domain/neumoPlan.js";
 import { aroDeLaMedida, medidaEstaPedida } from "../domain/medidaPedida.js";
 import { arosDelCatalogo, pideAroComoProducto } from "../domain/aroProducto.js";
 import { anotarMedidasEscritas, medidasDelPedido } from "../services/medidasDelPedido.js";
@@ -853,10 +855,14 @@ async function ejecutarAgente(ctx: AgentContext, userText: string): Promise<stri
     ...(activeDiscount ? [{ role: "system" as const, content: `OFERTA AUTORIZADA Y VIGENTE (fuente determinística): descuento adicional $${(activeDiscount.discountAmountCents / 100).toFixed(2)}, total final $${(activeDiscount.finalTotalCents / 100).toFixed(2)}, condición: ${activeDiscount.condition}. Motivo interno: ${activeDiscount.reason}. No cambies estos valores ni inventes otra oferta.` }] : []),
     ...(pendingDiscount ? [{ role: "system" as const, content: `DESCUENTO AUTORIZADO PENDIENTE DE COTIZACIÓN (fuente determinística): ${pendingDiscount.kind === "percentage" ? `${pendingDiscount.valueCents / 100}%` : `$${(pendingDiscount.valueCents / 100).toFixed(2)}`}, condición: ${pendingDiscount.condition}. No digas que no existe descuento. Se aplicará determinísticamente al generar la próxima cotización; antes de conocer el total no inventes ahorro ni total final.` }] : []),
   ];
+  await anotarExposicion("indicacion", ctx.conversation.id, ctx.customerPhone);
+  const costumbres = textoDeNeumo("indicacion");
   const messages: ChatCompletionMessageParam[] = [
     { role: "system", content: systemPrompt },
     ...history,
     ...bloquesVolatiles,
+    // Lo que Neumo aprendió leyendo chats. Las reglas del negocio mandan sobre esto.
+    ...(costumbres ? [{ role: "system" as const, content: `CÓMO CONVERSAR (aprendido de chats reales; si choca con otra regla, manda la otra):\n${costumbres}` }] : []),
     { role: "user", content: userText },
   ];
 

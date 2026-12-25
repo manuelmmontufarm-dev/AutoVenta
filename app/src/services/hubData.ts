@@ -477,6 +477,8 @@ export async function getHubFeed() {
     select f.id, f.type, f.data, f.created_at, f.conversation_id, c.name, c.phone
     from funnel_events f
     join conversations c on c.id = f.conversation_id
+    -- Es un dato para medir (Neumo), no una novedad para el equipo.
+    where f.type <> 'visita_dada'
     order by f.created_at desc
     limit 100
   `;

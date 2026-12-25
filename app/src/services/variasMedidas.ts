@@ -44,6 +44,7 @@ import { buildQuote, pngToQuotePdf, renderQuotePdf, totalQueSeFirma, type QuoteL
 import { logQuote } from "./conversations.js";
 import { logQuoteArtifact } from "./conversations.js";
 import { getPiecesConfig } from "./settings.js";
+import { anotarExposicion } from "./neumoPlan.js";
 
 const dinero = (v: number): string => `$${v.toFixed(2)}`;
 
@@ -275,6 +276,7 @@ export async function cotizarVarias(
   const [ficha] = await sql<{ nearest_store: string | null }[]>`select nearest_store from conversations where id=${id}`;
   const local = ficha?.nearest_store ?? (hayQueElegirLocal ? null : business.stores[0]?.name ?? null);
   const cierre = buildStoreChoiceBlocks();
+  if (!sinVisita) await anotarExposicion(local ? "motivo_dia" : "invitacion", id, ctx.customerPhone);
   const visita = sinVisita ? cierreSinVisita(sinVisita)
     : local ? [buildVisitPlanQuestion({ conDescuentoAutorizado: false, locales: business.stores.map((s) => s.name), localElegido: local, ahorro: null })]
       : [cierre.ubicaciones, cierre.pregunta];

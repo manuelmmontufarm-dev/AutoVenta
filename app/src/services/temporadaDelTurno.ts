@@ -13,6 +13,8 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { fijarCompuertaDeTemporada } from "../domain/promocionDeTemporada.js";
+import { conNeumo } from "../domain/neumoPlan.js";
+import { planAlDia } from "./neumoPlan.js";
 import { getTemporadaConfig, temporadaConfigEnMemoria, type TemporadaConfig } from "./settings.js";
 
 interface QuienMira {
@@ -40,8 +42,8 @@ export function promoAbiertaPara(quien: QuienMira | undefined, cfg: TemporadaCon
 
 /** Corre `fn` como un turno con este cliente; antes refresca la configuración. */
 export async function conElTelefonoDelTurno<T>(telefono: string | null | undefined, fn: () => Promise<T>): Promise<T> {
-  await getTemporadaConfig();
-  return turno.run({ telefono: telefono ?? null }, fn);
+  await Promise.all([getTemporadaConfig(), planAlDia()]);
+  return turno.run({ telefono: telefono ?? null }, () => conNeumo(telefono, fn));
 }
 
 /** Corre `fn` como vista previa de Ajustes. */

@@ -40,6 +40,7 @@ const TARIFAS: Record<string, Tarifa> = {
   // Los ids más largos primero: `tarifaDe` busca por prefijo y
   // «claude-opus-5-5» también empieza con «claude-opus-5».
   "claude-fable-5-2": { input: 8, cachedInput: 0.2, output: 40, cacheWrite: 10 },
+  "claude-opus-5-6": { input: 4, cachedInput: 0.2, output: 20, cacheWrite: 5 },
   "claude-opus-5-5": { input: 4, cachedInput: 0.2, output: 20, cacheWrite: 5 },
   "claude-sonnet-5-5": { input: 2, cachedInput: 0.1, output: 10, cacheWrite: 2.5 },
   "claude-haiku-5-5": { input: 0.1, cachedInput: 0.01, output: 0.5, cacheWrite: 0.125 },
