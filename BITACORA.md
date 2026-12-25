@@ -1,3 +1,39 @@
+## 24-dic-2026 · Todos · checklist v3, sprint 2: el tablero del mes, «Escogió sucursal», «Necesita asesor» y la pestaña Reactivación
+
+- **Qué (R-06…R-11 del checklist de Joaquín del 22-dic):**
+  (1) **Pestaña Reactivación** (`hub/src/screens/Reactivacion.tsx`, ruta `GET /api/hub/reactivacion`): clientes de meses anteriores con cotización,
+  local elegido o día dicho que no compraron. Arriba «Por recuperar $» y «Recuperado en el mes»; orden y filtro por fecha y monto; «Enviar plantilla»
+  (la `retomar_venta_v1` de siempre, por la ruta del chat) y «Terminar» con Compró / Compró en otro lado / No le interesa / Número equivocado (la ruta de
+  cerrar ticket de siempre, con la nota «Reactivación: …»; «Compró» abre la hoja de cierre con factura y monto).
+  (2) **El tablero del mes en curso ya no muestra a esos clientes**: salen en Reactivación hasta que el cliente contesta, y ahí vuelven solos al tablero.
+  (3) **Filtros** del tablero: fecha, monto, medida, sucursal y días sin respuesta.
+  (4) **La tarjeta** dice «N intentos»: lo que escribió una persona en esa venta; el bot y las notas no cuentan.
+  (5) **Columna «Escogió sucursal»**, partida por los locales del negocio (con un solo local no se parte), y **«Seguimiento hasta venta» solo con día y
+  sucursal confirmados**. Es una columna calculada en el panel (`hub/src/lib/tablero.ts`), no una etapa nueva: la base, el bot, el clasificador y «Mover de
+  etapa» siguen con las cinco etapas. Los tickets de hoy en seguimiento sin día caen solos ahí.
+  (6) **«Necesita asesor»** arriba del tablero: quien pidió una persona y nadie le escribió después, o el chat lo lleva alguien y lo último es del cliente.
+- **Por qué:** en la reunión del 24-dic Joaquín pidió que el tablero sea el trabajo del mes y que lo viejo que cotizó y no compró tenga su propia lista
+  para recuperarlo, con cuánta plata hay ahí. «Seguimiento hasta venta» mezclaba a quien ya dio día con quien solo eligió local.
+- **Cómo se decide cada cosa** (reglas puras en `app/src/domain/reactivacion.ts`): «de un mes anterior» = el último mensaje DEL CLIENTE es anterior al día 1
+  (que un asesor le escriba este mes no lo saca de la lista). No entra quien tiene factura en el cruce o venta registrada, quien pidió que no le escriban, ni
+  un cierre de más de 90 días. «Recuperado en el mes» = factura de este mes de un cliente que venía de antes, al que una persona le escribió primero este mes
+  (mensaje o plantilla) y la factura es de ese día o después; si el cliente volvió solo, no cuenta. Con un solo local, el local no cuenta como avance.
+- **Servidor:** `hubData.ts` solo agrega tres campos al ticket (`intentos`, `diasSinRespuesta`, `necesitaAsesor`), con dos subconsultas por ticket
+  sobre las 500 candidatas. Rutas nuevas en `app/src/server/rutas/reactivacion.ts`; en `admin.ts`, el import y una línea. Sin migración (la 047 no hizo falta).
+- **Archivos fuera de la lista del sprint, nuevos:** `app/src/domain/reactivacion.ts` y `hub/src/lib/tablero.ts` (lógica pura, para poder probarla) y las
+  capturas en `docs/capturas/v3-pipeline-reactivacion/`.
+- **Pruebas:** `reactivacion.test.ts` (28), `tableroV3.test.ts` (19) y `reactivacion.integration.test.ts` (11, Postgres local). Typecheck de `app` y `hub`.
+  Visto en el panel local contra el simulador (`--stub --sin-prod`, puerto 4420): tablero con filtros, franja, columna partida; en Reactivación se mandó la
+  plantilla a la Graph de mentira y se cerró un ticket de prueba como «No le interesa».
+  Del bot: `simuladorFidelidad` y los dos `perfilAjeno` en verde; humo con el perfil `ejemplo` en verde; el humo de Depot se corrió con `--sin-prod`
+  (este worktree no tiene el `.env` de producción) y da lo mismo que `main`: 7 de 8, falta la revisión del Guardián, que en la configuración por defecto está apagado.
+- **Sin probar:** «Recuperado en el mes» con facturas reales (en el simulador no hay facturas; la regla está probada como función pura). El tablero en el
+  teléfono no se revisó (Pipeline es de escritorio). El panel compilado no va en este commit: se reconstruye al integrar.
+- **A tener en cuenta:** el local de la tarjeta sale de `nearest_store`, que a veces es una recomendación y no una elección: una cotización enviada con local
+  recomendado y sin día aparece en «Escogió sucursal». Reactivación sí exige la elección explícita. Los cerrados sin venta salen en la lista con «Abrir chat»
+  (reabrir un ticket viejo empieza un ciclo nuevo y borra la ficha, así que la plantilla no se manda desde ahí).
+- **Horas:** 1,5.
+
 ## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
 
 - **Qué:** (1) «2055516», «205 55 16» y «2657016» se leen como medida (`medidasPegadas` en `tireSize.ts`); teléfonos, cédulas y
