@@ -128,6 +128,12 @@ Las guías de Opus 5.6 y GPT-5.6 coinciden en no reescribir un prompt que ya fun
 Explica el porqué de cada regla y guarda «NUNCA» y «PROHIBIDO» para lo que de verdad no puede pasar. Lo
 que tiene que cumplirse siempre va en código después del Guardián, no en el prompt.
 
+## Pruebas A/B: el laboratorio
+
+Antes de empezar, cambiar o cerrar una prueba lee [`docs/laboratorio/README.md`](docs/laboratorio/README.md). Toda
+prueba se anota en `app/src/laboratorio/pruebas.ts` antes de empezar, y corre una sola a la vez por negocio. El repo
+es público: ni cifras del negocio ni textos de clientes van a un commit o un PR.
+
 ## Cómo se reportan los resultados: gráficos de control
 
 Todo resultado medido (lotes del simulador, A/B, canary, auditorías, costos) se muestra como

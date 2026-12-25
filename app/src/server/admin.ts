@@ -99,6 +99,7 @@ import { getFinalStageArrivals, getHubFeed, getHubMessages, getHubMetrics, getHu
 import { mesesConDatos } from "../services/periodoMensual.js";
 import { getEchoHealth } from "../services/echoHealth.js";
 import { resumenVentasConfirmadas } from "../services/ventasConfirmadas.js";
+import { registrarLaboratorio } from "./rutas/laboratorio.js";
 import { registrarVentasPorAsesor } from "./rutas/ventasPorAsesor.js";
 import { decidirParaCerrar, leerParaCerrar, type AccionParaCerrar } from "../services/paraCerrar.js";
 import { registrarReactivacion } from "./rutas/reactivacion.js";
@@ -572,6 +573,9 @@ export function createAdminRouter(): express.Router {
       res.status(400).json({ ok: false, error: mensaje(error, "No se pudo activar la cuenta") });
     }
   });
+
+  // Antes del gate: entra con su propia clave, que solo abre estas tres rutas.
+  registrarLaboratorio(router);
 
   router.use(exigirCredencial);
   // TODO CAMBIO QUEDA CON NOMBRE (Manuel, 21-nov: «literal todo lo que podría

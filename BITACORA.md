@@ -1,3 +1,19 @@
+## 24-dic-2026 · Depot · laboratorio: medir, decidir y frenar pruebas desde una tarea en la nube (`feat/laboratorio-de-pruebas`)
+
+- **Qué:** registro de pruebas (`app/src/laboratorio/pruebas.ts`), las cuentas en código (`domain/laboratorio.ts`: intervalo, veredicto solo al llegar
+  a los chats planeados, freno a 3σ, gráfico p con fase I de 20 días) y tres rutas con clave propia `LABORATORIO_KEY`: `resumen`, `chats` (sin nombre,
+  teléfono, cédula ni correo) y `frenar`, que vuelve a contar y se niega si no hay daño. El freno queda en `settings.laboratorio_freno` y sobrevive a un
+  deploy. Guía en `docs/laboratorio/`. La primera prueba anotada es Haiku contra Sonnet de vendedor.
+- **Por qué:** Manuel quiere que las revisiones y pruebas las lleve Claude sin su Mac prendida. Las tareas locales se quedaban atrás: la de los lunes medía
+  un canary que terminó el 24-nov, y la del A/B estaba apagada desde el 5-dic sin que nadie pidiera el veredicto. La nube no recibe la clave de la base
+  porque con ella podría escribir en producción.
+- **Corrección de costo:** `ab-vendedor.mjs` contaba de menos los turnos de gpt-5.5. La cuenta buena es la de `billing.ts`, la misma de las facturas; el ahorro de Haiku es algo menor de lo que decía.
+- **Pruebas:** suite completa con los mismos fallos que `main` limpio; las cuatro comprobaciones del bot en verde (con puertos propios: dos corridas de
+  `sim:humo` en los puertos por defecto fallaron y no se probó la causa; con puertos separados pasaron 3 de 3, igual que `main`). `laboratorio.test.ts` (12) y `laboratorio.integration.test.ts` (6, contra Postgres: la clave no abre el panel, los chats salen limpios, el
+  freno se niega sin daño y corta con daño). Leído en solo lectura contra producción: mismos conteos que el script anterior.
+- **Sin probar:** las rutas publicadas y una corrida completa en la nube; necesitan el deploy y la clave.
+- **Horas:** 1
+
 ## 24-dic-2026 · Todos · los días cerrados de Ajustes valen también para los botones, las visitas y los recordatorios
 
 - **Qué:** «¿abre ese día?» se contesta en un solo lugar (`tramoDeLaFecha`, `services/settings.ts`): el caso especial de la fecha si lo hay y, si no,
