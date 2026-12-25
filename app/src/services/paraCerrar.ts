@@ -5,7 +5,7 @@
  */
 import { sql } from "../db/client.js";
 import {
-  clasificar, DIAS_CALLADO_FRIO, DIAS_FECHA_FRIA, ESTADISTICA_POR_DEFECTO,
+  clasificar, DIAS_CALLADO_FRIO, DIAS_FECHA_FRIA, ESTADISTICA_POR_DEFECTO, leFaltaLlanta,
   type Estadistica, type FilaParaCerrar, type ParaCerrar,
 } from "../domain/paraCerrar.js";
 import { diaDeGuayaquil } from "../domain/estadisticaVentas.js";
@@ -32,8 +32,10 @@ export const LOCAL_UNICO: string | null = hayQueElegirLocal ? null : business.st
 interface FilaSql {
   id: string; name: string | null; phone: string; tire_size: string | null;
   // Cotizaciones del bot: {quantity, brand, design}; las viejas del hub: {cantidad, descripcion}.
-  items: Array<{ quantity?: number; brand?: string; design?: string; cantidad?: number; descripcion?: string }> | null; total: string;
-  cotizado_at: Date; nearest_store: string; visit_date: Date | null; visit_time_label: string | null;
+  // Sin cotización (dio día y no eligió llanta) las tres vienen en null.
+  items: Array<{ quantity?: number; brand?: string; design?: string; cantidad?: number; descripcion?: string }> | null; total: string | null;
+  cotizado_at: Date | null; inicio_del_ciclo: Date | null; created_at: Date;
+  nearest_store: string | null; visit_date: Date | null; visit_time_label: string | null;
   customer_commitment: string | null; last_customer_message_at: Date | null;
   ultimo_asesor: Date | null; asesor_antes_del_cliente: boolean;
   cerrar_descartado_at: Date | null; cerrar_pospuesto_hasta: Date | null;
@@ -99,11 +101,21 @@ export async function estadisticaDeLlegada(
   return est;
 }
 
+/**
+ * Quién entra: (a) cotización de esta visita y local elegido —con un solo local
+ * basta la cotización—, o (b) día confirmado (`visit_date`), aunque no haya
+ * cotización, medida ni local (checklist v3, R-12). Los de (b) sin cotización
+ * salen con `faltaLlanta` y total 0. La curva de llegada (`estadisticaDeLlegada`)
+ * tiene sus propias consultas y no cambia de población.
+ */
 export async function leerParaCerrar(
   ahora = new Date(), localUnico: string | null = LOCAL_UNICO,
 ): Promise<ParaCerrar> {
   const filas = await sql<FilaSql[]>`
     select c.id, c.name, c.phone, c.tire_size, q.items, q.total, q.created_at as cotizado_at,
+      c.created_at,
+      (select min(m.created_at) from messages m
+        where m.conversation_id = c.id and m.cycle = c.current_cycle) as inicio_del_ciclo,
       coalesce(c.nearest_store, ${localUnico}::text) as nearest_store, c.visit_date, c.visit_time_label, c.customer_commitment,
       c.last_customer_message_at, a.ultimo_asesor,
       exists (
@@ -116,7 +128,7 @@ export async function leerParaCerrar(
       c.assigned_to, c.bot_paused_until, c.bot_paused_reason,
       turno.autor_ultimo_saliente, turno.ultimo_saliente_humano_en
     from conversations c
-    join lateral (
+    left join lateral (
       select items, total, created_at from quotes
       where conversation_id = c.id and cycle = c.current_cycle
       order by created_at desc limit 1
@@ -137,30 +149,37 @@ export async function leerParaCerrar(
     ) turno on c.assigned_to = 'human'
     where c.status = 'open'
       and (
-        ${localUnico}::text is not null
-        or (c.nearest_store is not null and c.location_label like ${LOCAL_ELEGIDO + "%"})
+        c.visit_date is not null
+        or (q.created_at is not null and (
+          ${localUnico}::text is not null
+          or (c.nearest_store is not null and c.location_label like ${LOCAL_ELEGIDO + "%"})
+        ))
       )
       and greatest(c.last_customer_message_at, a.ultimo_asesor, c.cerrar_revivido_at)
           > now() - make_interval(days => ${ARCHIVO_DIAS})
   `;
 
-  // Compró = factura con llantas el día de la cotización o después.
+  // Compró = factura con llantas el día de la cotización o después. Sin
+  // cotización se cuenta desde que empezó esta visita (una compra de una visita
+  // anterior no saca al cliente que volvió y dio día).
   const { ventas } = await cruceVigente();
   const diaDeCompra = new Map(ventas.map((v) => [v.ticketId, v.dia]));
 
   const est = await estadisticaDeLlegada(ahora, localUnico);
   const resultado = clasificar(filas.map((f): FilaParaCerrar => {
     const compra = diaDeCompra.get(Number(f.id));
+    const llantas = (f.items ?? [])
+      .map((i) => `${i.quantity ?? i.cantidad ?? 1}× ${i.brand ? `${i.brand} ${i.design ?? ""}` : i.descripcion ?? ""}`.trim())
+      .join(" · ");
+    const desde = f.cotizado_at ?? f.inicio_del_ciclo ?? f.created_at;
     return {
       ticketId: Number(f.id),
       nombre: f.name,
       telefono: f.phone,
       medida: f.tire_size,
-      llantas: (f.items ?? [])
-        .map((i) => `${i.quantity ?? i.cantidad ?? 1}× ${i.brand ? `${i.brand} ${i.design ?? ""}` : i.descripcion ?? ""}`.trim())
-        .join(" · "),
-      total: Number(f.total),
-      local: f.nearest_store,
+      llantas,
+      total: Number(f.total ?? 0) || 0,
+      local: f.nearest_store ?? "",
       visita: f.visit_date,
       visitaHora: f.visit_time_label,
       compromiso: f.customer_commitment,
@@ -171,9 +190,10 @@ export async function leerParaCerrar(
       pospuestoHasta: f.cerrar_pospuesto_hasta,
       pospuestoEn: f.cerrar_pospuesto_en,
       revividoAt: f.cerrar_revivido_at,
-      compro: Boolean(compra && compra >= diaDeGuayaquil(f.cotizado_at)),
+      compro: Boolean(compra && compra >= diaDeGuayaquil(desde)),
       // La misma regla que el resto del panel: contesta una persona, no el bot.
       atiendeAsesor: atiendeUnaPersona(f, ahora),
+      faltaLlanta: leFaltaLlanta({ tieneCotizacion: f.cotizado_at !== null, medida: f.tire_size, llantas }),
     };
   }), ahora, est);
   resultado.archivo = resultado.archivo.slice(0, ARCHIVO_MAX);

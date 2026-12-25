@@ -21,8 +21,17 @@ describe("pedir un asesor es un pedido, no una mención", () => {
       "necesito hablar con una persona", "páseme con alguien",
       "quiero un asesor", "puedo hablar con el vendedor",
       "hablar con un humano", "me comunica con un asesor",
-      "¿atiende una persona?", "¿eres un bot?", "no quiero hablar con un robot",
+      "¿atiende una persona?", "no quiero hablar con un robot",
+      "¿eres un bot? quiero hablar con una persona",
     ]) expect(pideUnAsesor(texto), texto).toBe(true);
+  });
+
+  // Checklist v3 (24-dic-2026, R-23): preguntar si es un bot NO es pedir un
+  // asesor. Se contesta la verdad y se le ofrece (`domain/esUnBot.ts`).
+  it("«¿eres un bot?» a secas no le quita el chat al cliente", () => {
+    for (const texto of ["¿eres un bot?", "es un robot?", "esto es una máquina?"]) {
+      expect(pideUnAsesor(texto), texto).toBe(false);
+    }
   });
 
   /**

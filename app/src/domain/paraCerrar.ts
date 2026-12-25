@@ -1,8 +1,10 @@
 /**
  * PARA CERRAR: a quién empujar hoy para llegar a la venta (Manuel, 24-oct).
  *
- * Entra solo quien ya aceptó una cotización Y eligió local (la consulta lo
- * filtra; aquí llega esa lista). El volumen es alto —~500 chats al mes—, así
+ * Entra quien ya aceptó una cotización Y eligió local, y también todo el que
+ * confirmó un día aunque todavía no haya elegido llanta (checklist v3, 22-dic:
+ * un cliente dio día sin cotización y nadie lo esperaba). La consulta lo
+ * filtra; aquí llega esa lista. El volumen es alto —~500 chats al mes—, así
  * que la pestaña no puede ser otra bandeja que se llena sola. Reglas:
  *
  *  1. Para cerrar: el último mensaje es del cliente (o el bot contestó, pero
@@ -83,14 +85,25 @@ export function leerTemperatura(
 export const temperatura = (f: Pick<FilaParaCerrar, "visita" | "ultimoCliente">, ahora: Date, est?: Estadistica) =>
   leerTemperatura(f, ahora, est).temperatura;
 
-/** Una conversación que ya aceptó precio y local, como la lee la consulta. */
+/**
+ * ¿Hay que confirmar con el cliente qué llanta viene a buscar? Sí, si en esta
+ * visita no hay cotización, o si la que hay no dice ni medida ni llanta.
+ */
+export function leFaltaLlanta(f: { tieneCotizacion: boolean; medida: string | null; llantas: string }): boolean {
+  return !f.tieneCotizacion || (!f.medida?.trim() && !f.llantas.trim());
+}
+
+/** Una conversación que ya aceptó precio y local, o que confirmó día, como la lee la consulta. */
 export interface FilaParaCerrar {
   ticketId: number;
   nombre: string | null;
   telefono: string;
   medida: string | null;
+  /** Vacío si todavía no hay cotización. */
   llantas: string;
+  /** 0 si todavía no hay cotización: el panel dice «sin valor aún». */
   total: number;
+  /** Vacío si dio día sin elegir local (solo pasa con varios locales). */
   local: string;
   visita: Date | null;
   visitaHora: string | null;
@@ -108,6 +121,8 @@ export interface FilaParaCerrar {
   compro: boolean;
   /** Un asesor tomó la conversación (`assigned_to = 'human'`): el bot no contesta. */
   atiendeAsesor?: boolean;
+  /** Confirmó día y no se sabe por qué llanta viene (`leFaltaLlanta`). */
+  faltaLlanta?: boolean;
 }
 
 export interface ClienteParaCerrar {
@@ -134,6 +149,8 @@ export interface ClienteParaCerrar {
   dias: number;
   probabilidad: number;
   puntaje: number;
+  /** «Confirmar modelo y llanta por la que se va a acercar»; `total` es 0. */
+  faltaLlanta: boolean;
 }
 
 export interface ClienteEmpujando {
@@ -156,6 +173,7 @@ export interface ClienteEmpujando {
   reloj: Reloj;
   dias: number;
   probabilidad: number;
+  faltaLlanta: boolean;
 }
 
 export interface ClienteArchivado {
@@ -169,6 +187,7 @@ export interface ClienteArchivado {
   ultimoTexto: string | null;
   /** Salió por la ✕, no por los 14 días. */
   sacado: boolean;
+  faltaLlanta: boolean;
 }
 
 /** Pospuesto con «Posponer»: sale en el calendario el día que vuelve (Manuel, 24-nov). */
@@ -185,6 +204,7 @@ export interface ClientePospuesto {
   hasta: string;
   /** Cuándo lo pospusieron (ISO). */
   pospuestoEn: string | null;
+  faltaLlanta: boolean;
 }
 
 export interface ParaCerrar {
@@ -208,10 +228,11 @@ const max = (...ds: Array<Date | null>): Date | null =>
  * Cuánto conviene escribirle primero. Plata en juego (1 punto cada $100),
  * cita cerca (hoy/mañana pesa más que cualquier monto chico; una cita que ya
  * pasó sin compra también es urgente), conversación fresca (se apaga en 6 días)
- * y un extra si volvió a escribir después de que le escribimos.
+ * y un extra si volvió a escribir después de que le escribimos. Quien dio día
+ * sin cotización no tiene plata que sumar: lo ordena la cita.
  */
 export function puntaje(f: FilaParaCerrar, ahora: Date): number {
-  const plata = f.total / 100;
+  const plata = Number.isFinite(f.total) && f.total > 0 ? f.total / 100 : 0;
   let cita = 0;
   if (f.visita) {
     const dias = diasEntre(diaDeGuayaquil(ahora), diaDeGuayaquil(f.visita));
@@ -237,7 +258,10 @@ export function clasificar(filas: readonly FilaParaCerrar[], ahora: Date, est: E
     // La ✕ vale hasta que el cliente vuelve a escribir.
     const sacado = Boolean(f.descartadoAt && (!f.ultimoCliente || f.descartadoAt >= f.ultimoCliente));
     const vencido = !ultimoTexto || ahora.getTime() - ultimoTexto.getTime() > DIAS_PARA_ARCHIVAR * DIA_MS;
-    const base = { ticketId: f.ticketId, nombre: f.nombre, medida: f.medida, llantas: f.llantas, total: f.total, local: f.local };
+    const base = {
+      ticketId: f.ticketId, nombre: f.nombre, medida: f.medida, llantas: f.llantas,
+      total: Number.isFinite(f.total) ? f.total : 0, local: f.local, faltaLlanta: Boolean(f.faltaLlanta),
+    };
     const atiendeAsesor = Boolean(f.atiendeAsesor);
 
     if (sacado || vencido) {

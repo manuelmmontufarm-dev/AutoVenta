@@ -44,6 +44,53 @@ const MOTIVO_SIN_PAGO = "la cuenta de WhatsApp no tiene método de pago en Meta 
 /** Con lo que empieza el `error` de un aviso que no se llegó a mandar a Meta. */
 export const MARCA_OMITIDO = "Omitido";
 
+/**
+ * «NO MANDAR AVISOS POR WHATSAPP A NADIE» (checklist v3, R-14, 24-dic-2026).
+ *
+ * Quien tiene la app activada ya recibe todo por la app. Este interruptor es el
+ * paso que falta, y lo da el dueño cuando quiere: con él prendido, a quien NO
+ * tiene la app tampoco le sale nada por WhatsApp (ni texto ni plantilla). Nace
+ * apagado: mientras nadie lo toque, quien no tiene la app sigue recibiendo por
+ * WhatsApp y nadie se queda sin aviso.
+ *
+ * Vive acá porque esta es la compuerta de TODO lo que sale por WhatsApp a un
+ * asesor: `viaParaAsesor`/`textoLlegaA` (textos) y `plantillasSinPago`
+ * (plantillas). `settings.avisos_sin_whatsapp = { activo }`.
+ */
+const CLAVE_SIN_WHATSAPP = "avisos_sin_whatsapp";
+export const MOTIVO_SIN_WHATSAPP = "los avisos por WhatsApp están apagados en Ajustes → Avisos y esta persona no los recibió por la app";
+const SIN_WHATSAPP_TTL_MS = 15_000;
+let cacheSinWhatsapp: { value: boolean; at: number } | null = null;
+
+/** ¿El dueño apagó los avisos por WhatsApp? Un fallo de lectura es «no»: sigue saliendo. */
+export async function whatsappApagado(): Promise<boolean> {
+  if (cacheSinWhatsapp && Date.now() - cacheSinWhatsapp.at < SIN_WHATSAPP_TTL_MS) return cacheSinWhatsapp.value;
+  let value = false;
+  try {
+    const [fila] = await sql<{ value: { activo?: unknown } | null }[]>`select value from settings where key = ${CLAVE_SIN_WHATSAPP}`;
+    value = fila?.value?.activo === true;
+  } catch {
+    return false;
+  }
+  cacheSinWhatsapp = { value, at: Date.now() };
+  return value;
+}
+
+export async function guardarWhatsappApagado(activo: boolean, quien: string | null = null): Promise<boolean> {
+  const valor = { activo: activo === true, cambiadoPor: quien, cambiadoEn: new Date().toISOString() };
+  await sql`
+    insert into settings (key, value) values (${CLAVE_SIN_WHATSAPP}, ${sql.json(valor)})
+    on conflict (key) do update set value = excluded.value, updated_at = now()
+  `;
+  cacheSinWhatsapp = { value: valor.activo, at: Date.now() };
+  return valor.activo;
+}
+
+/** Solo para pruebas: fuerza a releer el interruptor de la base. */
+export function olvidarWhatsappApagado(): void {
+  cacheSinWhatsapp = null;
+}
+
 export interface EstadoDeEnvio {
   /** `undefined`: el número no figura en `advisors`, no sabemos nada de su ventana. */
   ventanaHasta: Date | null | undefined;
@@ -53,6 +100,8 @@ export interface EstadoDeEnvio {
   ultimoNumeroInvalido: Date | null;
   /** Último 131042 de la CUENTA (no de este número). Sin el dato: nunca. */
   ultimoFrenoDePago?: Date | null;
+  /** El dueño prendió «No mandar avisos por WhatsApp a nadie» (R-14). */
+  whatsappApagado?: boolean;
 }
 
 export type ViaDeAviso =
@@ -64,6 +113,7 @@ const hace = (cuando: Date | null, ahora: Date) => (cuando ? ahora.getTime() - c
 
 /** Decisión pura, para probar los bordes con un reloj fijo. */
 export function decidirViaDeAviso(estado: EstadoDeEnvio, ahora: Date): ViaDeAviso {
+  if (estado.whatsappApagado) return { via: "omitir", motivo: MOTIVO_SIN_WHATSAPP };
   if (hace(estado.ultimoNumeroInvalido, ahora) < ENFRIAR_NUMERO_MS) {
     return { via: "omitir", motivo: "Meta dice que ese número no recibe WhatsApp (131026); se vuelve a probar mañana" };
   }
@@ -90,6 +140,14 @@ const SIN_DATOS: EstadoDeEnvio = { ventanaHasta: undefined, ultimoFrenoDePlantil
  * no puede dejar a un asesor sin avisos.
  */
 export async function estadoDeEnvioA(telefono: string): Promise<EstadoDeEnvio> {
+  // El interruptor va primero y por fuera del `try`: vale aunque del número no
+  // se sepa nada.
+  const apagado = await whatsappApagado();
+  const estado = await estadoDelNumero(telefono);
+  return apagado ? { ...estado, whatsappApagado: true } : estado;
+}
+
+async function estadoDelNumero(telefono: string): Promise<EstadoDeEnvio> {
   const numero = telefono.replace(/\D/g, "");
   if (numero.length < 9) return SIN_DATOS;
   try {
@@ -156,12 +214,14 @@ export async function anotarFaltaDePago(cuando = new Date()): Promise<void> {
  * motivo por el que no vale la pena mandarla ahora, o null si puede salir.
  */
 export async function plantillasSinPago(ahora = new Date()): Promise<string | null> {
+  if (await whatsappApagado()) return `${MARCA_OMITIDO}: ${MOTIVO_SIN_WHATSAPP}`;
   return hace(await ultimoFrenoDePago(), ahora) < ENFRIAR_PAGO_MS ? `${MARCA_OMITIDO}: ${MOTIVO_SIN_PAGO}` : null;
 }
 
 /** ¿Meta le frenó una plantilla a este número hace poco? */
 export async function plantillaFrenada(telefono: string, ahora = new Date()): Promise<boolean> {
   const estado = await estadoDeEnvioA(telefono);
-  return hace(estado.ultimoFrenoDePlantilla, ahora) < ENFRIAR_PLANTILLA_MS
+  return estado.whatsappApagado === true
+    || hace(estado.ultimoFrenoDePlantilla, ahora) < ENFRIAR_PLANTILLA_MS
     || hace(estado.ultimoFrenoDePago ?? null, ahora) < ENFRIAR_PAGO_MS;
 }

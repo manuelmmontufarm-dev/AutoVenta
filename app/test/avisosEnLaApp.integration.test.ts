@@ -8,6 +8,14 @@ import postgres from "postgres";
  * (cotización enviada, venta confirmada) va por la app — pero SOLO para el
  * asesor que activó las notificaciones en su teléfono. Y nadie puede quedarse
  * sin aviso: si la app no lo recibe, sale por WhatsApp como siempre.
+ *
+ * CHECKLIST V3 (24-dic-2026), lo que cambió a propósito:
+ *  · R-14: quien tiene la app recibe TODO por la app y nada por WhatsApp (antes
+ *    lo urgente le salía por los dos lados). Vale también si la tiene en el
+ *    panel de la otra marca.
+ *  · R-19: cotización enviada y venta confirmada ya no suenan: se guardan en
+ *    el historial, sin WhatsApp ni notificación.
+ * Lo que NO cambió: si la app no lo recibe, sale por WhatsApp.
  */
 process.env.OPENAI_API_KEY ||= "test";
 process.env.WHATSAPP_TOKEN ||= "test";
@@ -80,9 +88,9 @@ beforeEach(() => {
 });
 
 describe("avisos en la app", () => {
-  it("cotización enviada: a quien tiene la app le llega por la app y NO por WhatsApp; al otro, por WhatsApp", async () => {
+  it("pide un asesor (R-14): a quien tiene la app le llega por la app y NO por WhatsApp; al otro, por WhatsApp", async () => {
     const id = await conversacion();
-    const r = await avisar(id, "quote_created", "t:cotizacion");
+    const r = await avisar(id, "human_requested", "t:cotizacion");
     expect(r.sent).toBe(true);
 
     const [ana, beto] = await filas("t:cotizacion");
@@ -98,23 +106,34 @@ describe("avisos en la app", () => {
     expect(pushes[0].aviso.cuerpo).toContain("Carla Mendoza");
   });
 
-  it("venta confirmada también va por la app", async () => {
-    await avisar(await conversacion(), "venta_confirmada", "t:venta");
-    const [ana] = await filas("t:venta");
-    expect(ana.channel).toBe("app");
+  it("cotización enviada (R-19): queda en el historial y no suena por ningún lado", async () => {
+    const r = await avisar(await conversacion(), "quote_created", "t:cotizacion-muda");
+    expect(r).toMatchObject({ sent: true, skipped: false });
+    const todas = await filas("t:cotizacion-muda");
+    expect(todas.map((f) => [f.channel, f.status])).toEqual([["app", "sent"], ["app", "sent"]]);
+    expect(pushes).toHaveLength(0);
+    expect(vi.mocked(wa.sendAdvisorText)).not.toHaveBeenCalled();
+    const historial = await app.historialDeAvisos(SIN_APP);
+    expect(historial.find((a) => a.evento === "quote_created")).toMatchObject({ sinSonar: true, mio: true });
+    expect(historial.find((a) => a.evento === "human_requested")?.sinSonar).toBe(false);
   });
 
-  it("lo urgente (pide un asesor) sale por WhatsApp a TODOS y además suena en la app", async () => {
-    await avisar(await conversacion(), "human_requested", "t:humano");
-    const todas = await filas("t:humano");
-    expect(todas.map((f) => f.channel)).toEqual(["whatsapp", "whatsapp"]);
-    expect(vi.mocked(wa.sendAdvisorText)).toHaveBeenCalledTimes(2);
+  it("«¡Venta del bot!» SÍ suena en la app (Manuel, 24-dic-2026), y a quien la tiene no le sale por WhatsApp", async () => {
+    const id = await conversacion();
+    const r = await avisar(id, "venta_confirmada", "t:venta");
+    expect(r.sent).toBe(true);
     expect(pushes).toHaveLength(1);
+    expect(pushes[0].aviso.ruta).toBe(`#/ticket/${id}`);
+    const deAna = (await filas("t:venta")).find((f) => f.recipient_phone === CON_APP);
+    expect(deAna).toMatchObject({ channel: "app", status: "sent" });
+    expect(vi.mocked(wa.sendAdvisorText).mock.calls.every((c) => c[1] !== CON_APP)).toBe(true);
+    const historial = await app.historialDeAvisos(CON_APP);
+    expect(historial.find((a) => a.evento === "venta_confirmada")?.sinSonar).toBe(false);
   });
 
   it("si la app no recibe el aviso, sale por WhatsApp: nadie se queda sin enterarse", async () => {
     pushFalla = true;
-    await avisar(await conversacion(), "quote_created", "t:app-caida");
+    await avisar(await conversacion(), "human_requested", "t:app-caida");
     const todas = await filas("t:app-caida");
     expect(todas.map((f) => f.channel)).toEqual(["whatsapp", "whatsapp"]);
     expect(vi.mocked(wa.sendAdvisorText)).toHaveBeenCalledTimes(2);
@@ -122,10 +141,10 @@ describe("avisos en la app", () => {
 
   it("el mismo aviso dos veces no vuelve a sonar", async () => {
     const id = await conversacion();
-    await avisar(id, "quote_created", "t:repetido");
+    await avisar(id, "human_requested", "t:repetido");
     pushes = [];
     vi.mocked(wa.sendAdvisorText).mockClear();
-    const r = await avisar(id, "quote_created", "t:repetido");
+    const r = await avisar(id, "human_requested", "t:repetido");
     expect(r.skipped).toBe(true);
     expect(pushes).toHaveLength(0);
     expect(vi.mocked(wa.sendAdvisorText)).not.toHaveBeenCalled();
@@ -138,7 +157,7 @@ describe("avisos en la app", () => {
     expect(deAna).toHaveLength(claves[0].n);
     expect(deAna.every((a) => a.mio)).toBe(true);
     expect(deAna.find((a) => a.evento === "venta_confirmada")?.canal).toBe("app");
-    expect(deAna.find((a) => a.evento === "human_requested")?.canal).toBe("whatsapp");
+    expect(deAna.find((a) => a.evento === "human_requested" && a.estado === "sent" && a.mensaje && a.canal === "app")).toBeTruthy();
 
     // Alguien que no está en la lista de asesores ve lo mismo, sin nada «mío».
     const deOtro = await app.historialDeAvisos("593990000099");
@@ -164,7 +183,7 @@ describe("avisos en la app", () => {
   it("apagar las notificaciones devuelve a ese asesor a WhatsApp", async () => {
     await app.borrarSuscripcion("https://push.example.test/ana-telefono");
     expect((await app.asesoresConApp()).size).toBe(0);
-    await avisar(await conversacion(), "quote_created", "t:sin-app");
+    await avisar(await conversacion(), "human_requested", "t:sin-app");
     const todas = await filas("t:sin-app");
     expect(todas.map((f) => f.channel)).toEqual(["whatsapp", "whatsapp"]);
     expect(pushes).toHaveLength(0);
@@ -220,7 +239,7 @@ describe("solo por la app (avisos_solo_app, 28-nov-2026)", () => {
   it("si está en la lista pero NO tiene la app, sigue recibiendo por WhatsApp", async () => {
     await ponerSolo([SIN_APP]);
     try {
-      expect((await app.soloPorLaApp()).size).toBe(0);
+      expect(app.esSoloApp(await app.soloPorLaApp(), SIN_APP)).toBe(false);
       await avisar(await conversacion(), "human_requested", "t:solo-sin-app");
       expect(porWhatsApp()).toEqual(expect.arrayContaining([CON_APP, SIN_APP]));
     } finally {
@@ -243,15 +262,10 @@ describe("solo por la app (avisos_solo_app, 28-nov-2026)", () => {
     const { miVentana } = await import("../src/services/ventanaDelAsesor.js");
     const usuario = { id: "carlos.romero", nombre: "Carlos Romero" };
     await sql`update advisors set ventana_hasta = null where telefono = ${CARLOS}`;
-    expect((await miVentana(usuario)).estado).toBe("nunca");
-    await ponerSolo([CARLOS]);
-    try {
-      const v = await miVentana(usuario);
-      expect(v.estado).toBe("abierta");
-      expect(v.soloApp).toBe(true);
-    } finally {
-      await ponerSolo([]);
-    }
+    // R-14: basta con tener la app activada; ya no hace falta estar en la lista.
+    const v = await miVentana(usuario);
+    expect(v.estado).toBe("abierta");
+    expect(v.soloApp).toBe(true);
   });
 });
 
@@ -277,20 +291,20 @@ describe("una sola app para las dos marcas (5-dic-2026)", () => {
   });
   beforeEach(() => { pedidos = []; llegaAllaA = []; });
 
-  it("a quien no tiene la app aquí se le pasa el aviso a la app de la otra marca, y además le llega por WhatsApp", async () => {
+  it("a quien no tiene la app aquí se le pasa el aviso a la app de la otra marca; si le llegó allá, ya no va por WhatsApp (R-14)", async () => {
     llegaAllaA = [SIN_APP.slice(-9)];
     const id = await conversacion();
-    await avisar(id, "quote_created", "t:hermana");
+    await avisar(id, "human_requested", "t:hermana");
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0].url).toBe("https://hermana.example.test/api/hub/push-de-hermana");
     expect(pedidos[0].clave).toBe("clave-de-alla");
     expect(pedidos[0].cuerpo.telefonos).toContain(SIN_APP.slice(-9));
     expect(pedidos[0].cuerpo.aviso.ruta).toBe(`#/ticket/${id}`);
     expect(pedidos[0].cuerpo.aviso.titulo).toContain(" · ");
-    // No pidió «solo app»: el WhatsApp sale igual (las dos vías).
-    expect(porWhatsApp()).toContain(SIN_APP);
+    // Tener la app en la otra marca cuenta igual que tenerla acá.
+    expect(porWhatsApp()).not.toContain(SIN_APP);
     const beto = (await filas("t:hermana")).find((f) => f.recipient_phone === SIN_APP);
-    expect(beto?.channel).toBe("whatsapp");
+    expect(beto).toMatchObject({ channel: "app", status: "sent" });
   });
 
   it("quien pidió todo por la app y lo recibió en la otra marca NO recibe WhatsApp", async () => {

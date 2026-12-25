@@ -1194,7 +1194,10 @@ async function pruebaDeHumo() {
   const entrega = await deliverWebhook({
     baseUrl: `http://127.0.0.1:${PUERTO_APP}`,
     appSecret: APP_SECRET,
-    payload: payloadEntrante({ texto: "Buenas, necesito llantas 195/65R15" }),
+    // Con el carro en el mensaje: la medida SOLA en el primer mensaje se contesta
+    // sin modelo desde el 24-dic-2026 (checklist v3, R-22) y el humo tiene que
+    // ver correr al agente y al Guardián.
+    payload: payloadEntrante({ texto: "Buenas, necesito llantas 195/65R15 para un Aveo" }),
   });
   revisar(entrega.status === 200, `el webhook firmado entra (HTTP ${entrega.status})`);
 

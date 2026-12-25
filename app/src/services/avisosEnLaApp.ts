@@ -34,6 +34,26 @@ export const EVENTOS_POR_LA_APP: readonly AdvisorEventType[] = ["quote_created",
 
 export const vaPorLaApp = (evento: AdvisorEventType): boolean => EVENTOS_POR_LA_APP.includes(evento);
 
+/**
+ * LO QUE YA NO SUENA UNO POR UNO (checklist v3, R-19, 24-dic-2026).
+ *
+ * Joaquín: tantos avisos de «cotización enviada» tapan los que piden actuar.
+ * Estos eventos se siguen guardando —salen en el historial de Avisos, con su
+ * chat— pero no mandan WhatsApp ni notificación a nadie. Los chats nuevos y
+ * los cambios de etapa nunca avisaron uno por uno; si algún día se agregan
+ * como evento, van en esta lista.
+ *
+ * «¡Venta del bot!» NO va acá (Manuel, 24-dic-2026): una venta tiene que sonar
+ * en la app. Sigue el camino de `EVENTOS_POR_LA_APP`: por la app a quien la
+ * tiene, por WhatsApp a quien no.
+ */
+export const EVENTOS_SOLO_HISTORIAL: readonly AdvisorEventType[] = ["quote_created"];
+
+export const soloAlHistorial = (evento: AdvisorEventType): boolean => EVENTOS_SOLO_HISTORIAL.includes(evento);
+
+/** Con lo que empieza el `error` de un aviso guardado sin sonar. */
+export const MARCA_SIN_SONAR = "Sin sonar";
+
 // ── Claves de firma (VAPID) ──────────────────────────────────────────────────
 
 let claves: { publicKey: string; privateKey: string } | null = null;
@@ -154,19 +174,32 @@ export async function asesoresConApp(): Promise<Set<string>> {
 }
 
 /**
- * SOLO POR LA APP (28-nov-2026). Manuel pidió que a él, y solo a él, TODOS los
- * avisos le lleguen por la app y ninguno por WhatsApp, en Depot y en
- * Competimotor: Meta pasó la plantilla de avisos a «Marketing» y le frena la
- * mayoría con el 131049.
+ * SOLO POR LA APP. Empezó el 28-nov-2026 como un pedido de Manuel para él solo
+ * (`settings.avisos_solo_app`); desde el checklist v3 (R-14, 24-dic-2026) vale
+ * para TODOS: quien tiene la app activada recibe todo por la app y nada por
+ * WhatsApp. Meta bloqueó el número de Depot en diciembre y los avisos
+ * automáticos a los asesores son justo lo que parece spam.
  *
- * La lista vive en `settings.avisos_solo_app` = `{ "telefonos": ["5939…"] }`,
- * por base (cada cliente la suya). Solo cuenta quien además tiene la app
- * activada de verdad: si borra la app o la suscripción falla 5 veces, vuelve a
- * recibir por WhatsApp sin que nadie toque nada. Nadie se queda sin aviso.
+ * Solo cuenta quien tiene la app activada de verdad: si borra la app o la
+ * suscripción falla 5 veces, vuelve a recibir por WhatsApp sin que nadie toque
+ * nada (salvo que el dueño haya apagado el WhatsApp para todos: ver
+ * `whatsappApagado` en frenoDeAvisos.ts). Y en cada aviso, el WhatsApp solo se
+ * le quita si la notificación de verdad salió.
  *
  * Devuelve los últimos 9 dígitos (`tel9`) de esos teléfonos.
  */
 export async function soloPorLaApp(): Promise<Set<string>> {
+  return asesoresConApp();
+}
+
+/**
+ * La regla de ANTES del checklist v3: solo quien lo pidió (`avisos_solo_app`) y
+ * además tiene la app. La siguen usando los avisos a SOPORTE («el bot no está
+ * respondiendo»): esos salen a propósito por la app Y por WhatsApp, porque si
+ * la notificación falla no hay segundo aviso, y R-14 habla de los avisos a los
+ * asesores del negocio, no de la alarma de soporte.
+ */
+export async function soloPorLaAppPorPedido(): Promise<Set<string>> {
   try {
     const pedidos = await pidieronSoloPorLaApp();
     if (!pedidos.size) return pedidos;
@@ -419,6 +452,10 @@ export interface AvisoDelHistorial {
   mio: boolean;
   /** Solo en los avisos a soporte: el título ya viene escrito. */
   titulo?: string;
+  /** Quién entró al chat de un «necesita asesor» (R-15). */
+  atendidoPor?: string | null;
+  /** Se guardó sin sonar: ni WhatsApp ni notificación (R-19). */
+  sinSonar?: boolean;
 }
 
 /**
@@ -445,8 +482,10 @@ export async function historialDeAvisos(
   const filas = await sql<{
     id: number; event_type: string; message: string; channel: string; status: string;
     conversation_id: number | null; cliente: string | null; telefono: string | null; created_at: Date; mio: boolean;
+    atendido_por: string | null; error: string | null;
   }[]>`
     select distinct on (n.dedupe_key) n.id, n.event_type, n.message, n.channel, n.status,
+      n.atendido_por, n.error,
       n.conversation_id, coalesce(c.name, c.phone) as cliente, c.phone as telefono, n.created_at,
       (${llave}::text is not null and right(regexp_replace(n.recipient_phone, '\\D', '', 'g'), 9) = ${llave}) as mio
     from advisor_notifications n
@@ -465,6 +504,8 @@ export async function historialDeAvisos(
     telefono: f.telefono,
     cuando: f.created_at.toISOString(),
     mio: f.mio === true,
+    atendidoPor: f.atendido_por,
+    sinSonar: Boolean(f.error?.startsWith(MARCA_SIN_SONAR)),
   }));
   if (conSoporte) {
     const deSoporte = await sql<{

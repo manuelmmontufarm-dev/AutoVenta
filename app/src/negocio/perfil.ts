@@ -65,6 +65,13 @@ export interface Local {
    */
   referencia?: string;
   /**
+   * El teléfono al que se LLAMA a este local (fijo o celular), como se le dice
+   * al cliente. Lo usa la respuesta a una llamada entrante al número del bot
+   * (`wa/llamadas.ts`, checklist v3 R-26): «si prefiere llamar, este es el
+   * número de la sucursal…». Sin el campo, ese local no se nombra.
+   */
+  telefono?: string;
+  /**
    * Clave con la que este local guarda su horario en `settings.store_hours`.
    * Existe aparte de `slug` porque los horarios de Depot ya están guardados en
    * producción bajo `cumbaya` y `quitoSur`, y renombrarlos ahí sería una
@@ -191,6 +198,12 @@ export interface PerfilDeNegocio {
   /** Marcas que trabaja el negocio, para el prompt. El catálogo manda sobre esto. */
   marcas: string[];
   promo?: string;
+  /**
+   * El negocio paga comisión por venta a sus asesores: Métricas muestra el
+   * «Detalle para comisiones» y deja descargarlo. Sin el campo, solo se ve
+   * cuántas ventas tocó cada asesor (Manuel, 24-dic-2026: es solo de Depot).
+   */
+  comisionesPorAsesor?: boolean;
   /**
    * Las marcas comerciales del negocio. Sin el campo hay una sola identidad,
    * que es el negocio mismo (`nombre`): Depot no lo declara y nada le cambia.

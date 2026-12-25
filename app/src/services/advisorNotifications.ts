@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { asesoresConApp, enviarPushAAsesores, enviarPushALaHermana, esSoloApp, pidieronSoloPorLaApp, soloPorLaApp, vaPorLaApp } from "./avisosEnLaApp.js";
+import { MARCA_SIN_SONAR, asesoresConApp, enviarPushAAsesores, enviarPushALaHermana, esSoloApp, soloAlHistorial, soloPorLaApp, vaPorLaApp } from "./avisosEnLaApp.js";
 import { tel9 } from "./fuentes/contifico.js";
 import { config } from "../config.js";
 import { sql } from "../db/client.js";
 import { localPorNombre, negocio } from "../negocio/index.js";
 import { sendAdvisorText } from "../wa/client.js";
 import { asesoresDelLocal, getAsesoresPorLocal } from "./asesoresPorLocal.js";
-import { MARCA_OMITIDO, textoLlegaA, viaParaAsesor } from "./frenoDeAvisos.js";
+import { MARCA_OMITIDO, MOTIVO_SIN_WHATSAPP, textoLlegaA, viaParaAsesor } from "./frenoDeAvisos.js";
 import { emitLiveEvent } from "./liveEvents.js";
 
 /**
@@ -55,6 +55,9 @@ export const EVENTOS_AVISO = [
   // Competimotor (21-nov-2026): el cliente pidió algo sin stock; el vendedor
   // busca cómo conseguirlo (pedirlo, traerlo). Ver services/sinStockAlAsesor.ts.
   "pedido_sin_stock",
+  // Checklist v3 (R-16, 24-dic-2026): el cliente le contestó a un asesor que le
+  // escribió desde el panel. Va SOLO a ese asesor (`soloA`), no a su nivel.
+  "cliente_respondio",
 ] as const;
 
 export type AdvisorEventType = (typeof EVENTOS_AVISO)[number];
@@ -93,6 +96,7 @@ export const CATEGORIA_DE_EVENTO: Record<AdvisorEventType, CategoriaAviso> = {
   visita_hoy: "visitas",
   ventana_por_cerrar: "ventana",
   human_requested: "cliente",
+  cliente_respondio: "cliente",
   negative_sentiment: "cliente",
   customer_opt_out: "cliente",
   repetitive_conversation: "bot",
@@ -133,6 +137,7 @@ export const NOMBRE_DE_EVENTO: Record<AdvisorEventType, string> = {
   visita_hoy: "Viene hoy",
   ventana_por_cerrar: "Se va a cerrar la ventana de 24 h para escribirle",
   human_requested: "Pide hablar con un asesor",
+  cliente_respondio: "Tu cliente respondió (solo a quien le escribió)",
   negative_sentiment: "Cliente molesto",
   customer_opt_out: "Pidió que no le escriban más",
   repetitive_conversation: "Conversación que se repite",
@@ -164,6 +169,7 @@ export const DESCRIPCION_DE_EVENTO: Record<AdvisorEventType, string> = {
   visita_hoy: "Recordatorio el mismo día: un cliente dijo que viene hoy.",
   ventana_por_cerrar: "Un cliente está por quedar fuera de las 24 h en que WhatsApp deja escribirle gratis.",
   human_requested: "El cliente pidió hablar con una persona.",
+  cliente_respondio: "Un cliente le contestó al asesor que le escribió desde el panel: le llega solo a ese asesor.",
   negative_sentiment: "El cliente se mostró molesto o se quejó.",
   customer_opt_out: "El cliente pidió que no le escriban más.",
   repetitive_conversation: "El chat da vueltas sobre lo mismo y no avanza.",
@@ -256,7 +262,25 @@ export interface NivelAviso {
  */
 // `pedido_sin_stock` (21-nov-2026): solo lo dispara un negocio con
 // `politica.nuncaDecirNoHay` (Competimotor), y allá lo pidieron para el vendedor.
-export const EVENTOS_ENCENDIDOS_AL_LLEGAR: readonly AdvisorEventType[] = ["venta_confirmada", "pedido_sin_stock"];
+// `cliente_respondio` (checklist v3, R-16): le llega solo al asesor que escribió,
+// así que entra prendido en todos los niveles; quien no lo quiera lo desmarca.
+export const EVENTOS_ENCENDIDOS_AL_LLEGAR: readonly AdvisorEventType[] = ["venta_confirmada", "pedido_sin_stock", "cliente_respondio"];
+
+/**
+ * «NECESITA ASESOR» (checklist v3, R-15): los avisos que significan «hay un
+ * cliente esperando a una persona». Son los cuatro motivos con que el bot pasa
+ * un chat a un asesor (`tools.ts`). Para estos, cuando un asesor entra al chat
+ * el aviso se retira del resto, y si nadie entra en 10 min suena una vez más.
+ */
+export const EVENTOS_NECESITA_ASESOR: readonly AdvisorEventType[] = [
+  "human_requested", "customer_ready_to_buy", "caso_sin_resolver", "envio_fuera_de_cobertura",
+];
+/** Cuánto se espera a que alguien entre al chat antes de sonar otra vez. */
+export const REAVISO_MS = 10 * 60 * 1000;
+/** Pasado esto ya no se insiste: un re-aviso de hace una hora es ruido. */
+export const REAVISO_TOPE_MS = 60 * 60 * 1000;
+/** Con lo que termina la clave del re-aviso: `<clave del aviso>:otra-vez`. */
+export const SUFIJO_REAVISO = ":otra-vez";
 
 /** Agrega a cada nivel los avisos nuevos que su dueño todavía no vio. Pura. */
 export function completarEventosNuevos(niveles: NivelAviso[]): NivelAviso[] {
@@ -284,7 +308,7 @@ const eventosDe = (cats: readonly CategoriaAviso[]) =>
  */
 export const NIVELES_DEFECTO: NivelAviso[] = [
   { id: "admin", nombre: "Nivel 1", eventos: eventosDe(["ventas", "visitas", "cliente", "bot", "tecnico"]), generales: [...AVISOS_GENERALES] },
-  { id: "asesor", nombre: "Nivel 2", eventos: eventosDe(["ventas", "visitas"]), generales: [] },
+  { id: "asesor", nombre: "Nivel 2", eventos: [...eventosDe(["ventas", "visitas"]), "cliente_respondio"], generales: [] },
 ];
 
 const NivelSchema = z.object({
@@ -415,6 +439,7 @@ const CABECERAS: Record<AdvisorEventType, string> = {
   ventana_por_cerrar: "⏳ *VENTANA POR CERRAR*",
   // Cliente
   human_requested: "🙋 *PIDE ASESOR*",
+  cliente_respondio: "💬 *TU CLIENTE RESPONDIÓ*",
   negative_sentiment: "😠 *CLIENTE MOLESTO*",
   customer_opt_out: "🚫 *PIDIÓ QUE NO LE ESCRIBAN MÁS*",
   // Bot
@@ -446,6 +471,23 @@ export interface AdvisorNotificationInput {
   reason: string;
   action: string;
   details?: string[];
+  /**
+   * Teléfonos de los ÚNICOS asesores a los que les toca (R-16: «tu cliente
+   * respondió» va solo a quien le escribió; el re-aviso de los 10 min, a los
+   * mismos del primero). Sin esto, decide el nivel y la sucursal.
+   */
+  soloA?: string[];
+  /**
+   * No recurrir a la plantilla de respaldo si la ventana de WhatsApp del asesor
+   * está cerrada (el re-aviso: insistirle a Meta es lo que se quiere evitar).
+   */
+  sinPlantilla?: boolean;
+}
+
+/** Lo que dice la notificación de la app: el hecho, el dato que decide y de quién se trata. */
+export function cuerpoDelPush(input: Pick<AdvisorNotificationInput, "title" | "details">, cliente: string): string {
+  const limpio = (t: string) => t.replace(/\*/g, "").replace(/^[^\p{L}\p{N}$]+/u, "").trim();
+  return [input.title, ...(input.details ?? []).map(limpio), cliente].filter(Boolean).join(" · ").slice(0, 180);
 }
 
 /**
@@ -673,13 +715,33 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
   // Sin local todavía (el primer aviso de cotización suele llegar antes de
   // elegirlo) o sin asignación, va a todos, como hoy en Depot.
   const localElegido = localPorNombre(negocio, conversation.nearest_store);
-  const destinatarios = asesoresDelLocal(
-    await asesoresActivos({ evento: input.eventType }),
-    await getAsesoresPorLocal(),
-    localElegido?.slug ?? null,
-  );
+  const delNivel = await asesoresActivos({ evento: input.eventType });
+  const llaves = input.soloA ? new Set(input.soloA.map((t) => tel9(t)).filter(Boolean)) : null;
+  const destinatarios = llaves
+    ? delNivel.filter((a) => llaves.has(tel9(a.telefono)))
+    : asesoresDelLocal(delNivel, await getAsesoresPorLocal(), localElegido?.slug ?? null);
   if (!destinatarios.length) {
     return { sent: false, skipped: true, error: "Ningún asesor activo recibe este tipo de aviso" };
+  }
+
+  // SIN SONAR (R-19): cotización enviada ya no avisa una por una. Queda en el
+  // historial de Avisos, a nombre de quien la habría recibido, y no sale ni
+  // WhatsApp ni notificación. La venta confirmada sí suena (ver avisosEnLaApp).
+  if (soloAlHistorial(input.eventType)) {
+    const guardadas = await sql<{ id: number }[]>`
+      insert into advisor_notifications (
+        conversation_id, cycle, event_type, dedupe_key, recipient_name,
+        recipient_phone, message, status, channel, sent_at, error
+      )
+      select
+        ${input.conversationId}, ${input.cycle}, ${input.eventType}, ${input.dedupeKey},
+        d.nombre, d.telefono, ${message}, 'sent', 'app', now(), ${`${MARCA_SIN_SONAR}: queda en el historial de Avisos`}
+      from (values ${sql(destinatarios.map((a) => [a.nombre, a.telefono]))}) as d(nombre, telefono)
+      on conflict (dedupe_key, recipient_phone) do nothing
+      returning id
+    `;
+    if (guardadas.length) emitLiveEvent("sync", input.conversationId);
+    return { sent: guardadas.length > 0, skipped: guardadas.length === 0 };
   }
   const creadas = await sql<{ id: number; recipient_phone: string; recipient_name: string }[]>`
     insert into advisor_notifications (
@@ -710,7 +772,7 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
     if (conLaApp.length) {
       const enviados = await enviarPushAAsesores(conLaApp.map((d) => d.recipient_phone), {
         titulo: cabeceraDeEvento(input.eventType).replace(/\*/g, "").trim(),
-        cuerpo: `${input.title} · ${conversation.name ?? conversation.phone}`.slice(0, 180),
+        cuerpo: cuerpoDelPush(input, conversation.name ?? conversation.phone),
         ruta: `#/ticket/${input.conversationId}`,
         etiqueta: input.dedupeKey,
       });
@@ -734,23 +796,22 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
 
   // UNA SOLA APP PARA LAS DOS MARCAS (5-dic-2026). A quien no tiene la app en
   // ESTE panel se le pasa el aviso a la app del panel de la otra marca, si la
-  // tiene allá. No reemplaza al WhatsApp —le llega por los dos lados— salvo a
-  // quien pidió todo por la app y el aviso de verdad le salió por allá.
+  // tiene allá. Desde el checklist v3 (R-14) tener la app allá cuenta igual que
+  // tenerla acá: si el aviso de verdad le salió por allá, no va por WhatsApp.
   if (creadas.length) {
     const conApp = await asesoresConApp();
     const sinAppAqui = pendientes.filter((d) => { const t = tel9(d.recipient_phone); return Boolean(t && !conApp.has(t)); });
     if (sinAppAqui.length) {
       const hermana = await enviarPushALaHermana({ telefonos: sinAppAqui.map((d) => d.recipient_phone) }, {
         titulo: cabeceraDeEvento(input.eventType).replace(/\*/g, "").trim(),
-        cuerpo: `${input.title} · ${conversation.name ?? conversation.phone}`.slice(0, 180),
+        cuerpo: cuerpoDelPush(input, conversation.name ?? conversation.phone),
         ruta: `#/ticket/${input.conversationId}`,
         etiqueta: input.dedupeKey,
       });
       if (hermana.telefonos.length) {
         const llegaron = new Set(hermana.telefonos);
-        const pedidos = await pidieronSoloPorLaApp();
         const ids = sinAppAqui
-          .filter((d) => { const t = tel9(d.recipient_phone); return Boolean(t && llegaron.has(t) && pedidos.has(t)); })
+          .filter((d) => { const t = tel9(d.recipient_phone); return Boolean(t && llegaron.has(t)); })
           .map((d) => d.id);
         if (ids.length) {
           await sql`
@@ -794,6 +855,9 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
     // ventana está cerrada va directo la plantilla; si Meta ya le frenó la
     // plantilla, no se manda nada (ver frenoDeAvisos.ts).
     let decision = await viaParaAsesor(destino.recipient_phone);
+    if (decision.via === "plantilla" && input.sinPlantilla) {
+      decision = { via: "omitir", motivo: "ventana de 24 h cerrada; el re-aviso no usa la plantilla de respaldo" };
+    }
     if (decision.via === "plantilla") {
       const { MARCA_PLANTILLA, avisoEnUnaLinea, getConfigAvisoPorPlantilla } = await import("./avisoPorPlantilla.js");
       const cfg = await getConfigAvisoPorPlantilla();
@@ -834,7 +898,9 @@ export async function notifyAdvisor(input: AdvisorNotificationInput): Promise<{
           ${input.conversationId}, ${input.cycle}, 'advisor_notification_undelivered', 'high',
           ${`${destino.recipient_name} no está recibiendo los avisos del bot`},
           ${`${decision.motivo}. Número configurado: +${destino.recipient_phone}.`},
-          'Pídele que escriba cualquier mensaje al número del bot, o que active los avisos en la app del teléfono.',
+          ${decision.motivo === MOTIVO_SIN_WHATSAPP
+            ? "Pídele que instale la app y active las notificaciones (Avisos → Activar notificaciones), o vuelve a prender los avisos por WhatsApp en Ajustes → Avisos."
+            : "Pídele que escriba cualquier mensaje al número del bot, o que active los avisos en la app del teléfono."},
           ${`asesor_no_entregable:${destino.recipient_phone}`}
         ) on conflict do nothing
       `;
@@ -926,4 +992,214 @@ export async function notifyPendingHumanRequests(limit = 20): Promise<number> {
     if (delivery.sent) sent += 1;
   }
   return sent;
+}
+
+// ── Checklist v3 (24-dic-2026): retiro, re-aviso y «tu cliente respondió» ────
+
+/**
+ * UN ASESOR ENTRÓ AL CHAT (R-15): el «necesita asesor» se retira del resto.
+ *
+ * Anota en los avisos pendientes de ese chat quién entró —desde ahí ya no hay
+ * re-aviso y el historial dice «Lo atiende …»— y a los demás que lo recibieron
+ * por la app les reemplaza la notificación (misma etiqueta: no se apila ni
+ * vuelve a sonar) por «Ya lo atiende …». A quien entró no se le manda nada.
+ *
+ * Nunca lanza: se llama al abrir un chat, y abrirlo no puede fallar por esto.
+ */
+export async function retirarAvisoDeAsesor(input: {
+  conversationId: number;
+  /** Nombre de quien entró, como se ve en el panel. */
+  quien: string;
+  /** Su teléfono de asesor, si se sabe: a él no se le avisa que «ya lo atiende» él mismo. */
+  telefonoDeQuien?: string | null;
+}): Promise<number> {
+  try {
+    const retirados = await sql<{ dedupe_key: string; recipient_phone: string; channel: string }[]>`
+      update advisor_notifications n
+      set atendido_por = ${input.quien}, atendido_at = now(), updated_at = now()
+      from conversations c
+      where c.id = n.conversation_id and n.conversation_id = ${input.conversationId}
+        and n.cycle = c.current_cycle
+        and n.event_type = any(${[...EVENTOS_NECESITA_ASESOR]}::text[])
+        and n.atendido_at is null
+        and n.created_at > now() - interval '24 hours'
+      returning n.dedupe_key, n.recipient_phone, n.channel
+    `;
+    if (!retirados.length) return 0;
+    const [conversation] = await sql<{ name: string | null; phone: string }[]>`
+      select name, phone from conversations where id = ${input.conversationId}
+    `;
+    const mio = input.telefonoDeQuien ? tel9(input.telefonoDeQuien) : null;
+    const porClave = new Map<string, string[]>();
+    for (const r of retirados) {
+      if (mio && tel9(r.recipient_phone) === mio) continue;
+      porClave.set(r.dedupe_key, [...(porClave.get(r.dedupe_key) ?? []), r.recipient_phone]);
+    }
+    for (const [clave, telefonos] of porClave) {
+      await enviarPushAAsesores(telefonos, {
+        titulo: `✅ Ya lo atiende ${input.quien}`,
+        cuerpo: `${conversation?.name ?? conversation?.phone ?? "El cliente"} · no hace falta que entres`,
+        ruta: `#/ticket/${input.conversationId}`,
+        etiqueta: clave,
+      });
+    }
+    emitLiveEvent("sync", input.conversationId);
+    return retirados.length;
+  } catch (error) {
+    console.warn("⚠️ No se pudo retirar el aviso del resto:", error instanceof Error ? error.message : error);
+    return 0;
+  }
+}
+
+/**
+ * NADIE ENTRÓ EN 10 MINUTOS (R-15): el «necesita asesor» suena UNA vez más, a
+ * los mismos que recibieron el primero.
+ *
+ * «Nadie entró» = nadie abrió el chat (`atendido_at`) y no hay ningún mensaje
+ * de una persona después del aviso. El re-aviso es otro aviso con la clave
+ * `<clave>:otra-vez`: el índice único (clave, teléfono) es lo que garantiza
+ * «una sola vez» aunque dos procesos barran a la vez o el servicio se reinicie.
+ * Por WhatsApp solo sale como texto con la ventana abierta; nunca como plantilla.
+ */
+export async function reavisarPedidosSinAtender(ahora: Date = new Date()): Promise<number> {
+  const desde = new Date(ahora.getTime() - REAVISO_TOPE_MS);
+  const hasta = new Date(ahora.getTime() - REAVISO_MS);
+  const pendientes = await sql<{
+    dedupe_key: string; conversation_id: number; cycle: number; event_type: AdvisorEventType; telefonos: string[];
+  }[]>`
+    select n.dedupe_key, n.conversation_id, n.cycle, n.event_type,
+      array_agg(distinct n.recipient_phone) as telefonos
+    from advisor_notifications n
+    join conversations c on c.id = n.conversation_id
+    where n.event_type = any(${[...EVENTOS_NECESITA_ASESOR]}::text[])
+      and n.dedupe_key not like ${`%${SUFIJO_REAVISO}`}
+      and n.atendido_at is null
+      and n.created_at <= ${hasta} and n.created_at > ${desde}
+      and c.status = 'open' and c.current_cycle = n.cycle
+      and not exists (
+        select 1 from advisor_notifications r where r.dedupe_key = n.dedupe_key || ${SUFIJO_REAVISO}
+      )
+      and not exists (
+        select 1 from messages m
+        where m.conversation_id = n.conversation_id and m.direction = 'outbound'
+          and m.created_at > n.created_at
+          and m.author_kind is distinct from 'bot' and m.type <> 'note'
+      )
+    group by n.dedupe_key, n.conversation_id, n.cycle, n.event_type
+    order by min(n.created_at)
+    limit 30
+  `;
+  let avisados = 0;
+  for (const p of pendientes) {
+    const r = await notifyAdvisor({
+      conversationId: Number(p.conversation_id),
+      cycle: p.cycle,
+      eventType: p.event_type,
+      dedupeKey: `${p.dedupe_key}${SUFIJO_REAVISO}`,
+      title: "Sigue esperando: nadie ha entrado al chat",
+      reason: "Pasaron 10 minutos desde el aviso y el cliente sigue sin que una persona le conteste.",
+      action: "Abre el chat y contéstale. Cuando alguien entre, este aviso se retira del resto.",
+      soloA: p.telefonos,
+      sinPlantilla: true,
+    }).catch((error) => {
+      console.warn("⚠️ El re-aviso no salió:", error instanceof Error ? error.message : error);
+      return { sent: false };
+    });
+    if (r.sent) avisados += 1;
+  }
+  return avisados;
+}
+
+/** Cuánto puede tener el mensaje del cliente para que todavía valga avisar. */
+const RESPUESTA_FRESCA_MS = 5 * 60 * 1000;
+
+/**
+ * «TU CLIENTE RESPONDIÓ» (R-16): el cliente contestó y lo último que se le
+ * había mandado lo escribió un asesor desde el panel. Le llega SOLO a ese
+ * asesor; a los demás no les dice nada.
+ *
+ *  · El autor sale de `messages.metadata.autor` (lo guarda el panel). Lo del
+ *    celular del local no trae autor: no se sabe a quién avisar, y no se avisa
+ *    a todos por las dudas.
+ *  · Varios mensajes seguidos del cliente suenan UNA vez (R-19): la clave del
+ *    aviso es el mensaje del asesor al que contestan, no cada mensaje.
+ *  · Solo respuestas de los últimos minutos: un reinicio no puede soltar avisos
+ *    de conversaciones de ayer.
+ *
+ * Se llama con cada mensaje que entra (ver `rutas/avisosV3.ts`). Nunca lanza.
+ */
+export async function avisarClienteRespondio(conversationId: number, ahora: Date = new Date()): Promise<{
+  sent: boolean;
+  motivo?: string;
+}> {
+  try {
+    const [fila] = await sql<{
+      cycle: number; entrante: string; entrante_at: Date;
+      saliente_id: number | null; author_kind: string | null; autor: string | null;
+    }[]>`
+      select c.current_cycle as cycle, u.content as entrante, u.created_at as entrante_at,
+        s.id as saliente_id, s.author_kind, s.metadata->>'autor' as autor
+      from conversations c
+      join lateral (
+        select id, content, created_at from messages
+        where conversation_id = c.id and direction = 'inbound'
+        order by id desc limit 1
+      ) u on true
+      left join lateral (
+        select id, author_kind, metadata from messages
+        where conversation_id = c.id and direction = 'outbound' and type <> 'note' and id < u.id
+        order by id desc limit 1
+      ) s on true
+      where c.id = ${conversationId} and c.status = 'open'
+    `;
+    if (!fila) return { sent: false, motivo: "sin mensaje del cliente" };
+    if (ahora.getTime() - fila.entrante_at.getTime() > RESPUESTA_FRESCA_MS) return { sent: false, motivo: "respuesta vieja" };
+    if (!fila.saliente_id || !fila.author_kind || fila.author_kind === "bot") return { sent: false, motivo: "lo último lo escribió el bot" };
+    const autor = fila.autor?.trim();
+    if (!autor || autor === "clave admin") return { sent: false, motivo: "no se sabe qué asesor escribió" };
+
+    const dedupeKey = `${conversationId}:${fila.cycle}:cliente_respondio:${fila.saliente_id}`;
+    const [ya] = await sql<{ id: number }[]>`select id from advisor_notifications where dedupe_key = ${dedupeKey} limit 1`;
+    if (ya) return { sent: false, motivo: "ya se avisó de esta respuesta" };
+
+    const telefono = await telefonoDelAutor(autor);
+    if (!telefono) return { sent: false, motivo: `${autor} no está en la lista de quienes reciben avisos` };
+
+    const r = await notifyAdvisor({
+      conversationId,
+      cycle: fila.cycle,
+      eventType: "cliente_respondio",
+      dedupeKey,
+      // Lo que escribió va en el título: es lo que se lee en la notificación.
+      title: `Escribió: «${fila.entrante.replace(/\s+/g, " ").trim().slice(0, 120)}»`,
+      reason: "Te contestó a lo que le escribiste desde el panel.",
+      action: "Abre el chat y contéstale.",
+      soloA: [telefono],
+    });
+    return { sent: r.sent, motivo: r.error };
+  } catch (error) {
+    const motivo = error instanceof Error ? error.message : String(error);
+    console.warn("⚠️ «Tu cliente respondió» no salió:", motivo);
+    return { sent: false, motivo };
+  }
+}
+
+/**
+ * El teléfono de asesor de quien firma un mensaje del panel: el que eligió al
+ * activar las notificaciones o, si no, el asesor que se llama igual.
+ */
+async function telefonoDelAutor(autor: string): Promise<string | null> {
+  const [sub] = await sql<{ advisor_phone: string }[]>`
+    select advisor_phone from push_subscriptions
+    where lower(user_name) = lower(${autor}) and advisor_phone is not null and advisor_phone <> ''
+    order by created_at desc limit 1
+  `;
+  const activos = await asesoresActivos();
+  if (sub) {
+    const llave = tel9(sub.advisor_phone);
+    const porNumero = activos.find((a) => tel9(a.telefono) === llave);
+    if (porNumero) return porNumero.telefono;
+  }
+  const { elegirAsesorPorNombre } = await import("./ventanaDelAsesor.js");
+  return elegirAsesorPorNombre(autor, activos)?.telefono ?? null;
 }

@@ -85,8 +85,8 @@ describe("le llega a los niveles que Depot ya guardó", () => {
 
   it("no duplica ni toca lo demás", () => {
     const [n] = completarEventosNuevos(completarEventosNuevos(guardado));
-    // `pedido_sin_stock` (21-nov) también entra encendido al llegar.
-    expect(n.eventos).toEqual(["visita_hoy", "send_error", "venta_confirmada", "pedido_sin_stock"]);
+    // `pedido_sin_stock` (21-nov) y `cliente_respondio` (checklist v3, 24-dic) también entran encendidos al llegar.
+    expect(n.eventos).toEqual(["visita_hoy", "send_error", "venta_confirmada", "pedido_sin_stock", "cliente_respondio"]);
   });
 
   it("los dos niveles por defecto lo reciben", () => {

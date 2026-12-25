@@ -1356,6 +1356,10 @@ export async function reconcileFollowUpAlerts(now = new Date()): Promise<void> {
   `).count);
   if (nuevas.some((cantidad) => cantidad > 0)) emitLiveEvent("alert");
   await avisarVentanasPorCerrar(now);
+  // Reactivación automática (checklist v3, R-27): apagada no hace nada, y mira a
+  // lo sumo cada diez minutos. Se importa acá porque ese servicio importa este.
+  const { latidoDeReactivacionAutomatica } = await import("./reactivacionAutomatica.js");
+  await latidoDeReactivacionAutomatica(now);
 }
 
 /** Con cuánta antelación se avisa que la ventana de 24 h se está cerrando. */

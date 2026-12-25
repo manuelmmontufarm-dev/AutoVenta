@@ -16,6 +16,7 @@ import { Inventario } from "./screens/Inventario";
 import { Promociones } from "./screens/Promociones";
 import { ParaCerrar } from "./screens/ParaCerrar";
 import { Pipeline } from "./screens/Pipeline";
+import { Reactivacion } from "./screens/Reactivacion";
 import { TicketDetail } from "./screens/TicketDetail";
 import { Validar } from "./screens/Validar";
 import { Avisos } from "./screens/Avisos";
@@ -44,6 +45,8 @@ const NAV: readonly { id: string; label: string; icon: typeof IconInbox; requier
   // tarjetas con el dedo (Manuel, 22-nov). `soloEscritorio` lo saca de la barra.
   { id: "pipeline", label: "Pipeline", icon: IconKanban, requiere: null, soloEscritorio: true },
   { id: "para-cerrar", label: "Para cerrar", icon: IconDiana, requiere: null },
+  // Clientes de meses anteriores que cotizaron y no compraron (checklist v3, R-11).
+  { id: "reactivacion", label: "Reactivación", icon: IconRefresh, requiere: null },
   { id: "dashboard", label: "Métricas", icon: IconChart, requiere: "fase3" },
   // ── HERRAMIENTAS (Manuel, 24-nov): lo que no se mira todo el tiempo va al
   // final, dentro de un grupo que se despliega, para que el menú no se aplaste.
@@ -76,6 +79,7 @@ const PERMISO_DE_VISTA: Record<string, keyof Permisos> = {
   ticket: "verInbox",
   pipeline: "verKanban",
   "para-cerrar": "verKanban",
+  reactivacion: "verKanban",
   cotizador: "usarCotizador",
   validar: "validarNumeros",
   // Cambian el precio que cotiza el bot: las maneja quien entra a Ajustes.
@@ -101,6 +105,7 @@ const TITULOS: Record<string, { titulo: string; sub: string }> = {
   inbox: { titulo: "Inbox", sub: "Lo que escribieron hoy y quién lo atiende" },
   pipeline: { titulo: "Pipeline", sub: "Tickets abiertos, de izquierda a derecha según avanzan" },
   "para-cerrar": { titulo: "Para cerrar", sub: "Ya aceptaron precio y local: a quién escribir hoy" },
+  reactivacion: { titulo: "Reactivación", sub: "Cotizaron en meses anteriores y no compraron: a quién volver a escribir" },
   dashboard: { titulo: "Métricas", sub: "El negocio de un vistazo" },
   ajustes: { titulo: "Ajustes", sub: "Horarios, seguimientos, avisos y usuarios" },
   cotizador: { titulo: "Cotizador", sub: "Inventario y precios reales" },
@@ -114,7 +119,7 @@ const TITULOS: Record<string, { titulo: string; sub: string }> = {
 };
 
 /** Pantallas que ya dibujan su propia cabecera (tienen acciones dentro). */
-const CABECERA_PROPIA = new Set<string>(["inbox", "ticket", "pipeline", "para-cerrar", "dashboard", "avisos"]);
+const CABECERA_PROPIA = new Set<string>(["inbox", "ticket", "pipeline", "para-cerrar", "reactivacion", "dashboard", "avisos"]);
 
 function navActivo(route: Route): string {
   return route.vista === "ticket" ? "inbox" : route.vista;
@@ -484,6 +489,7 @@ export default function App() {
               {route.vista === "inbox" && <Inbox />}
               {route.vista === "pipeline" && <Pipeline />}
               {route.vista === "para-cerrar" && <ParaCerrar />}
+              {route.vista === "reactivacion" && <Reactivacion />}
               {route.vista === "dashboard" && phases.fase3 && <Dashboard />}
               {route.vista === "ajustes" && <Ajustes />}
               {route.vista === "cotizador" && phases.fase3 && <Cotizador />}

@@ -53,9 +53,11 @@ const PIDE_ASESOR = new RegExp(
   + `|(?:quiero|quisiera|necesito|deseo|dame|deme|p[aá]same|p[aá]seme|me\\s+da)\\s+(?:un[ao]?\\s+|el\\s+|la\\s+)?${QUIEN}`
   // «hablar con un asesor por favor», «con un humano por favor»
   + `|hablar\\s+con\\s+(?:un[ao]?\\s+|el\\s+|la\\s+)?${QUIEN}`
-  // «atiende un humano?», «hay alguien real?», «esto es un bot?»
+  // «atiende un humano?», «hay alguien real?»
   + `|(?:atiende|contesta|responde|hay|est[aá])\\s+(?:me\\s+)?(?:un[ao]?\\s+)?(?:${QUIEN}|real)\\b`
-  + `|\\b(?:eres|sos|es)\\s+(?:un\\s+)?(?:bot|robot|m[aá]quina|ia|inteligencia artificial)\\b`
+  // «¿eres un bot?» ya NO está acá (checklist v3, R-23, 24-dic-2026): preguntar
+  // si es un bot no es pedir un asesor. Se contesta la verdad y se le ofrece
+  // el asesor (`domain/esUnBot.ts`); si además lo pide, lo agarra otra línea.
   + `|\\bno\\s+quiero\\s+(?:hablar\\s+con\\s+)?(?:un\\s+)?(?:bot|robot|m[aá]quina)\\b`,
 );
 

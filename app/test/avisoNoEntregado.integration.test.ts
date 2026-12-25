@@ -57,7 +57,8 @@ async function avisar(conversationId: number, dedupeKey: string): Promise<string
   await notifyAdvisor({
     conversationId,
     cycle: 1,
-    eventType: "quote_created",
+    // Un aviso que SÍ suena: «cotización enviada» ya solo se guarda en el historial (checklist v3, R-19).
+    eventType: "customer_ready_to_buy",
     dedupeKey,
     title: "Nueva cotización",
     reason: "4 × Kenda KR203",

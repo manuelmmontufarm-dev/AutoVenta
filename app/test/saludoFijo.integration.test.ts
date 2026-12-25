@@ -36,7 +36,8 @@ const { InboundPipeline } = await import("../src/pipeline/inbound.js");
 const { config } = await import("../src/config.js");
 
 const PEDIDO = pedidoDeMedidaDelPrimerContacto();
-const [LINEA_PEDIDO, LINEA_MEDIDA] = PEDIDO.split("\n\n");
+// Checklist v3 (24-dic-2026, R-20): el pedido es UNA línea; ya no se parte en dos bloques.
+const LINEA_PEDIDO = PEDIDO;
 
 async function conversacion(phone: string): Promise<number> {
   const [fila] = await sql<{ id: number }[]>`
@@ -77,7 +78,6 @@ describe("el pedido de medida del saludo fijo", () => {
     expect(await clienteEscribioDespuesDe(id, alEmpezar)).toBe(true);
     // Los dos bloques en que `prepararSalida` parte el pedido.
     expect(await bloqueDelSaludoFijoVigente(id, alEmpezar, LINEA_PEDIDO)).toBeNull();
-    expect(await bloqueDelSaludoFijoVigente(id, alEmpezar, LINEA_MEDIDA)).toBeNull();
     // Y el pedido entero, si no se parte.
     expect(await bloqueDelSaludoFijoVigente(id, alEmpezar, PEDIDO)).toBeNull();
   });
@@ -89,7 +89,6 @@ describe("el pedido de medida del saludo fijo", () => {
 
     expect(await clienteEscribioDespuesDe(id, alEmpezar)).toBe(false);
     expect(await bloqueDelSaludoFijoVigente(id, alEmpezar, LINEA_PEDIDO)).toBe(LINEA_PEDIDO);
-    expect(await bloqueDelSaludoFijoVigente(id, alEmpezar, LINEA_MEDIDA)).toBe(LINEA_MEDIDA);
     expect(await bloqueDelSaludoFijoVigente(id, alEmpezar, PEDIDO)).toBe(PEDIDO);
   });
 
@@ -117,12 +116,11 @@ describe("el pedido de medida del saludo fijo", () => {
     const alEmpezar = await ultimoEntrante(id);
     await clienteDijo(id, "225/70R16");
 
-    const bienvenida = firstContactReply();
+    const bienvenida = firstContactReply({ ahora: new Date("2026-12-24T14:00:00Z"), version: 0 });
     const vigente = await bloqueDelSaludoFijoVigente(id, alEmpezar, bienvenida);
-    expect(vigente).not.toBeNull();
-    expect(vigente).toContain("Le cotizo al instante");
-    expect(vigente).not.toContain("Puede mandarme la medida escrita");
-    expect(vigente).not.toContain("¿Qué medida usa?");
+    // Checklist v3 (24-dic-2026): la bienvenida es una línea; queda el saludo solo.
+    expect(vigente).toBe("Hola, buenos días 👋 Le saluda Martín, de Depot Tire.");
+    expect(vigente).not.toContain("¿Qué medida de llanta busca?");
   });
 
   it("un mensaje de OTRA conversación no cuenta", async () => {

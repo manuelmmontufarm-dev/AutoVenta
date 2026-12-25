@@ -398,3 +398,69 @@ export function porQueNoEquivale(
   if (requisitos.carga && !contra.some((p) => cargaAlcanza(requisitos.carga!, p, llanta))) return "carga";
   return null;
 }
+
+// ───────────────────────── La talla de al lado, en una frase (checklist v3, R-25) ─────────────────────────
+
+/** «1 cm», «1,5 cm»: milímetros dichos como los dice el cliente. */
+function enCentimetros(mm: number): string {
+  const cm = Math.round(mm) / 10;
+  return `${Number.isInteger(cm) ? cm : cm.toFixed(1).replace(".", ",")} cm`;
+}
+
+/** Menos de esto de diferencia de alto no se nota ni se dice: «casi del mismo alto». */
+const ALTO_QUE_NO_SE_NOTA = 0.005;
+
+/**
+ * QUÉ CAMBIA con la talla de al lado, en una frase para el cliente.
+ *
+ * Reunión del 24-dic-2026 (checklist v3): cuando no hay stock en su medida, el
+ * bot ofrece la de al lado —una más ancha o una más angosta— «explicando en una
+ * frase qué cambia». Hasta hoy la lámina decía «estas son equivalentes de su
+ * aro» y el cliente no sabía en qué se diferenciaba de la suya; lo que entiende
+ * es el ancho en centímetros y si queda más alta o más baja.
+ *
+ *   265/65R16 → 245/70R16: «es 2 cm más angosta y casi del mismo alto; va en el mismo aro 16»
+ *   225/70R16 → 235/70R16: «es 1 cm más ancha y 1,4 cm más alta; va en el mismo aro 16»
+ *
+ * Solo habla de las que el juez (`esEquivalente`) aprueba: de una medida que
+ * no equivale devuelve null, porque explicar «qué cambia» de una llanta que no
+ * le monta es venderla como si montara. Puro: sale de las dos etiquetas.
+ */
+export function queCambiaConLaEquivalente(
+  pedida: string | null | undefined,
+  candidata: string | null | undefined,
+): string | null {
+  const cercania = cercaniaDeMedida(pedida, candidata);
+  if (!cercania?.aceptable) return null;
+  const anchoPedido = anchoMm(pedida);
+  const anchoCandidato = anchoMm(candidata);
+  const dPedida = diametroExteriorMm(pedida);
+  const dCandidata = diametroExteriorMm(candidata);
+  const suAro = aro(candidata);
+  if (dPedida === null || dCandidata === null || suAro === null) return null;
+  const delAncho = anchoPedido === null || anchoCandidato === null
+    ? null
+    : anchoCandidato === anchoPedido
+      ? "es del mismo ancho"
+      : `es ${enCentimetros(Math.abs(anchoCandidato - anchoPedido))} más ${anchoCandidato > anchoPedido ? "ancha" : "angosta"}`;
+  const delAlto = cercania.deltaDiametro < ALTO_QUE_NO_SE_NOTA
+    ? "casi del mismo alto"
+    : `${enCentimetros(Math.abs(dCandidata - dPedida))} más ${dCandidata > dPedida ? "alta" : "baja"}`;
+  const cambio = delAncho ? `${delAncho} y ${delAlto}` : `es ${delAlto}`;
+  return `${cambio}; va en el mismo aro ${suAro}`;
+}
+
+/**
+ * LA talla de al lado: de las medidas candidatas, la que más se le parece a la
+ * pedida entre las que de verdad le montan. Devuelve su etiqueta o null si
+ * ninguna equivale. Es el mismo orden de `ordenarPorCercania`, sobre etiquetas.
+ */
+export function tallaDeAlLado(
+  pedida: string | null | undefined,
+  candidatas: readonly (string | null | undefined)[],
+): string | null {
+  const medidas = [...new Set(candidatas.filter((m): m is string => Boolean(m)))]
+    .filter((m) => esEquivalente(pedida, m))
+    .map((sizeLabel) => ({ sizeLabel }));
+  return ordenarPorCercania(medidas, pedida)[0]?.sizeLabel ?? null;
+}

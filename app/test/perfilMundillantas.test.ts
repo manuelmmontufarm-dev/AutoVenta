@@ -130,7 +130,28 @@ describe("Competimotor · cómo se presenta", () => {
   it("solo con su marca (cierre del 18-nov), y sin el nombre pendiente del vendedor", () => {
     expect(FIRMA_DE_PRESENTACION).toBe("Soy el asistente de Competimotor");
     expect(firmaDePresentacion(negocio)).toBe(FIRMA_DE_PRESENTACION);
-    expect(presentacionDeApertura("Jenny")).toContain("¡Hola, Jenny! 👋 Soy el asistente de Competimotor.");
+    // Checklist v3 (24-dic-2026): una línea, con la hora de Ecuador.
+    expect(presentacionDeApertura("Jenny", { ahora: new Date("2026-12-24T14:00:00Z"), version: 0 }))
+      .toBe("Hola, Jenny, buenos días 👋 Le saluda el asistente de Competimotor.");
+  });
+
+  // Checklist v3 (24-dic-2026): el saludo nuevo es de todos, pero el PEDIDO de
+  // medida de la apertura corta es el que se midió aquí el 26-nov y no se toca.
+  it("el pedido de medida de la apertura corta sigue siendo el medido, en sus dos bloques", async () => {
+    const { firstContactReply, pedidoDeMedidaDelPrimerContacto, sinElPedidoDeMedida, contieneElPedidoDeMedida } =
+      await import("../src/domain/firstContact.js");
+    expect(pedidoDeMedidaDelPrimerContacto()).toBe(
+      "Puede mandarme la medida escrita, una foto del costado de la llanta o decirme su vehículo.\n\n¿Qué medida usa? Ej: 225/65R17",
+    );
+    const bienvenida = firstContactReply({ ahora: new Date("2026-12-24T14:00:00Z"), version: 0 });
+    expect(bienvenida).toBe(
+      "Hola, buenos días 👋 Le saluda el asistente de Competimotor.\n\n"
+      + "Puede mandarme la medida escrita, una foto del costado de la llanta o decirme su vehículo.\n\n¿Qué medida usa? Ej: 225/65R17",
+    );
+    expect(sinElPedidoDeMedida(bienvenida)).toBe("Hola, buenos días 👋 Le saluda el asistente de Competimotor.");
+    // Cada bloque suelto, como los reparte `prepararSalida`.
+    expect(sinElPedidoDeMedida("¿Qué medida usa? Ej: 225/65R17")).toBe("");
+    expect(contieneElPedidoDeMedida("Puede mandarme la medida escrita, una foto del costado de la llanta o decirme su vehículo.")).toBe(true);
   });
 
   it("reconoce su presentación, también la combinada de los chats de antes del 18-nov", () => {

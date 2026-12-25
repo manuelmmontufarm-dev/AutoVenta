@@ -36,15 +36,15 @@ const { LOCAL_ELEGIDO } = await import("../src/services/conversations.js");
 // Viernes 20-nov-2026, 13:00 en Santo Domingo.
 const AHORA = new Date("2026-11-20T18:00:00Z");
 
-async function chatCotizado(phone: string, local: { store: string; label: string } | null) {
+async function chatCotizado(phone: string, local: { store: string; label: string } | null, conDia = true) {
   const [c] = await sql<{ id: string }[]>`
     insert into conversations (phone, name) values (${phone}, 'Erick Acosta') returning id
   `;
   await sql`
     update conversations set
       tire_size = '275/55R20',
-      visit_date = '2026-11-21T15:00:00Z',
-      customer_commitment = 'voy el sábado',
+      visit_date = ${conDia ? "2026-11-21T15:00:00Z" : null},
+      customer_commitment = ${conDia ? "voy el sábado" : null},
       last_customer_message_at = '2026-11-20T03:08:43Z',
       nearest_store = ${local?.store ?? null},
       location_label = ${local?.label ?? null}
@@ -82,8 +82,10 @@ describe.sequential("Para cerrar · negocio de un solo local", () => {
     expect(erick?.visita?.slice(0, 10)).toBe("2026-11-21");
   });
 
-  it("con varios locales sigue exigiendo que el cliente haya elegido uno (Depot)", async () => {
-    const sinElegir = await chatCotizado("593980009156", null);
+  // Desde el checklist v3 (R-12) quien confirmó día entra aunque no haya
+  // elegido local; la exigencia del local queda para los que no dieron día.
+  it("con varios locales, sin día sigue exigiendo que el cliente haya elegido uno (Depot)", async () => {
+    const sinElegir = await chatCotizado("593980009156", null, false);
     const elegido = await chatCotizado("593980009157", {
       store: "Cumbayá", label: `${LOCAL_ELEGIDO} por el cliente: Cumbayá`,
     });
