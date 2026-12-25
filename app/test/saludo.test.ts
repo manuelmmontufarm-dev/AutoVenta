@@ -68,16 +68,27 @@ describe("el primer mensaje al cliente siempre saluda", () => {
 describe("la presentación al abrirse la conversación", () => {
   const FIRMA = "Soy Martín, de Depot Tire";
 
+  // Checklist v3 (24-dic-2026, R-20): la presentación es UNA línea, con buenos
+  // días / tardes / noches de Ecuador y «Le saluda Martín, de Depot Tire»; ya no
+  // lleva el párrafo «Le cotizo al instante con stock y precios reales…».
+  const SALUDO_DE_HOY = /^(?:Hola(?:, \p{L}+)?, (?:muy )?(?:buenos días|buenas tardes|buenas noches)|(?:Buenos días|Buenas tardes|Buenas noches)(?:, \p{L}+)?) 👋/u;
+
   it("se presenta y debajo deja lo que el turno traía", () => {
     const salida = conPresentacion("En *195/55R16* tengo estas 3 opciones disponibles.", null);
-    expect(salida.startsWith("¡Hola! 👋 Soy Martín, de Depot Tire.")).toBe(true);
-    expect(salida).toContain("stock y precios reales");
+    expect(salida).toMatch(SALUDO_DE_HOY);
+    expect(salida).toContain("Le saluda Martín, de Depot Tire.");
+    expect(salida).not.toContain("stock y precios reales");
     expect(salida).toContain("En *195/55R16* tengo estas 3 opciones disponibles.");
   });
 
   it("usa el nombre cuando el pushname sirve", () => {
     expect(conPresentacion("¿Qué aro usa?", "María Fernanda Pérez"))
-      .toContain("¡Hola, María! 👋 Soy Martín, de Depot Tire.");
+      .toMatch(/^Hola, María, (?:buenos días|buenas tardes|buenas noches) 👋 Le saluda Martín, de Depot Tire\./);
+  });
+
+  it("la firma nueva también cuenta como presentación: no se antepone otra", () => {
+    const ya = "Hola, buenos días 👋 Le saluda Martín, de Depot Tire. ¿Qué medida de llanta busca?";
+    expect(conPresentacion(ya, "Angel")).toBe(ya);
   });
 
   it("no se presenta dos veces", () => {
@@ -87,20 +98,14 @@ describe("la presentación al abrirse la conversación", () => {
 
   it("le quita al modelo su «hola» suelto para no tartamudear", () => {
     const salida = conPresentacion("¡Hola, Manuel! 👋 ¿Qué medida necesita?", "Manuel");
-    expect(salida).toBe(
-      "¡Hola, Manuel! 👋 Soy Martín, de Depot Tire. Le cotizo al instante con stock"
-      + " y precios reales, comparo modelos y le armo su cotización para tienda."
-      + "\n\n¿Qué medida necesita?",
-    );
+    expect(salida).toMatch(/^Hola, Manuel, (?:buenos días|buenas tardes|buenas noches) 👋 Le saluda Martín, de Depot Tire\.\n\n¿Qué medida necesita\?$/);
     // Una sola vez, no dos.
-    expect(salida.match(/¡Hola/g)).toHaveLength(1);
+    expect(salida.match(/Hola/g)).toHaveLength(1);
   });
 
   it("si el turno era solo un saludo, queda la presentación sola", () => {
-    expect(conPresentacion("Hola 👋", null)).toBe(
-      "¡Hola! 👋 Soy Martín, de Depot Tire. Le cotizo al instante con stock"
-      + " y precios reales, comparo modelos y le armo su cotización para tienda.",
-    );
+    expect(conPresentacion("Hola 👋", null))
+      .toMatch(/^Hola, (?:buenos días|buenas tardes|buenas noches) 👋 Le saluda Martín, de Depot Tire\.$/);
   });
 
   it("un texto vacío se queda vacío", () => {

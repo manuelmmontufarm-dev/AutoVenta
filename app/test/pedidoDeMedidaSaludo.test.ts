@@ -4,14 +4,13 @@ import { contieneElPedidoDeMedida, firstContactReply, pedidoDeMedidaDelPrimerCon
 describe("sinElPedidoDeMedida", () => {
   it("el pedido solo queda vacío", () => {
     expect(sinElPedidoDeMedida(pedidoDeMedidaDelPrimerContacto())).toBe("");
-    expect(sinElPedidoDeMedida("Puede mandarme la medida escrita, una foto del costado de la llanta o decirme su vehículo.")).toBe("");
-    expect(sinElPedidoDeMedida("¿Qué medida usa? Ej: 225/65R17")).toBe("");
+    // Checklist v3 (24-dic-2026): el pedido es UNA línea, y va pegado al saludo.
+    expect(sinElPedidoDeMedida("¿Qué medida de llanta busca? Si no la sabe, mándeme una foto del costado de la llanta o dígame qué carro tiene y yo le ayudo.")).toBe("");
   });
 
   it("de la bienvenida entera deja la presentación", () => {
-    const sola = sinElPedidoDeMedida(firstContactReply());
-    expect(sola).toMatch(/^¡Hola! 👋 /);
-    expect(sola).toContain("comparo modelos");
+    const sola = sinElPedidoDeMedida(firstContactReply({ ahora: new Date("2026-12-24T14:00:00Z"), version: 0 }));
+    expect(sola).toBe("Hola, buenos días 👋 Le saluda Martín, de Depot Tire.");
     expect(sola).not.toContain("medida");
   });
 

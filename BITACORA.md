@@ -156,6 +156,39 @@
   resumen) y `resumenDeLaManana.test.ts` (6). Se actualizaron a propósito `avisosEnLaApp.integration`, `avisoNoEntregado.integration`,
   `avisosPorRol`, `celebrarVenta` y el fixture de Depot del 19-nov. Las cuatro comprobaciones del bot en verde; panel visto en el simulador.
 - **Horas:** 0.6
+## 24-dic-2026 · Depot (el saludo, para todos) · checklist v3, sprint 5: saludo en un mensaje, medida en el primer mensaje, talla de al lado, llamadas
+
+- **Qué:** (R-20) el saludo es UN mensaje de una línea: «Hola, buenos días 👋 Le saluda Martín, de Depot Tire. ¿Qué medida de llanta busca? Si no la
+  sabe, mándeme una foto del costado de la llanta o dígame qué carro tiene y yo le ayudo.» Buenos días / tardes / noches con la hora de Ecuador y tres
+  versiones que rotan por conversación (`domain/saludoDelDia.ts`). El vendedor y el negocio salen del perfil. (R-21) Quien ya había escrito y vuelve con un
+  «hola» recibe «Hola, qué gusto saludarle de nuevo. ¿Sigue buscando llantas o necesita otra medida?» y no se le presenta el negocio otra vez; el `/restart`
+  sí devuelve la presentación. (R-22) Si el primer mensaje ya trae la medida: saludo + «En 225/70R16 tengo estas opciones:», la lámina y UNA pregunta
+  («¿Para qué carro es?»), sin modelo (`services/primerMensajeConMedida.ts`). Con la medida a medias («225 70»): «Me falta un numerito de la medida. ¿Es
+  225/70R15 o 225/70R16? …», con las dos que más hay en el catálogo. Sin stock: «En este momento no tengo X. ¿Qué carro tiene? …». (R-23) La medida ya se
+  entendía escrita de 13 formas; quedó fijada con prueba. «¿Eres un bot?» ya no le quita el chat al cliente: se le dice que sí y cómo pedir un asesor
+  (`domain/esUnBot.ts`). (R-24) Prueba A/B del mensaje que acompaña la cotización: teléfono par = el de siempre, impar = uno corto de un solo bloque
+  (`cierreCortoDeLaCotizacion`); queda en `metadata.variante` del mensaje `piece='quote'`. (R-25) Sin stock, se ofrece la talla de al lado que sí hay —la que
+  el juez de equivalencias aprueba— con una frase de qué cambia: «es 1 cm más ancha y 0,9 cm más baja; va en el mismo aro 16». (R-26) Si el cliente llama al
+  número del bot, se le contesta por chat (`wa/llamadas.ts`): una respuesta por llamada, máximo una cada 30 min, con el teléfono del local elegido o de todos.
+- **Por qué:** el saludo era un párrafo y dos bloques («demasiado bloque, demasiado párrafo»), y a quien ya mandaba la medida se le contestaba igual que a
+  quien solo saludaba. Lo que tiene que cumplirse siempre (el saludo, la pregunta única, qué cambia en la equivalente) quedó en código, no en el prompt.
+- **Competimotor y Mundillantas:** reciben el saludo nuevo de una línea, pero su pedido de medida de la apertura corta («Puede mandarme la medida escrita…» +
+  «¿Qué medida usa? Ej: 225/65R17») NO cambia: es el que se midió en su base el 26-nov. Con `nuncaDecirNoHay` la medida sin stock sigue yendo al agente.
+- **Lo que falta para que R-26 sirva:** (a) los locales de Depot no tienen teléfono cargado en el perfil (`Local.telefono`, campo nuevo): hasta que se
+  cargue, la respuesta a la llamada ofrece el asesor en vez de un número. (b) No se pudo comprobar que Meta mande el evento `calls` al número de Depot: hace
+  falta tener la Calling API activa y la app suscrita a ese campo. El manejador quedó probado con el webhook firmado en el simulador.
+- **Pruebas cambiadas:** las que tenían escrito el saludo viejo (`saludo`, `firstContact`, `pedidoDeMedidaSaludo`, `nombreDePerfil`, `saludoFijo`,
+  `saludoTrasReinicio`, `mundillantasMarcaUnica`, `perfilMundillantas`) y `pideAsesor` («¿eres un bot?» a secas ya no es pedir un asesor).
+- **Pruebas:** `checklistV3SaludoYMedidas.test.ts`, 102 casos; corridos contra `main` fallaban 62 de los 101 que había entonces, y con el cambio pasan todos. Simulador de Depot
+  (`escenarios-checklist-v3-saludo.mjs`, puerto 4450), ocho casos × 3 en chats separados: 24 de 24 («hola», «hola necesito 225/70R16», «225 70», sin
+  stock, sin stock con talla de al lado, cliente que vuelve a los 3 días, «¿eres un bot?» y la llamada entrante por webhook firmado). Ninguno de los
+  turnos de entrada llamó a un modelo. `escenario-variante-ab.mjs`, una conversación con cada teléfono hasta la cotización: `metadata.variante` = B con
+  el impar y A con el par. El humo del simulador mandaba «necesito llantas 195/65R15», que ahora se contesta sin modelo: se le agregó el carro para que
+  siga viendo correr al agente y al Guardián. Suite: 5.858 pasan y 8 fallan, los mismos que en `main` (ahí fallan 9).
+- **Sin hacer aquí:** el simulador se levantó sin leer las variables de Railway (la carpeta del worktree no está enlazada): los modelos se dedujeron de
+  `ai_runs` y los interruptores `AI_*` quedaron como en `.env`. Las rutas nuevas no usan modelo, así que no cambia lo probado; la conversación de la
+  variante A/B sí corrió con esos modelos deducidos. Las respuestas fijas con pregunta salen en dos burbujas (el dato y la pregunta), por el paso
+  `pregunta_en_su_propio_mensaje` que ya tenía el bot.
 
 ## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
 

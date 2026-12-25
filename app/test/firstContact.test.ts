@@ -57,13 +57,15 @@ describe("primer contacto inteligente", () => {
   });
 
   it("saluda, se presenta y ofrece las tres puertas antes de pedir nada", () => {
-    const reply = firstContactReply();
-    expect(reply.startsWith("¡Hola! 👋")).toBe(true);
-    expect(reply).toContain("Soy Martín, de Depot Tire");
-    expect(reply).toContain("stock y precios reales");
-    expect(reply).toContain("medida escrita");
+    // Checklist v3 (24-dic-2026, R-20): un solo mensaje, corto. Las tres
+    // puertas siguen: la medida, la foto del costado y el vehículo.
+    const reply = firstContactReply({ ahora: new Date("2026-12-24T14:00:00Z"), version: 0 });
+    expect(reply.startsWith("Hola, buenos días 👋")).toBe(true);
+    expect(reply).toContain("Le saluda Martín, de Depot Tire");
+    expect(reply).not.toContain("stock y precios reales");
+    expect(reply).toContain("¿Qué medida de llanta busca?");
     expect(reply).toContain("foto del costado de la llanta");
-    expect(reply).toContain("decirme su vehículo");
-    expect(reply).toContain("¿Qué medida usa? Ej: 225/65R17");
+    expect(reply).toContain("qué carro tiene");
+    expect(reply).not.toContain("\n");
   });
 });

@@ -10,7 +10,8 @@ const todo = (turnos) => turnos.flatMap(textos);
 const posicion = (lista, re) => lista.findIndex((x) => re.test(x));
 
 const ANUNCIO = /ventas digitales/i;
-const PRESENTACION = /\bsoy\b.+\bde\b/i;
+// Desde el 24-dic-2026 (checklist v3) la presentación dice «Le saluda …».
+const PRESENTACION = /\b(?:soy|le saluda)\b.+\bde\b/i;
 
 const ordenDelSaludo = ["presentación → anuncio, en mensajes separados y en ese orden", (turnos) => {
   const t = textos(turnos[0]);

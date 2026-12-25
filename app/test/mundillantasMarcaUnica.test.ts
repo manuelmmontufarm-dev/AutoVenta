@@ -56,9 +56,9 @@ const MAPS_COMPETIMOTOR = "https://maps.app.goo.gl/QTFCzK2KDRXULRwz7";
 
 describe("Mundillantas · el saludo", () => {
   it("se presenta solo como Mundillantas", () => {
-    expect(presentacionDeApertura("Carlos")).toBe(
-      "¡Hola, Carlos! 👋 Soy el asistente de Mundillantas. Le cotizo al instante con stock y precios reales,"
-      + " comparo modelos y le armo su cotización para tienda.",
+    // Checklist v3 (24-dic-2026): una línea, con la hora de Ecuador.
+    expect(presentacionDeApertura("Carlos", { ahora: new Date("2026-12-24T14:00:00Z"), version: 0 })).toBe(
+      "Hola, Carlos, buenos días 👋 Le saluda el asistente de Mundillantas.",
     );
     expect(FIRMA_DE_PRESENTACION).toBe("Soy el asistente de Mundillantas");
     expect(fraseDePresentacion(negocio)).toBe("Mundillantas");
