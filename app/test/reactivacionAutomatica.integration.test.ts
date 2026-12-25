@@ -59,16 +59,18 @@ let telefono = 593990000000;
 /** Un cliente que cotizó hace `dias` y no volvió a escribir. `digito` fija su grupo. */
 async function cliente(opts: {
   digito?: number; dias?: number; baja?: boolean; status?: string; sinPermiso?: boolean; ultimoMensaje?: Date; nombre?: string;
+  /** Etapa del tablero; por defecto la que conviene. `dia` y `local` son las otras dos señales. */
+  etapa?: string; dia?: boolean; local?: boolean;
 } = {}): Promise<number> {
   telefono += 10;
-  const cotizo = hace(opts.dias ?? 15);
+  const cotizo = hace(opts.dias ?? 8);
   const [fila] = await sql<{ id: number }[]>`
     insert into conversations (
-      phone, name, stage, status, current_cycle, tire_size, customer_opt_in, opted_out_at,
+      phone, name, stage, status, current_cycle, tire_size, customer_opt_in, opted_out_at, visit_date, nearest_store,
       last_customer_message_at, last_assistant_message_at, created_at
     ) values (
-      ${String(telefono + (opts.digito ?? 1))}, ${opts.nombre ?? "maría josé"}, 'cotizacion_enviada', ${opts.status ?? "open"}, 1,
-      '205/55R16', ${!opts.sinPermiso}, ${opts.baja ? hace(10) : null},
+      ${String(telefono + (opts.digito ?? 2))}, ${opts.nombre ?? "maría josé"}, ${opts.etapa ?? "seguimiento_venta"}, ${opts.status ?? "open"}, 1,
+      '205/55R16', ${!opts.sinPermiso}, ${opts.baja ? hace(10) : null}, ${opts.dia ? "2026-12-22" : null}, ${opts.local ? "Quito Sur" : null},
       ${opts.ultimoMensaje ?? cotizo}, ${opts.ultimoMensaje ?? cotizo}, ${cotizo}
     ) returning id
   `;
@@ -142,31 +144,58 @@ describe("prendida", () => {
   });
 
   it("le escribe a quien cotizó y no compró, con su nombre y la medida cotizada, y guarda el grupo", async () => {
-    const id = await cliente({ digito: 2, dias: 15 });
+    const id = await cliente({ digito: 2, dias: 8 });
     const r = await barrerReactivacionAutomatica(AHORA);
     expect(r).toMatchObject({ bloqueos: [], enviados: 1, fallos: 0, hoy: { enviados: 1, tope: 10 } });
     expect(plantillas).toHaveLength(1);
     expect(plantillas[0]).toMatchObject({
-      templateName: "reactivacion_cliente_v1", variables: ["María", "195/65R15"], actor: "authorized_campaign",
+      templateName: "reactivacion_cliente_v1", variables: ["María", "195/65R15"], actor: "reactivacion",
     });
     expect(await filas()).toEqual([
-      { conversation_id: String(id), grupo: "dias_14", dias_de_espera: 14, estado: "enviado", plantilla: "reactivacion_cliente_v1" },
+      { conversation_id: String(id), grupo: "dias_7", dias_de_espera: 7, estado: "enviado", plantilla: "reactivacion_cliente_v1" },
     ]);
     const [msg] = await sql<{ content: string; metadata: { reactivacionAutomatica?: { grupo: string } } }[]>`
       select content, metadata from messages where conversation_id = ${id}
     `;
     expect(msg.content).toContain("Hola María, hace un tiempo le cotizamos llantas 195/65R15");
-    expect(msg.metadata.reactivacionAutomatica?.grupo).toBe("dias_14");
+    expect(msg.metadata.reactivacionAutomatica?.grupo).toBe("dias_7");
   });
 
-  it("cada grupo espera lo suyo: a los 35 días salen el 0-3 no (fuera de plazo), el 4-6 sí y el 7-9 todavía no", async () => {
-    await cliente({ digito: 0, dias: 35 });
-    const medio = await cliente({ digito: 5, dias: 35 });
-    await cliente({ digito: 9, dias: 35 });
+  it("cada grupo espera lo suyo: el 2-5 sale a los 10 días, el 6-9 todavía no, y a los 16 el 2-5 ya quedó fuera de plazo", async () => {
+    await cliente({ digito: 4, dias: 16 });
+    const medio = await cliente({ digito: 3, dias: 10 });
+    await cliente({ digito: 8, dias: 10 });
     const r = await barrerReactivacionAutomatica(AHORA);
     expect(r.enviados).toBe(1);
     expect(r.omitidos).toMatchObject({ fuera_de_plazo: 1, aun_no_le_toca: 1 });
-    expect(await filas()).toMatchObject([{ conversation_id: String(medio), grupo: "dias_30", dias_de_espera: 30 }]);
+    expect(await filas()).toMatchObject([{ conversation_id: String(medio), grupo: "dias_7", dias_de_espera: 7 }]);
+  });
+
+  it("solo a quien conviene: el que cotizó sin dar señal no recibe nada; con día de visita o local elegido, sí", async () => {
+    await cliente({ etapa: "cotizacion_enviada", dias: 13 });
+    await cliente({ etapa: "medida_confirmada", dias: 12 });
+    const conDia = await cliente({ etapa: "cotizacion_enviada", dia: true, dias: 9 });
+    const conLocal = await cliente({ etapa: "seleccionando", local: true, dias: 8 });
+    const r = await barrerReactivacionAutomatica(AHORA);
+    expect(r.omitidos).toMatchObject({ no_conviene: 2 });
+    expect((await filas()).map((f) => f.conversation_id).sort()).toEqual([String(conDia), String(conLocal)].sort());
+  });
+
+  it("el grupo de control se anota sin mensaje, no gasta el tope y nunca recibe la plantilla", async () => {
+    await guardarAjusteDeReactivacion({ topeDiario: 1 });
+    const control = await cliente({ digito: 0, dias: 9 });
+    const conMensaje = await cliente({ digito: 5, dias: 8 });
+    const r = await barrerReactivacionAutomatica(AHORA);
+    expect(r).toMatchObject({ enviados: 1, omitidos: { grupo_de_control: 1 }, hoy: { enviados: 1, tope: 1 } });
+    expect(plantillas.map((p) => p.to)).toHaveLength(1);
+    expect(await filas()).toMatchObject([
+      { conversation_id: String(control), grupo: "control", estado: "control" },
+      { conversation_id: String(conMensaje), grupo: "dias_7", estado: "enviado" },
+    ]);
+    // Días después sigue sin recibir nada: su fila es el candado.
+    const despues = await barrerReactivacionAutomatica(new Date(AHORA.getTime() + 3 * 86_400_000));
+    expect(despues.enviados).toBe(0);
+    expect(plantillas).toHaveLength(1);
   });
 
   it("nadie recibe dos: la segunda vuelta no le vuelve a escribir", async () => {
@@ -180,7 +209,7 @@ describe("prendida", () => {
 
   it("reparte el día: por vuelta salen pocos, y al llegar al tope se detiene", async () => {
     await guardarAjusteDeReactivacion({ topeDiario: 3 });
-    for (let i = 0; i < 6; i++) await cliente({ digito: i % 4, dias: 15 + i });
+    for (let i = 0; i < 6; i++) await cliente({ digito: 2 + (i % 4), dias: 8 + i });
     const r1 = await barrerReactivacionAutomatica(AHORA);
     expect(r1.enviados).toBe(POR_VUELTA);
     const r2 = await barrerReactivacionAutomatica(vuelta(1));
@@ -243,8 +272,8 @@ describe("prendida", () => {
   });
 
   it("a quien tiene factura después de la cotización no le escribe; a quien compró antes y volvió a cotizar, sí", async () => {
-    const compro = await cliente({ dias: 15 });
-    const volvio = await cliente({ dias: 16 });
+    const compro = await cliente({ dias: 8 });
+    const volvio = await cliente({ dias: 9 });
     const dia = (d: Date) => d.toISOString().slice(0, 10);
     ventas = [{ ticketId: compro, dia: dia(hace(5)) }, { ticketId: volvio, dia: dia(hace(90)) }];
     const r = await barrerReactivacionAutomatica(AHORA);
@@ -255,20 +284,20 @@ describe("prendida", () => {
   it("tampoco a quien ya recibió «retomar la venta» de un asesor ni a quien dijo que ya compró en otro lado", async () => {
     const retomado = await cliente();
     await sql`insert into messages (conversation_id, role, direction, content, author_kind, metadata, cycle, created_at)
-      values (${retomado}, 'assistant', 'outbound', 'Hola', 'owner', ${sql.json({ plantilla: "retomar_venta_v1" } as never)}, 1, ${hace(8)})`;
+      values (${retomado}, 'assistant', 'outbound', 'Hola', 'owner', ${sql.json({ plantilla: "retomar_venta_v1" } as never)}, 1, ${hace(5)})`;
     const seFue = await cliente();
     await sql`insert into messages (conversation_id, role, direction, content, author_kind, cycle, created_at)
-      values (${seFue}, 'user', 'inbound', 'Ya compré en otro lado, gracias', 'customer', 1, ${hace(14)})`;
+      values (${seFue}, 'user', 'inbound', 'Ya compré en otro lado, gracias', 'customer', 1, ${hace(7)})`;
     const r = await barrerReactivacionAutomatica(AHORA);
     expect(r.enviados).toBe(0);
     expect(r.omitidos).toMatchObject({ ya_reactivado: 1, dijo_que_no: 1 });
   });
 
-  it("sin el consentimiento que pide la política de plantillas, no le escribe", async () => {
+  it("no espera el permiso marcado (Manuel, 24-dic-2026: «hay que escribir nomás»)", async () => {
     await cliente({ sinPermiso: true });
     const r = await barrerReactivacionAutomatica(AHORA);
-    expect(r.enviados).toBe(0);
-    expect(r.omitidos).toMatchObject({ politica_de_whatsapp: 1 });
+    expect(r.enviados).toBe(1);
+    expect(r.omitidos.politica_de_whatsapp ?? 0).toBe(0);
   });
 
   it("fuera del horario de seguimientos no sale nada", async () => {
@@ -278,7 +307,7 @@ describe("prendida", () => {
   });
 
   it("un fallo de Meta corta la vuelta, queda anotado, y con tres en el día se detiene hasta mañana", async () => {
-    for (let i = 0; i < 5; i++) await cliente({ dias: 15 + i });
+    for (let i = 0; i < 5; i++) await cliente({ dias: 8 + i });
     fallaMeta = true;
     const r1 = await barrerReactivacionAutomatica(AHORA);
     expect(r1).toMatchObject({ enviados: 0, fallos: 1 });
@@ -297,13 +326,13 @@ describe("prendida", () => {
 
 describe("corrida en seco", () => {
   it("apagada y todo: dice a quién le escribiría, sin mandar ni guardar nada", async () => {
-    const a = await cliente({ digito: 1, dias: 20, nombre: "carlos" });
-    await cliente({ digito: 6, dias: 20 });
+    const a = await cliente({ digito: 2, dias: 10, nombre: "carlos" });
+    await cliente({ digito: 6, dias: 10 });
     await cliente({ baja: true });
     const r = await barrerReactivacionAutomatica(AHORA, { enSeco: true });
     expect(r.enSeco).toBe(true);
     expect(r.bloqueos).toEqual(["apagado"]);
-    expect(r.elegidos).toMatchObject([{ id: a, grupo: "dias_14", dias: 14, diasDesdeCotizacion: 20, medida: "195/65R15" }]);
+    expect(r.elegidos).toMatchObject([{ id: a, grupo: "dias_7", dias: 7, diasDesdeCotizacion: 10, medida: "195/65R15" }]);
     expect(r.elegidos[0].telefono).toMatch(/^…\d{4}$/);
     expect(r.elegidos[0].texto).toContain("Hola Carlos");
     expect(r.omitidos).toMatchObject({ aun_no_le_toca: 1, baja: 1 });
@@ -314,7 +343,7 @@ describe("corrida en seco", () => {
 
   it("muestra hasta lo que queda del tope de hoy, no solo lo de una vuelta", async () => {
     await guardarAjusteDeReactivacion({ topeDiario: 4 });
-    for (let i = 0; i < 6; i++) await cliente({ dias: 15 + i });
+    for (let i = 0; i < 6; i++) await cliente({ dias: 8 + i });
     expect((await barrerReactivacionAutomatica(AHORA, { enSeco: true })).elegidos).toHaveLength(4);
   });
 });
@@ -322,17 +351,18 @@ describe("corrida en seco", () => {
 describe("la medición por grupo", () => {
   it("cuenta enviados, quién respondió y quién compró después, por grupo", async () => {
     await guardarAjusteDeReactivacion({ activo: true });
-    const a = await cliente({ digito: 1, dias: 15 });
-    const b = await cliente({ digito: 2, dias: 16 });
+    const a = await cliente({ digito: 2, dias: 8 });
+    const b = await cliente({ digito: 3, dias: 9 });
+    await cliente({ digito: 0, dias: 10 });
     await barrerReactivacionAutomatica(AHORA);
     await sql`insert into messages (conversation_id, role, direction, content, author_kind, cycle, created_at)
       values (${a}, 'user', 'inbound', 'Sí, me interesa', 'customer', 1, ${vuelta(6)})`;
     ventas = [{ ticketId: b, dia: "2026-12-30" }];
     const resumen = await resumenDeReactivacion(vuelta(7));
     expect(resumen.grupos).toEqual([
-      { grupo: "dias_14", dias: 14, digitos: "0-3", enviados: 2, respondieron: 1, compraron: 1 },
-      { grupo: "dias_30", dias: 30, digitos: "4-6", enviados: 0, respondieron: 0, compraron: 0 },
-      { grupo: "dias_60", dias: 60, digitos: "7-9", enviados: 0, respondieron: 0, compraron: 0 },
+      { grupo: "control", dias: 7, digitos: "0-1", envia: false, enviados: 1, respondieron: 0, compraron: 0 },
+      { grupo: "dias_7", dias: 7, digitos: "2-5", envia: true, enviados: 2, respondieron: 1, compraron: 1 },
+      { grupo: "dias_14", dias: 14, digitos: "6-9", envia: true, enviados: 0, respondieron: 0, compraron: 0 },
     ]);
     expect(resumen.hoy).toEqual({ enviados: 2, tope: 10 });
   });

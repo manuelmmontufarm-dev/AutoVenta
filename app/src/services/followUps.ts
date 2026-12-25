@@ -39,6 +39,7 @@ import { asesoresActivos, notifyAdvisor } from "./advisorNotifications.js";
 import { minimoParaMostrar } from "../domain/stockCorto.js";
 import { politica } from "../negocio/politica.js";
 import { negocio } from "../negocio/index.js";
+import { getStoreHours, storeHoursEnMemoria, visitaEnDiaCerrado } from "./settings.js";
 import { conElLocalUnico, type SalidaDelSeguimiento } from "../domain/followUpMessages.js";
 import { loQueDijoElCliente } from "../domain/fechaDeVisita.js";
 import { nextBusinessInstant } from "../domain/followUps.js";
@@ -756,6 +757,7 @@ export function buildFollowUpPreview(
     customerCommitment: conversation.customer_commitment,
     visitDate: conversation.visit_date,
     visitTimeLabel: conversation.visit_time_label,
+    visitaEnDiaCerrado: visitaEnDiaCerrado(storeHoursEnMemoria(), conversation.nearest_store, conversation.visit_date),
     storeLinks: mapasDelSeguimiento(conversation.nearest_store),
     quoteNumber: conversation.quote_number,
     activeDiscountAmount: conversation.active_discount_amount === null ? null : Number(conversation.active_discount_amount),
@@ -1550,11 +1552,15 @@ export async function ensureFollowUpJobCopy(input: {
   const { context, policy, force = false, now = new Date() } = input;
   const stored = String(context.job_payload.preview ?? "").trim();
   const kind = followUpJobCopyKind(context.job_type);
-  if (!kind || (!context.job_payload.aiPending && !force)) {
+  // Un texto ya guardado puede decir «le esperamos el jueves» de antes de que el
+  // negocio cargara ese jueves como cerrado: se vuelve a armar.
+  const enDiaCerrado = visitaEnDiaCerrado(await getStoreHours(), context.nearest_store, context.visit_date);
+  if (!kind || (!context.job_payload.aiPending && !force && !enDiaCerrado)) {
     return { text: stored, generated: false, listaConPrecios: (context.job_payload.listaConPrecios as ListaConPrecios | null | undefined) ?? null };
   }
   const copyContext = {
     ...jobCopyContext(context),
+    visitaEnDiaCerrado: enDiaCerrado,
     ...(await contextoDeOpciones(context.id, context.current_cycle, {
       tireSize: context.tire_size, cantidad: cantidadValidaDeLaFicha(context.selected_quantity),
     }, now)),
@@ -1576,6 +1582,9 @@ export async function ensureFollowUpJobCopy(input: {
     : null;
   const copy = copyContext.sinVisita === "compra_a_distancia"
     ? { text: buildContextualFollowUpMessage(copyContext, kind, now), source: "determinista_compra_a_distancia" }
+    // Que el local cierra es un hecho: no se deja a la redacción con IA.
+    : enDiaCerrado
+      ? { text: buildContextualFollowUpMessage(copyContext, kind, now), source: "determinista_dia_cerrado" }
     : conPregunta.conPreguntaDeSiNo && textoConPregunta
       ? { text: textoConPregunta, source: "determinista_pregunta_si_no" }
     : await generateFollowUpCopy(

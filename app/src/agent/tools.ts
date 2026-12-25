@@ -88,7 +88,7 @@ import {
   requestsBenefitsAgain,
 } from "../services/benefits.js";
 import { brandProfilesForRender } from "../services/brandProfiles.js";
-import { getAiConfig, getPiecesConfig, getStoreHours, horarioEnPalabras, esHoraExacta, localAbre, localAtiendeALaHora, siguienteDiaAbierto } from "../services/settings.js";
+import { getAiConfig, getPiecesConfig, getStoreHours, horarioEnPalabras, esHoraExacta, localAbre, localAtiendeALaHora, motivoDelCierreEspecial, siguienteDiaAbierto } from "../services/settings.js";
 import { researchVehicleFitment } from "../services/vehicleFitmentResearch.js";
 import { arosDeCandidatos, arosDeMedidas, invitacionPorAroAmbiguo } from "../domain/fitmentResearch.js";
 import { aroVigenteDeLaVisita, rangoDeAros } from "../domain/aros.js";
@@ -4946,14 +4946,22 @@ export function buildTools(ctx: AgentContext) {
         const clave = nombreLocal ? localPorNombre(negocio, nombreLocal)?.claveHorario ?? null : null;
         if (!localAbre(hours, clave, conHora)) {
           const siguiente = siguienteDiaAbierto(hours, clave, conHora);
-          const diaCerrado = conHora.toLocaleDateString("es-EC", { timeZone: "America/Guayaquil", weekday: "long" });
+          // Con la fecha: en un feriado «el viernes está cerrado» se leía como todos los viernes.
+          const diaCerrado = conHora.toLocaleDateString("es-EC", { timeZone: "America/Guayaquil", weekday: "long", day: "numeric", month: "long" });
           const diaSugerido = siguiente
             ? siguiente.toLocaleDateString("es-EC", { timeZone: "America/Guayaquil", weekday: "long", day: "numeric", month: "long" })
             : null;
           console.log(`📅 Conv ${ctx.conversation.id}: agendar_visita rechazada (local cerrado el ${diaCerrado}).`);
+          // Cierre de una fecha y no de todos los viernes: se dice por qué, y sin
+          // el horario de la semana, que lo contradice («cerrado el viernes…
+          // atienden lunes a viernes», simulador 24-dic).
+          const motivo = motivoDelCierreEspecial(hours, clave, conHora);
+          const comoDecirlo = motivo === null
+            ? "Dile que ese día no atienden, da el horario del local y pregúntale"
+            : `Es un cierre SOLO de esa fecha${motivo ? ` (${motivo})` : ""}: dile que ese día cierran${motivo ? " por ese motivo" : ""}, sin dar el horario de la semana, y pregúntale`;
           return JSON.stringify({
             error: "dia_cerrado",
-            regla: `Ese día (${diaCerrado}) ${nombreLocal ?? "el local"} está CERRADO: NO quedó registrada la visita ni se avisó al asesor. Dile que ese día no atienden, da el horario del local y pregúntale si puede pasar ${diaSugerido ? `el ${diaSugerido}` : "otro día que atiendan"}.`,
+            regla: `Ese día (${diaCerrado}) ${nombreLocal ?? "el local"} está CERRADO: NO quedó registrada la visita ni se avisó al asesor. ${comoDecirlo} si puede pasar ${diaSugerido ? `el ${diaSugerido}` : "otro día que atiendan"}.`,
           });
         }
         // LA HORA TAMBIÉN (simulador Competimotor 18-nov, CM20): sábado 5:30 pm

@@ -14,6 +14,31 @@
 - **Sin probar:** las rutas publicadas y una corrida completa en la nube; necesitan el deploy y la clave.
 - **Horas:** 1
 
+## 24-dic-2026 · Todos · los días cerrados de Ajustes valen también para los botones, las visitas y los recordatorios
+
+- **Qué:** «¿abre ese día?» se contesta en un solo lugar (`tramoDeLaFecha`, `services/settings.ts`): el caso especial de la fecha si lo hay y, si no,
+  el día de la semana. De ahí leen los botones de día, `agendar_visita`, la visita que se registra del texto del cliente, la hora de cierre y el
+  «siguiente día abierto» (que ahora busca hasta 21 días). Los botones miran el local que el cliente eligió, por si en un feriado abre uno solo.
+  Si una visita ya agendada cae en un día que se cerró después: no salen «Ya tenemos listas sus llantas», «hoy tiene su visita» ni «ayer le
+  esperábamos», y el seguimiento le avisa que ese día cierran y le pide otro. Al rechazar el día, el bot dice el motivo («NAVIDAD») y no el
+  horario de la semana.
+- **Por qué:** Depot cargó el 23-dic a las 10:43 el cierre del 24 al 27 y el bot siguió ofreciendo esos días en 6 chats (Juan, conv 61850,
+  cotización de $1.563,06: «ninguno de esos días me queda bien»). A Wilson (61748) y Manolo (59206) les recordó la visita del 24 con el local
+  cerrado. Las cuatro funciones de horario leían la semana cada una por su cuenta y ninguna miraba `excepciones`; solo el prompt las conocía.
+- **Pruebas:** `diasCerradosDelCalendario.test.ts` (nueva, con el horario real; en rojo sin el arreglo), 4 casos en
+  `recordatoriosDeVisita.integration.test.ts` (3 en rojo sin el arreglo) y 1 en `agendarVisita.integration.test.ts`. En el simulador, con la
+  configuración de producción: botones «El lunes» (28) y «El martes» (29); «voy el viernes» y «el sábado» se rechazan; el lunes queda registrado.
+- **No probado:** el seguimiento de día cerrado en un WhatsApp real. Ese aviso solo sale si al cliente le toca un seguimiento dentro de las 24 h.
+- **Horas:** 1.
+
+## 24-dic-2026 · Todos · reactivación automática: solo a quien conviene, a los 7 y 14 días, con grupo de control y sin esperar el permiso
+
+- **Qué:** grupos nuevos por último dígito: 0-1 control (se anota con estado `control`, sin mensaje, sin gastar tope; migración 052 amplía el check), 2-5 a los 7 días, 6-9 a los 14; ventana de 7 días. `leConviene`: solo etapa `seguimiento_venta`, con día de visita o con local elegido (motivo nuevo `no_conviene`). Actor nuevo `reactivacion` en la política de WhatsApp: no exige `customer_opt_in`; baja, molestia y ticket cerrado siguen frenando. La medición cuenta respuesta y compra en 30 días y trae el control. Con la automática prendida el Pipeline esconde el botón «Reactivación».
+- **Por qué:** Manuel pidió que sea automática, que se escriba sin esperar el permiso (2 de 5.848 lo tenían) y solo a los que estadísticamente convienen. Medido en Depot (ago–dic, 69 ventas comprobadas, muestra chica): 75 % compra en 14 días; de 19 compras tras una semana de silencio, 15 estaban en «seguimiento de venta»; con día de visita compra 4,2 % contra 0,2 %.
+- **Sigue apagada:** no envía hasta crear y aprobar `reactivacion_cliente_v1` en Meta y prender el interruptor.
+- **Pruebas:** `reactivacionAutomatica.test.ts` (14) e `.integration` (21, con casos nuevos de control, conviene y sin permiso), `reactivacion.*`, `simuladorFidelidad`, `perfilAjeno.*`, `sim:humo` y humo del perfil ejemplo; suite completa con 7 archivos en rojo que ya lo estaban en `main`; typecheck de `app` y `hub`; panel reconstruido.
+- **No probado:** un envío real ni la pantalla en un navegador.
+- **Horas:** 2.
 ## 24-dic-2026 · Todos · el panel de Depot no cargaba: faltaba un índice en las alertas
 
 - **Qué:** índice `bot_alerts_conversation_idx` (conversation_id, cycle, type) en la migración 030 de índices de la bandeja, y creado a mano en la base de Depot.

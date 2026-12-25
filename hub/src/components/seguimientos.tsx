@@ -142,7 +142,7 @@ interface Reactivacion {
   plantilla: { nombre: string; estado: string; enMeta: string | null; categoria: string | null; lista: boolean };
   bloqueos: string[];
   hoy: { enviados: number; tope: number };
-  grupos: { grupo: string; dias: number; digitos: string; enviados: number; respondieron: number; compraron: number }[];
+  grupos: { grupo: string; dias: number; digitos: string; envia?: boolean; enviados: number; respondieron: number; compraron: number }[];
 }
 interface CorridaEnSeco {
   bloqueos: string[];
@@ -163,8 +163,9 @@ const POR_QUE_NO_ENVIA: Record<string, string> = {
 const OMITIDOS: Record<string, string> = {
   compro: "ya compraron", baja: "pidieron que no les escriban", molesto: "estaban molestos",
   ya_reactivado: "ya recibieron una reactivación", asesor_atendiendo: "los atiende un asesor ahora",
+  no_conviene: "sin señal de compra (ni «seguimiento de venta», ni día, ni local)", grupo_de_control: "del grupo que no recibe mensaje, para comparar",
   sin_medida: "sin medida", aun_no_le_toca: "todavía no les toca", fuera_de_plazo: "cotizaron hace demasiado",
-  mensaje_reciente: "con mensajes en los últimos 3 días", dijo_que_no: "dijeron que ya no", politica_de_whatsapp: "sin permiso para plantillas",
+  mensaje_reciente: "con mensajes en los últimos 3 días", dijo_que_no: "dijeron que ya no", politica_de_whatsapp: "frenados por la política de WhatsApp",
   telefono_invalido: "sin teléfono válido",
 };
 
@@ -220,7 +221,7 @@ function ReactivacionAutomatica() {
 
   return (
     <div data-testid="reactivacion-automatica">
-      <Bloque titulo="Reactivación automática" sub="El bot le escribe solo, una sola vez, a quien cotizó y no compró. Llega apagada.">
+      <Bloque titulo="Reactivación automática" sub="El bot le escribe solo, una sola vez, a quien cotizó, dio señal de compra y no compró. Llega apagada. Prendida, esconde la pestaña Reactivación del Pipeline.">
         <Opcion
           titulo={ajuste.activo ? "Prendida" : "Apagada"}
           sub={ajuste.activo ? `Hoy: ${hoy.enviados} de ${hoy.tope} enviados.` : "Mientras esté apagada no le escribe a nadie."}
@@ -239,7 +240,10 @@ function ReactivacionAutomatica() {
             clientes al día, entre todos
           </Regla>
           <Regla nombre="Cuándo le escribe">
-            según el último dígito del celular: 0 a 3, a los 14 días de la cotización; 4 a 6, a los 30; 7 a 9, a los 60
+            según el último dígito del celular: 2 a 5, a los 7 días de la cotización; 6 a 9, a los 14. Al 0 y al 1 no se les escribe: son el grupo con el que se compara
+          </Regla>
+          <Regla nombre="A quién sí">
+            solo a quien está en «Seguimiento de venta», dijo qué día iba o eligió local: son los que más vuelven a comprar
           </Regla>
           <Regla nombre="A quién no">
             a quien ya compró, pidió que no le escriban, ya recibió una reactivación o tuvo mensajes en los últimos 3 días
@@ -249,17 +253,23 @@ function ReactivacionAutomatica() {
         {enviadosEnTotal > 0 && (
           <table className="mt-4 w-full text-left text-[13px]" data-testid="reactivacion-grupos">
             <thead className="text-text2">
-              <tr><th className="py-1 font-normal">Espera</th><th className="py-1 font-normal">Enviados</th><th className="py-1 font-normal">Respondieron</th><th className="py-1 font-normal">Compraron</th></tr>
+              <tr><th className="py-1 font-normal">Grupo</th><th className="py-1 font-normal">Clientes</th><th className="py-1 font-normal">Escribieron</th><th className="py-1 font-normal">Compraron</th><th className="py-1 font-normal">% compra</th></tr>
             </thead>
             <tbody>
               {grupos.map((g) => (
                 <tr key={g.grupo} className="border-t border-line">
-                  <td className="py-1.5 font-semibold">{g.dias} días</td>
+                  <td className="py-1.5 font-semibold">{g.envia === false ? "Sin mensaje" : `Mensaje a los ${g.dias} días`}</td>
                   <td className="py-1.5">{g.enviados}</td><td className="py-1.5">{g.respondieron}</td><td className="py-1.5">{g.compraron}</td>
+                  <td className="py-1.5">{g.enviados ? `${((g.compraron / g.enviados) * 100).toFixed(1).replace(".", ",")} %` : "—"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+        )}
+        {enviadosEnTotal > 0 && (
+          <p className="mt-2 text-[12px] text-text2">
+            Compra y respuesta se cuentan en los 30 días siguientes. El mensaje sirve si su % de compra queda por encima del grupo «Sin mensaje»; con pocos clientes la diferencia todavía es ruido.
+          </p>
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-3">
