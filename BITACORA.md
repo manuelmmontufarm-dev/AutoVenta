@@ -1,3 +1,11 @@
+## 24-dic-2026 · Todos · el panel de Depot no cargaba: faltaba un índice en las alertas
+
+- **Qué:** índice `bot_alerts_conversation_idx` (conversation_id, cycle, type) en la migración 030 de índices de la bandeja, y creado a mano en la base de Depot.
+- **Por qué:** la lista de chats pasó a buscar el pedido de asesor de cada chat y leía las 39.579 alertas una vez por chat; las consultas ocuparon las 5 conexiones y nadie podía entrar.
+- **Pruebas:** `indicesBandeja.integration.test.ts` (falla sin el índice); las cuatro comprobaciones del bot; en producción `/health` responde y la lista de 500 chats tarda 1,5 s.
+- **No probado:** el ingreso al panel con una cuenta real.
+- **Horas:** 0,5.
+
 ## 24-dic-2026 · Todos · las instrucciones del repo: «Terminado» para lo que no es un arreglo y gráficos de control con muestra mínima
 
 - **Qué:** en `CLAUDE.md`, «Terminado» distingue un arreglo de error (falla reproducida y prueba en rojo) del resto del trabajo (función nueva,
