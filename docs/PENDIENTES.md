@@ -1,5 +1,8 @@
 # Pendientes
 
+> **Sin revisar desde el 1-ago-2026.** Puede describir cosas que ya cambiaron (modelos, deploys,
+> servicios de Railway). Compruébalo contra el código y las variables de Railway antes de actuar.
+
 > Cosas abiertas, con dueño y con el porqué. Se borran cuando se hacen, no se acumulan.
 > Última revisión: **1-ago-2026**.
 

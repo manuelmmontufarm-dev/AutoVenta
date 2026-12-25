@@ -13,15 +13,18 @@ Manuel el 4-dic-2026).
 
 ## Cómo trabajar acá
 
-- **Terminado** significa: la falla se reprodujo, hay una prueba que falla sin el arreglo, pasan las
-  comprobaciones de abajo que tocan a ese cambio y el resumen dice qué no se pudo probar.
+- **Terminado**, en un arreglo de error, significa: la falla se reprodujo, hay una prueba que falla sin
+  el arreglo, pasan las comprobaciones de abajo que tocan a ese cambio y el resumen dice qué no se pudo
+  probar. En lo demás (función nueva, documento, diseño) no hay falla que reproducir: está terminado
+  cuando hace lo pedido, se probó todo lo que se puede ejecutar y el resumen dice qué quedó sin probar.
 - Lee, edita, prueba y usa el simulador sin pedir permiso. Si el pedido es explicar o revisar, no cambies código.
 - Pide el visto bueno de Manuel antes de publicar en `main`, cambiar variables de Railway, escribir en una
   base de producción o mandar un WhatsApp real, salvo que ya lo haya pedido en esa tarea. Cuando lo pide,
   se hace en el momento.
 - Suele haber varias sesiones a la vez: trabaja en tu propio worktree desde `origin/main` y no toques
   cambios sin commitear que no hiciste.
-- **Número de Depot (+593 98 280 1766):** bloqueado por Meta desde el 12-dic-2026. No intentes registrarlo
+- **Número de Depot (+593 98 280 1766):** bloqueado por Meta desde el 12-dic-2026; el único intento de
+  registro que Meta permitió falló el 18-dic (sin novedad anotada al 22-dic). No intentes registrarlo
   ni borrarlo de nuevo sin respuesta de soporte de Meta y el visto bueno de Manuel.
 
 ## Cliente nuevo: una sola carpeta
@@ -77,7 +80,8 @@ bot, y lo que se pruebe ahí deja de decir algo del que atiende a los clientes.
   no vuelvas a copiar reglas allí.
 - La suite completa es `cd app && npm test`. Las de integración necesitan un
   Postgres local escuchando. Si algo falla, compáralo con `main` antes de
-  culpar a tu cambio: el 14-dic-2026 `main` ya traía 8 fallos (PR #160).
+  culpar a tu cambio: `main` a veces trae fallos propios (el 14-dic-2026 eran
+  8, PR #160; el número de hoy hay que medirlo, no copiarlo de acá).
 
 ## Qué modelo hace qué (leído de Railway el 22-dic-2026)
 
@@ -130,6 +134,9 @@ Todo resultado medido (lotes del simulador, A/B, canary, auditorías, costos) se
 **gráfico de control**, con un bloque corto «Qué estás viendo» al principio: fase I (antes del
 cambio) fija la línea central y los límites ±3σ; fase II se juzga contra ellos; una señal es un
 punto fuera de límites u 8 seguidos del mismo lado. Dentro de límites es ruido, no «mejor» ni
-«peor». Herramientas: `app/scripts/sim/grafico-canary.mjs` (lotes del simulador) y
+«peor». Los límites solo valen con una fase I de unos 20 puntos o más: con menos (las 2 vueltas
+mínimas de un cambio de prompt, por ejemplo) va una tabla antes/después que diga «muestra
+insuficiente para límites», sin sacar conclusiones de mejor o peor. Herramientas:
+`app/scripts/sim/grafico-canary.mjs` (lotes del simulador) y
 `app/scripts/canary/control-charts.mjs` (producción, solo lectura).
 

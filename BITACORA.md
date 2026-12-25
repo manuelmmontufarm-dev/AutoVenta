@@ -1,3 +1,15 @@
+## 24-dic-2026 · Todos · las instrucciones del repo: «Terminado» para lo que no es un arreglo y gráficos de control con muestra mínima
+
+- **Qué:** en `CLAUDE.md`, «Terminado» distingue un arreglo de error (falla reproducida y prueba en rojo) del resto del trabajo (función nueva,
+  documento, diseño). Los gráficos de control piden una fase I de unos 20 puntos; con menos va una tabla antes/después que diga «muestra
+  insuficiente para límites». Los 8 fallos de `main` quedan como dato del 14-dic que hay que volver a medir, y el número de Depot anota que el
+  único intento de registro falló el 18-dic. `OPERACION.md`, `PENDIENTES.md` y `STAGING_FOLLOW_UPS.md` llevan arriba un aviso de que no se
+  revisan desde julio/agosto.
+- **Por qué:** Manuel pidió revisar qué instrucciones estorbaban. Dos reglas chocaban (gráfico de control para todo resultado y «al menos 2
+  vueltas»: con dos puntos no hay límites ±3σ), «Terminado» solo servía para errores, y tres documentos viejos se leían como vigentes.
+- **Pruebas:** ninguna; es solo texto. No se comprobó qué partes de esos tres documentos siguen siendo ciertas: por eso llevan aviso y no se movieron.
+- **Horas:** 0.5
+
 ## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
 
 - **Qué:** (1) «2055516», «205 55 16» y «2657016» se leen como medida (`medidasPegadas` en `tireSize.ts`); teléfonos, cédulas y
