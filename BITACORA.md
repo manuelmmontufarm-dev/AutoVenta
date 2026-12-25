@@ -1,3 +1,11 @@
+## 24-dic-2026 · Todos · reactivación automática: solo a quien conviene, a los 7 y 14 días, con grupo de control y sin esperar el permiso
+
+- **Qué:** grupos nuevos por último dígito: 0-1 control (se anota con estado `control`, sin mensaje, sin gastar tope; migración 052 amplía el check), 2-5 a los 7 días, 6-9 a los 14; ventana de 7 días. `leConviene`: solo etapa `seguimiento_venta`, con día de visita o con local elegido (motivo nuevo `no_conviene`). Actor nuevo `reactivacion` en la política de WhatsApp: no exige `customer_opt_in`; baja, molestia y ticket cerrado siguen frenando. La medición cuenta respuesta y compra en 30 días y trae el control. Con la automática prendida el Pipeline esconde el botón «Reactivación».
+- **Por qué:** Manuel pidió que sea automática, que se escriba sin esperar el permiso (2 de 5.848 lo tenían) y solo a los que estadísticamente convienen. Medido en Depot (ago–dic, 69 ventas comprobadas, muestra chica): 75 % compra en 14 días; de 19 compras tras una semana de silencio, 15 estaban en «seguimiento de venta»; con día de visita compra 4,2 % contra 0,2 %.
+- **Sigue apagada:** no envía hasta crear y aprobar `reactivacion_cliente_v1` en Meta y prender el interruptor.
+- **Pruebas:** `reactivacionAutomatica.test.ts` (14) e `.integration` (21, con casos nuevos de control, conviene y sin permiso), `reactivacion.*`, `simuladorFidelidad`, `perfilAjeno.*`, `sim:humo` y humo del perfil ejemplo; suite completa con 7 archivos en rojo que ya lo estaban en `main`; typecheck de `app` y `hub`; panel reconstruido.
+- **No probado:** un envío real ni la pantalla en un navegador.
+- **Horas:** 2.
 ## 24-dic-2026 · Todos · el panel de Depot no cargaba: faltaba un índice en las alertas
 
 - **Qué:** índice `bot_alerts_conversation_idx` (conversation_id, cycle, type) en la migración 030 de índices de la bandeja, y creado a mano en la base de Depot.

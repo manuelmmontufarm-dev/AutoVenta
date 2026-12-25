@@ -15,7 +15,14 @@ export type OutboundContentType = "text" | "image" | "pdf" | "template";
  * pidió (F-06, chats 720 y 469: el traspaso marcaba `assigned_to='human'` antes
  * del aviso y la política lo bloqueaba por `human_control`: el pedido salía mudo).
  */
-export type OutboundActor = "bot" | "owner" | "worker" | "authorized_campaign" | "visit_reminder" | "handoff_notice";
+/**
+ * `reactivacion` (24-dic-2026): la plantilla única que el bot manda solo a quien
+ * cotizó y no compró. Manuel decidió que no espere el permiso marcado (2 de
+ * 5.848 clientes lo tenían: no le habría escrito a nadie). Lo que la contiene
+ * está en `services/reactivacionAutomatica.ts`: una sola vez por cliente, tope
+ * diario, pausa por aviso de Meta. La baja y la molestia la frenan, como a todo.
+ */
+export type OutboundActor = "bot" | "owner" | "worker" | "authorized_campaign" | "visit_reminder" | "handoff_notice" | "reactivacion";
 
 export interface OutboundPolicyInput {
   contentType: OutboundContentType;
@@ -65,7 +72,7 @@ export function evaluateOutboundPolicy(input: OutboundPolicyInput): OutboundDeci
   if (input.negativeSentimentAt && !volvioAEscribir(input.negativeSentimentAt)) {
     return { allowed: false, code: "negative_sentiment", windowClosesAt };
   }
-  if (input.actor !== "owner" && input.actor !== "authorized_campaign" && input.actor !== "visit_reminder" && input.actor !== "handoff_notice" && input.pauseOnHumanControl && input.assignedTo === "human") {
+  if (input.actor !== "owner" && input.actor !== "authorized_campaign" && input.actor !== "reactivacion" && input.actor !== "visit_reminder" && input.actor !== "handoff_notice" && input.pauseOnHumanControl && input.assignedTo === "human") {
     return { allowed: false, code: "human_control", windowClosesAt };
   }
   if (input.contentType === "template") {
@@ -73,7 +80,7 @@ export function evaluateOutboundPolicy(input: OutboundPolicyInput): OutboundDeci
     // mano, una vez, desde el chat de un cliente que ya le escribió al negocio.
     // No es una campaña: el consentimiento de seguimientos automáticos no aplica.
     // El opt-out y la molestia sí la frenan (arriba), como a todo.
-    if (input.requireConsent && !input.customerOptIn && input.actor !== "visit_reminder" && input.actor !== "owner") {
+    if (input.requireConsent && !input.customerOptIn && input.actor !== "visit_reminder" && input.actor !== "owner" && input.actor !== "reactivacion") {
       return { allowed: false, code: "consent_required", windowClosesAt };
     }
     return { allowed: true, code: "allowed_template", windowClosesAt };

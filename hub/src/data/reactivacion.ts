@@ -35,6 +35,8 @@ export interface Reactivacion {
   recuperado: { monto: number; ventas: number; detalle: VentaRecuperada[] };
   clientes: ClienteDeReactivacion[];
   facturasAlDia: boolean;
+  /** La reactivación automática está prendida: la pestaña se esconde. */
+  automatica?: boolean;
 }
 
 /** Los cuatro finales de la pestaña. Se guardan con la ruta de cerrar ticket de siempre. */
