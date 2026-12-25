@@ -68,7 +68,10 @@ const CUANDO_SALE: Record<string, string> = {
   recordatorio_visita_v1: "Sale la víspera de la visita, entre 17:00 y 20:00, salvo que el cliente haya escrito en las últimas 6 horas.",
   recordatorio_visita_hoy_v1: "Sale la mañana de la visita, entre 8:00 y 10:00, si el cliente no ha escrito ese día.",
   visita_no_llego_v1: "Sale el día después de la visita, entre 10:00 y 13:00, si no vino, no compró y no escribió. Necesita las facturas al día.",
+  reactivacion_cliente_v1: "La manda el bot a quien cotizó y no compró. Se prende arriba, en «Reactivación automática».",
 };
+/** Esta plantilla no usa el interruptor «Se envía sola»: tiene el suyo, con tope diario. */
+const PLANTILLA_DE_REACTIVACION = "reactivacion_cliente_v1";
 
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 /** Lunes primero, como se lee una semana de trabajo. */
@@ -129,6 +132,160 @@ function Opcion({ prendido, onCambio, titulo, sub }: { prendido: boolean; onCamb
         {sub && <span className="block text-[13px] text-text2">{sub}</span>}
       </span>
       <Interruptor prendido={prendido} onCambio={onCambio} etiqueta={titulo} />
+    </div>
+  );
+}
+
+interface Reactivacion {
+  ajuste: { activo: boolean; topeDiario: number };
+  topeMaximo: number;
+  plantilla: { nombre: string; estado: string; enMeta: string | null; categoria: string | null; lista: boolean };
+  bloqueos: string[];
+  hoy: { enviados: number; tope: number };
+  grupos: { grupo: string; dias: number; digitos: string; enviados: number; respondieron: number; compraron: number }[];
+}
+interface CorridaEnSeco {
+  bloqueos: string[];
+  elegidos: { id: number; nombre: string | null; telefono: string; dias: number; diasDesdeCotizacion: number; medida: string }[];
+  omitidos: Record<string, number>;
+}
+
+/** Por qué no está enviando, en palabras del panel. El orden es el de importancia. */
+const POR_QUE_NO_ENVIA: Record<string, string> = {
+  plantilla_no_aprobada: "Falta que Meta apruebe la plantilla reactivacion_cliente_v1. Hasta entonces no envía nada.",
+  pausa_por_meta: "Meta avisó de un problema con la cuenta: los envíos automáticos están en pausa.",
+  bot_apagado: "El bot está apagado: no le escribe solo a nadie.",
+  sin_facturas_al_dia: "Faltan las facturas al día: sin ellas no se sabe quién ya compró, y no se le escribe a nadie.",
+  muchos_fallos_hoy: "Hoy fallaron tres envíos seguidos: se detuvo hasta mañana.",
+  tope_del_dia: "Ya llegó al tope de hoy. Mañana sigue.",
+};
+
+const OMITIDOS: Record<string, string> = {
+  compro: "ya compraron", baja: "pidieron que no les escriban", molesto: "estaban molestos",
+  ya_reactivado: "ya recibieron una reactivación", asesor_atendiendo: "los atiende un asesor ahora",
+  sin_medida: "sin medida", aun_no_le_toca: "todavía no les toca", fuera_de_plazo: "cotizaron hace demasiado",
+  mensaje_reciente: "con mensajes en los últimos 3 días", dijo_que_no: "dijeron que ya no", politica_de_whatsapp: "sin permiso para plantillas",
+  telefono_invalido: "sin teléfono válido",
+};
+
+/**
+ * Reactivación automática (checklist v3, R-27): el bot le escribe solo, una
+ * vez, a quien cotizó y no compró. Llega apagada. Se guarda al tocar, como las
+ * plantillas: prender esto no puede esperar a un «Guardar» que se olvida.
+ */
+function ReactivacionAutomatica() {
+  const [datos, setDatos] = useState<Reactivacion | null>(null);
+  const [error, setError] = useState("");
+  const [corrida, setCorrida] = useState<CorridaEnSeco | null>(null);
+  const [probando, setProbando] = useState(false);
+
+  useEffect(() => {
+    void api<Reactivacion>("/api/hub/reactivacion-automatica").then(setDatos)
+      .catch((e) => setError(e instanceof Error ? e.message : "No se pudo cargar"));
+  }, []);
+
+  async function cambiar(cambio: { activo?: boolean; topeDiario?: number }) {
+    setError("");
+    try {
+      setDatos(await api<Reactivacion>("/api/hub/reactivacion-automatica", { method: "PUT", body: JSON.stringify(cambio) }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar");
+    }
+  }
+
+  async function probar() {
+    setProbando(true);
+    setError("");
+    try {
+      const r = await api<{ corrida: CorridaEnSeco }>("/api/hub/reactivacion-automatica/corrida-en-seco", { method: "POST" });
+      setCorrida(r.corrida);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo hacer la prueba");
+    } finally {
+      setProbando(false);
+    }
+  }
+
+  if (!datos) {
+    return (
+      <Bloque titulo="Reactivación automática">
+        <p className="text-[13px] text-text2">{error || "Cargando…"}</p>
+      </Bloque>
+    );
+  }
+  const { ajuste, hoy, grupos } = datos;
+  const motivos = datos.bloqueos.filter((b) => b !== "apagado").map((b) => POR_QUE_NO_ENVIA[b]).filter(Boolean);
+  const enviadosEnTotal = grupos.reduce((n, g) => n + g.enviados, 0);
+  const omitidos = corrida ? Object.entries(corrida.omitidos).filter(([, n]) => n > 0) : [];
+
+  return (
+    <div data-testid="reactivacion-automatica">
+      <Bloque titulo="Reactivación automática" sub="El bot le escribe solo, una sola vez, a quien cotizó y no compró. Llega apagada.">
+        <Opcion
+          titulo={ajuste.activo ? "Prendida" : "Apagada"}
+          sub={ajuste.activo ? `Hoy: ${hoy.enviados} de ${hoy.tope} enviados.` : "Mientras esté apagada no le escribe a nadie."}
+          prendido={ajuste.activo} onCambio={(v) => void cambiar({ activo: v })}
+        />
+        {motivos.length > 0 && (
+          <div className="mt-3 rounded-[8px] bg-warn/10 px-3 py-2 text-[13px] text-warn" role="status" data-testid="reactivacion-no-envia">
+            <b>{ajuste.activo ? "Está prendida, pero no envía:" : "Aunque la prenda, todavía no enviaría:"}</b>
+            <ul className="mt-1 list-disc pl-5">{motivos.map((m) => <li key={m}>{m}</li>)}</ul>
+          </div>
+        )}
+        <div className="mt-4">
+          <Regla nombre="Tope por día">
+            máximo
+            <Numero etiqueta="Reactivaciones por día" valor={ajuste.topeDiario} min={1} max={datos.topeMaximo} onCambio={(n) => void cambiar({ topeDiario: Math.round(n) })} />
+            clientes al día, entre todos
+          </Regla>
+          <Regla nombre="Cuándo le escribe">
+            según el último dígito del celular: 0 a 3, a los 14 días de la cotización; 4 a 6, a los 30; 7 a 9, a los 60
+          </Regla>
+          <Regla nombre="A quién no">
+            a quien ya compró, pidió que no le escriban, ya recibió una reactivación o tuvo mensajes en los últimos 3 días
+          </Regla>
+        </div>
+
+        {enviadosEnTotal > 0 && (
+          <table className="mt-4 w-full text-left text-[13px]" data-testid="reactivacion-grupos">
+            <thead className="text-text2">
+              <tr><th className="py-1 font-normal">Espera</th><th className="py-1 font-normal">Enviados</th><th className="py-1 font-normal">Respondieron</th><th className="py-1 font-normal">Compraron</th></tr>
+            </thead>
+            <tbody>
+              {grupos.map((g) => (
+                <tr key={g.grupo} className="border-t border-line">
+                  <td className="py-1.5 font-semibold">{g.dias} días</td>
+                  <td className="py-1.5">{g.enviados}</td><td className="py-1.5">{g.respondieron}</td><td className="py-1.5">{g.compraron}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-3">
+          <button type="button" onClick={() => void probar()} disabled={probando} className="btn-quiet h-9 rounded-[6px] px-3 text-[13px] disabled:opacity-50" data-testid="reactivacion-probar">
+            {probando ? "Revisando…" : "Ver a quién le escribiría hoy"}
+          </button>
+          <span className="text-[12px] text-text2">No envía nada: solo muestra la lista.</span>
+        </div>
+        {corrida && (
+          <div className="mt-3 text-[13px]" data-testid="reactivacion-corrida">
+            {corrida.elegidos.length ? (
+              <ul className="flex flex-col gap-1">
+                {corrida.elegidos.map((e) => (
+                  <li key={e.id}>
+                    <b>{e.nombre || "Cliente"}</b> {e.telefono} · {e.medida} · cotizó hace {e.diasDesdeCotizacion} días (le toca a los {e.dias})
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-text2">Hoy no le escribiría a nadie.</p>}
+            {omitidos.length > 0 && (
+              <p className="mt-2 text-text2">No entran: {omitidos.map(([motivo, n]) => `${n} ${OMITIDOS[motivo] ?? motivo}`).join(" · ")}.</p>
+            )}
+          </div>
+        )}
+        {error && <p className="mt-2 text-[13px] text-signal" role="alert">{error}</p>}
+      </Bloque>
     </div>
   );
 }
@@ -291,6 +448,8 @@ export function FollowUpSettingsPanel() {
         </Regla>
       </Bloque>
 
+      <ReactivacionAutomatica />
+
       <Bloque titulo="En qué etapas hace seguimiento" sub="Un ticket en una etapa apagada no recibe seguimientos.">
         <div className="flex flex-wrap gap-2">
           {ETAPAS.map((etapa) => {
@@ -344,14 +503,14 @@ export function FollowUpSettingsPanel() {
                       </p>
                     )}
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
+                  {t.template_key !== PLANTILLA_DE_REACTIVACION && <div className="flex shrink-0 flex-col items-end gap-1">
                     <Interruptor
                       prendido={t.automatic_send} ocupado={!aprobada && !t.automatic_send}
                       etiqueta={`${t.automatic_send ? "Dejar de enviar sola" : "Enviar sola"} ${t.template_name ?? t.template_key}`}
                       onCambio={(v) => void guardarPlantilla({ ...t, automatic_send: v, configured: v || t.configured })}
                     />
                     <span className="text-[12px] text-text2">{t.automatic_send ? "Se envía sola" : aprobada ? "No se envía sola" : "Falta que Meta la apruebe"}</span>
-                  </div>
+                  </div>}
                 </div>
                 {nombreAbierto === t.template_key ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2">

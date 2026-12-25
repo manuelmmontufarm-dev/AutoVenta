@@ -66,6 +66,7 @@ export const TABLAS_DATOS = [
   "follow_up_campaigns",
   "advisor_notifications",
   "recordatorios_visita",          // recordatorio de visita y «no llegó» enviados (19-nov-2026)
+  "reactivaciones_automaticas",   // a quién le escribió solo el bot para reactivarlo (checklist v3, 24-dic-2026)
   "sales_history",
   "facturas_importadas",
   "ventas_registradas",            // ventas que el vendedor registra a mano en /venta (20-nov-2026)

@@ -209,6 +209,7 @@ import { negocio } from "../negocio/index.js";
 import { nombreDelResponsable } from "./privacidad.js";
 import { enviarAvisoDeLaManana, getAvisoManana, saveAvisoManana, ultimoResultadoAvisoManana } from "../services/avisoDeLaManana.js";
 import { sincronizarPlantillas } from "../services/plantillasMeta.js";
+import { registrar as registrarReactivacionAutomatica } from "./rutas/reactivacionAutomatica.js";
 import { registrarEnviado } from "../wa/outboundRegistry.js";
 import {
   SESIONES_HABILITADAS,
@@ -582,6 +583,7 @@ export function createAdminRouter(): express.Router {
   registrarVentasPorAsesor(router);
   registrarChatDelAsesor(router);
   registrarReactivacion(router);
+  registrarReactivacionAutomatica(router);
 
   // Quién es el negocio de esta instancia, para que el panel no diga Depot en
   // el servicio de otro cliente (MULTICLIENTE.md §3.2).

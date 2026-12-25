@@ -107,6 +107,30 @@
   recomendado y sin día aparece en «Escogió sucursal». Reactivación sí exige la elección explícita. Los cerrados sin venta salen en la lista con «Abrir chat»
   (reabrir un ticket viejo empieza un ciclo nuevo y borra la ficha, así que la plantilla no se manda desde ahí).
 - **Horas:** 1,5.
+## 24-dic-2026 · Todos · checklist v3, sprint 6: reactivación automática (R-27), apagada al llegar
+
+- **Qué:** el bot puede mandar solo, una sola vez por cliente, la plantilla `reactivacion_cliente_v1` a quien cotizó y no compró
+  (`app/src/services/reactivacionAutomatica.ts`). Cuánto espera depende del último dígito del teléfono: 0-3 → 14 días, 4-6 → 30, 7-9 → 60. Cada
+  envío guarda su grupo en la tabla nueva `reactivaciones_automaticas` (migración `051`) para medir después qué espera trae más clientes.
+  Tope de 10 al día (máximo 30), repartido de a 2 cada diez minutos. Interruptor, tope, contador de hoy, tabla por grupo y el botón «Ver a quién le
+  escribiría hoy» (corrida en seco, no envía) en Ajustes → Seguimientos. Rutas en `app/src/server/rutas/reactivacionAutomatica.ts`.
+- **Nace apagada** (`settings.reactivacion_automatica = { activo: false, topeDiario: 10 }`) y **la plantilla no existe en Meta**: el texto propuesto
+  y el comando están en `docs/PLANTILLAS_META.md`, sin ejecutar. Sin plantilla aprobada no envía y el panel dice por qué.
+- **Por qué:** lo pidió Joaquín en el checklist del 22-dic y se decidió en la reunión del 24-dic. El número de Depot fue bloqueado por Meta en
+  diciembre, así que cada envío pasa por: bot prendido, sin pausa por aviso de Meta, plantilla aprobada, facturas al día (sin ellas no se sabe
+  quién compró y no se escribe), horario de seguimientos, tope del día y menos de tres fallos en el día. Por cliente: ticket abierto, sin baja ni
+  molestia, sin compra, sin reactivación previa (tampoco «retomar la venta» de un asesor), sin mensajes en los últimos 3 días, que no haya dicho
+  que ya no quiere, y el consentimiento que pide la política de plantillas.
+- **Decisiones que conviene revisar:** (1) solo le escribe a quien está dentro de su plazo (los días de su grupo y hasta 14 más); a quien cotizó
+  hace más tiempo no, para no ensuciar la medición ni hacer contacto frío: esos quedan para la pestaña Reactivación. (2) Sale como campaña
+  autorizada (`authorized_campaign`): no se frena porque el chat quedó asignado a un asesor hace semanas, pero sí si un asesor lo atiende ahora.
+  (3) Con «Pedir permiso antes de dar seguimiento» prendido, solo le llega a quien tiene el consentimiento marcado; hoy casi nadie lo tiene.
+- **Enganche:** una línea al final de `reconcileFollowUpAlerts` (`followUps.ts`); apagada cuesta una consulta cada diez minutos.
+  `ULTIMA_MIGRACION_REGISTRADA` apunta a la 051: al integrar los sprints del checklist v3 debe quedar en la última de todas.
+- **Pruebas:** `reactivacionAutomatica.test.ts` (11, sin base: grupos, a quién le toca, ajuste) y `reactivacionAutomatica.integration.test.ts`
+  (19, Postgres local: nace apagada, selección, tope, bajas, pausa por Meta, plantilla sin aprobar, facturas, fallos, corrida en seco, medición).
+  Corrida en seco en el simulador (`--stub --sin-prod`, puerto 4470). Nada se mandó a WhatsApp ni se creó en Meta.
+- **Horas:** 2.
 
 ## 24-dic-2026 · Todos · lo que el bot de otra llantera hizo mejor en las pruebas del 23-dic, y cuatro fallas propias
 
