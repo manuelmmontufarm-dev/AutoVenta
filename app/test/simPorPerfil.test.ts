@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PERFILES_SIM, perfilDeSimulacion } from "../scripts/sim/lib/entorno-prod.mjs";
+import { PERFILES_SIM, perfilDeSimulacion, sinCatalogoAjeno } from "../scripts/sim/lib/entorno-prod.mjs";
 
 /**
  * R-36 — el simulador puede correr como OTRO cliente (`--perfil <id>`).
@@ -46,6 +46,31 @@ describe("simulador · perfiles (R-36)", () => {
     for (const [id, perfil] of Object.entries(PERFILES_SIM)) {
       expect(["contifico", "archivo"], id).toContain(perfil.catalogo);
     }
+  });
+});
+
+/**
+ * 24-dic-2026: el humo del perfil ejemplo estaba en rojo con `--env-file app/.env`.
+ * No exportar las `CONTIFICO_*` no alcanzaba: la clave REAL de Depot llegaba igual
+ * dentro del `.env`, el bot de otro negocio bajaba el inventario de Depot (~27 s) y
+ * el humo se cansaba de esperar antes de que contestara el agente.
+ */
+describe("simulador · un perfil con catálogo por archivo no hereda el inventario de nadie", () => {
+  it("quita del .env toda fuente de catálogo y deja lo demás como estaba", () => {
+    const env = {
+      CONTIFICO_API_KEY: "real", CONTIFICO_TOKEN: "real", CONTIFICO_FACTURAS_API_KEY: "real",
+      CONTIFICO_BASE_URL: "https://api.contifico.com/sistema/api/v2",
+      CATALOG_SHEET_ID: "hoja", GOOGLE_SERVICE_ACCOUNT_EMAIL: "a@b", GOOGLE_PRIVATE_KEY: "real",
+      DATABASE_URL: "postgresql://x", OPENAI_MODEL: "gpt-5.5",
+    };
+    expect(sinCatalogoAjeno(env)).toEqual({ DATABASE_URL: "postgresql://x", OPENAI_MODEL: "gpt-5.5" });
+    // No toca el original: Depot sigue leyendo su clave del mismo objeto.
+    expect(env.CONTIFICO_API_KEY).toBe("real");
+  });
+
+  it("sim.mjs lo aplica al armar el entorno, antes de migrar, sembrar o arrancar el bot", () => {
+    const sim = readFileSync(resolve(__dirname, "../scripts/sim/sim.mjs"), "utf8");
+    expect(sim).toContain("const env = CATALOGO_POR_ARCHIVO ? sinCatalogoAjeno(envLeido) : envLeido;");
   });
 });
 

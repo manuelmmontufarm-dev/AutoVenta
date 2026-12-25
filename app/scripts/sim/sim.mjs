@@ -36,7 +36,8 @@ import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 import { levantarGraphSim } from "./lib/graph-sim.mjs";
 import { levantarContificoSim, CLAVE_FACTURACION_SIM } from "./lib/contifico-sim.mjs";
-import { perfilDeSimulacion, variablesDeProduccion } from "./lib/entorno-prod.mjs";
+import { perfilDeSimulacion, sinCatalogoAjeno, variablesDeProduccion } from "./lib/entorno-prod.mjs";
+import { cerrarProceso } from "./lib/cerrar-proceso.mjs";
 import { TABLAS_CONFIG } from "./lib/tablas.mjs";
 import { traspasoAlCorte, jobsAlCorte } from "./lib/traspaso-al-corte.mjs";
 import { buildInboundPayload, deliverWebhook } from "../loadtest/lib/meta.mjs";
@@ -109,7 +110,10 @@ if (!/^[a-z_][a-z0-9_]*$/i.test(DB)) throw new Error(`--db inválida: ${DB}`);
 // Con --perfil, el `.env` por defecto es el del perfil (`app/.env.sim.<id>`),
 // que puede no existir: un cliente nuevo no tiene DATABASE_URL de producción
 // que copiar y no debe heredar la de Depot.
-const env = entornoDelBot(valor("env-file", resolve(raízApp, PERFIL ? `.env.sim.${PERFIL}` : ".env")));
+const envLeido = entornoDelBot(valor("env-file", resolve(raízApp, PERFIL ? `.env.sim.${PERFIL}` : ".env")));
+// Con catálogo por archivo se quita del `.env` la clave del inventario de otro
+// cliente: sin esto el perfil ejemplo bajaba el Contífico real de Depot.
+const env = CATALOGO_POR_ARCHIVO ? sinCatalogoAjeno(envLeido) : envLeido;
 const claveOpenAI = claveDePruebas();
 // El humo usa el doble local y devuelve la clave ficticia «humo». La migración
 // también carga config.ts, así que debe recibirla aunque no exista app/.env.
@@ -1403,7 +1407,8 @@ async function cerrar(code = 0) {
   if (cerrando) return;
   cerrando = true;
   console.log("\n🧹 Cerrando…");
-  try { app?.kill("SIGTERM"); } catch { /* ya estaba muerto */ }
+  // Hasta que el bot no muera, la base no se puede borrar y su puerto sigue tomado.
+  await cerrarProceso(app);
   try { ui?.close(); } catch { /* ya estaba cerrado */ }
   await graph?.cerrar().catch(() => {});
   try { stubHumo?.close?.(); } catch { /* ya estaba cerrado */ }
