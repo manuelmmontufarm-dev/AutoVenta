@@ -16,6 +16,7 @@ import { getChannelConfig, type ChannelConfig } from "../services/channel.js";
 import { assertConversationOutbound } from "../services/whatsappPolicy.js";
 import type { OutboundActor } from "../domain/whatsappPolicy.js";
 import { conPresentacion } from "../domain/saludo.js";
+import { yaHabiaEscritoAntes } from "../domain/firstContact.js";
 import { esClienteQueVuelve } from "../domain/clienteQueVuelve.js";
 import { ultimoSalienteDeOtroCiclo } from "../services/conversations.js";
 import { sql } from "../db/client.js";
@@ -31,6 +32,8 @@ if (!GRAPH.startsWith("https://graph.facebook.com")) {
 let waInstance: WhatsAppAPI | null = null;
 let messageHandler: WhatsAppAPI["on"]["message"];
 let statusHandler: WhatsAppAPI["on"]["status"];
+// Llamadas entrantes al número del bot (checklist v3, R-26). Ver `wa/llamadas.ts`.
+let callHandlers: WhatsAppAPI["on"]["call"] = {};
 
 /**
  * Envía texto al cliente con el gate de política de conversación (ventana 24h,
@@ -80,7 +83,10 @@ async function conSaludoSiEsElPrimerTexto(conversationId: number, body: string):
     // nuevo dentro de la MISMA visita —«ya compré» y minutos después un pedido
     // nuevo— no es una conversación nueva: no se le presenta el negocio otra
     // vez. Tras el /restart o el silencio largo, sí (regla de arriba).
-    if (esClienteQueVuelve(await ultimoSalienteDeOtroCiclo(conversationId))) return body;
+    // Y quien ya había escrito antes, aunque no sea la misma visita, tampoco
+    // (checklist v3, R-21): la única excepción es el /restart.
+    const deOtroCiclo = await ultimoSalienteDeOtroCiclo(conversationId);
+    if (esClienteQueVuelve(deOtroCiclo) || yaHabiaEscritoAntes(deOtroCiclo)) return body;
     const [conv] = await sql<{ name: string | null }[]>`
       select name from conversations where id = ${conversationId}
     `;
@@ -117,12 +123,15 @@ export async function sendAdvisorText(
 export function setWaHandlers(handlers: {
   message?: WhatsAppAPI["on"]["message"];
   status?: WhatsAppAPI["on"]["status"];
+  call?: WhatsAppAPI["on"]["call"];
 }): void {
   messageHandler = handlers.message;
   statusHandler = handlers.status;
+  callHandlers = handlers.call ?? {};
   if (waInstance) {
     waInstance.on.message = messageHandler;
     waInstance.on.status = statusHandler;
+    waInstance.on.call = callHandlers;
   }
 }
 
@@ -144,6 +153,7 @@ export async function initWa(): Promise<WhatsAppAPI | null> {
   });
   waInstance.on.message = messageHandler;
   waInstance.on.status = statusHandler;
+  waInstance.on.call = callHandlers;
   return waInstance;
 }
 

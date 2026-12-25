@@ -90,15 +90,17 @@ describe("nombreSaludable: solo un nombre de pila", () => {
 
 describe("todas las puertas que saludan por nombre usan el mismo filtro", () => {
   it("la presentación de apertura (turno normal)", () => {
-    expect(presentacionDeApertura("La Brocheta Burguer")).toMatch(/^¡Hola! 👋/);
-    expect(presentacionDeApertura("Tapicería Multimarcas")).toMatch(/^¡Hola! 👋/);
-    expect(presentacionDeApertura("Carlos")).toMatch(/^¡Hola, Carlos! 👋/);
+    // Checklist v3 (24-dic-2026, R-20): «Hola, buenos días 👋 Le saluda…».
+    const a = { ahora: new Date("2026-12-24T14:00:00Z"), version: 0 };
+    expect(presentacionDeApertura("La Brocheta Burguer", a)).toMatch(/^Hola, buenos días 👋/);
+    expect(presentacionDeApertura("Tapicería Multimarcas", a)).toMatch(/^Hola, buenos días 👋/);
+    expect(presentacionDeApertura("Carlos", a)).toMatch(/^Hola, Carlos, buenos días 👋/);
   });
 
   it("el saludo que se antepone al primer texto (wa/client: retomada, rutas directas)", () => {
     expect(conSaludo("¿Qué aro usa?", "mmmmmm")).toBe("¡Hola! 👋\n¿Qué aro usa?");
-    expect(conPresentacion("¿Qué aro usa?", "Lagophone")).toMatch(/^¡Hola! 👋 /);
-    expect(conPresentacion("¿Qué aro usa?", "Paul Escobar")).toMatch(/^¡Hola, Paul! 👋 /);
+    expect(conPresentacion("¿Qué aro usa?", "Lagophone")).toMatch(/^Hola, (?:buenos días|buenas tardes|buenas noches) 👋 /);
+    expect(conPresentacion("¿Qué aro usa?", "Paul Escobar")).toMatch(/^Hola, Paul, (?:buenos días|buenas tardes|buenas noches) 👋 /);
   });
 });
 

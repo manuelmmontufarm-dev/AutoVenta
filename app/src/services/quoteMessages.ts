@@ -547,6 +547,39 @@ export function buildStoreChoiceBlocks(): { ubicaciones: string; pregunta: strin
 }
 
 /**
+ * VARIANTE CORTA del mensaje que acompaña la cotización (checklist v3, R-24).
+ *
+ * Prueba par / impar (`domain/varianteAB.ts`): los teléfonos pares reciben el
+ * cierre de siempre (variante A: «Puede pasar sin compromiso…» con los mapas y,
+ * aparte, la pregunta; o la pregunta del día con el motivo del descuento); los
+ * impares reciben esto (variante B): UN solo mensaje con la misma pregunta y
+ * los mapas, sin la invitación ni el motivo. La pregunta es la MISMA que la de
+ * la variante A, palabra por palabra, para que los detectores que leen la
+ * respuesta del cliente (`preguntamosElLocal`, `preguntaElDia`) no distingan
+ * variantes: lo único que cambia es lo que la rodea.
+ *
+ * No toca lo obligatorio: el aviso de medida distinta a la pedida, el de stock
+ * corto, el de cantidad y la validez viajan en otros bloques del turno (y en la
+ * pieza), fuera de este cierre.
+ */
+export function cierreCortoDeLaCotizacion(input: { localElegido?: string | null; ahora?: Date } = {}): string {
+  const debajo = (pregunta: string, mapas: string) => (mapas ? `${pregunta}\n${mapas}` : pregunta);
+  if (!hayQueElegirLocal) {
+    const pregunta = politica.ventaConDosPrecios === true
+      ? preguntaHoyOCita(input.ahora ?? new Date())
+      : `${PREGUNTA_DEL_DIA_LOCAL_UNICO} 📅`;
+    return debajo(pregunta, buildStoreLinksBlock());
+  }
+  if (input.localElegido) {
+    return debajo(
+      `¿Qué día cree que puede pasar por *${input.localElegido}*? 📅`,
+      buildStoreLinksBlock(input.localElegido, { soloDestacado: true }),
+    );
+  }
+  return debajo(`${PREGUNTA_DE_LOCAL} 📍`, buildStoreLinksBlock());
+}
+
+/**
  * Los mapas de los locales: una línea por local, nombre y link. Nada más.
  *
  * La dirección escrita salió de aquí el 18-ago. El reclamo de Manuel fue exacto

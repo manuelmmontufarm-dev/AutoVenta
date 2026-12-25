@@ -13,6 +13,7 @@
 import { negocio, firmaDePresentacion, esPendiente } from "../negocio/index.js";
 import { nombresDelNegocio } from "../negocio/identidad.js";
 import { esNombreDePila } from "./nombresDePila.js";
+import { cabeceraDelSaludo } from "./saludoDelDia.js";
 
 /**
  * Formas en que de verdad saluda la gente en Ecuador al abrir un chat. Se mira
@@ -108,6 +109,13 @@ export function conSaludo(texto: string, nombre: string | null | undefined): str
 // tiene el suyo y el bot no puede presentarse con el de otro.
 export const NOMBRE_DEL_VENDEDOR = negocio.vendedor.nombre;
 export const FIRMA_DE_PRESENTACION = firmaDePresentacion(negocio);
+/**
+ * La misma firma, como la dice el saludo desde el 24-dic-2026: «Le saluda
+ * Martín, de Depot Tire» (o «Le saluda el asistente de <negocio>» si el
+ * vendedor todavía no tiene nombre). Sale de la de arriba para que el nombre
+ * del vendedor y el del negocio tengan una sola fuente: el perfil.
+ */
+export const FIRMA_DEL_SALUDO = FIRMA_DE_PRESENTACION.replace(/^Soy /, "Le saluda ");
 
 const sinTildes = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "");
 const escapar = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -128,11 +136,17 @@ const PRIMERAS_PALABRAS_DEL_NEGOCIO = nombresDelNegocio(negocio)
   .map((nombre) => escapar(sinTildes(nombre.split(/\s+/)[0]).toLowerCase()))
   .join("|");
 
+// Desde el 24-dic-2026 (checklist v3, R-20 y R-21) la firma del saludo es «Le
+// saluda Martín, de Depot Tire», y al cliente que ya había escrito se le dice
+// «qué gusto saludarle de nuevo» en vez de presentarse otra vez. Las dos cuentan
+// como «el negocio ya saludó»: sin ellas acá, el envío les anteponía la
+// presentación encima. «Soy …» sigue reconocido: está en los chats abiertos.
 export const ES_PRESENTACION_DEL_NEGOCIO = new RegExp(
-  `\\bsoy\\s+(?:el\\s+asistente\\s+de${
+  `\\b(?:soy|le\\s+saluda)\\s+(?:el\\s+asistente\\s+de${
     esPendiente(NOMBRE_DEL_VENDEDOR) ? "" : `|${escapar(sinTildes(NOMBRE_DEL_VENDEDOR).toLowerCase())},?\\s+de`
   })`
-  + `\\s+(?:${PRIMERAS_PALABRAS_DEL_NEGOCIO})\\b`,
+  + `\\s+(?:${PRIMERAS_PALABRAS_DEL_NEGOCIO})\\b`
+  + "|\\bque\\s+gusto\\s+saludarle\\s+de\\s+nuevo\\b",
   "i",
 );
 
@@ -152,11 +166,20 @@ const SALUDO_PELADO =
  * Si el modelo abrió con un «hola» propio, se le quita: la presentación ya
  * saluda y dos saludos pegados se leen como un bot tartamudo.
  */
-export function presentacionDeApertura(nombre: string | null | undefined): string {
-  const quien = nombreSaludable(nombre);
-  return `¡Hola${quien ? `, ${quien}` : ""}! 👋 ${FIRMA_DE_PRESENTACION}.`
-    + " Le cotizo al instante con stock y precios reales, comparo modelos y le armo"
-    + " su cotización para tienda.";
+export function presentacionDeApertura(
+  nombre: string | null | undefined,
+  // Checklist v3 (R-20, 24-dic-2026): una sola línea, con buenos días / tardes /
+  // noches según la hora de Ecuador y tres versiones que rotan. Ya no lleva el
+  // párrafo «Le cotizo al instante con stock y precios reales…»: Manuel y
+  // Joaquín lo leyeron como «demasiado bloque». Ver `domain/saludoDelDia.ts`.
+  opciones: { ahora?: Date; version?: number } = {},
+): string {
+  return cabeceraDelSaludo({
+    ahora: opciones.ahora ?? new Date(),
+    version: opciones.version,
+    firma: FIRMA_DEL_SALUDO,
+    quien: nombreSaludable(nombre),
+  });
 }
 
 export function conPresentacion(texto: string, nombre: string | null | undefined): string {
