@@ -61,6 +61,8 @@ export const IGNORADAS = [
   /^META_ALTA_/,
   // Infraestructura del despliegue y del hub: no cambian lo que el bot dice.
   /^ADMIN_PANEL_ORIGIN$/, /^GIT_SHA$/, /^VITEST$/,
+  // Prende el latido de Neumo fuera de Railway, para probarlo: gasta IA y no cambia lo que dice el bot.
+  /^NEUMO_LATIDO$/,
 ];
 
 const calza = (lista, clave) => lista.some((re) => re.test(clave));

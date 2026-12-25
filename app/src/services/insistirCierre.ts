@@ -9,6 +9,7 @@
  * cotización, y por el mismo motivo: el Ángel Guardián reescribe el texto
  * entero y puede quitar la pregunta al resumir.
  */
+import { anotarExposicion } from "./neumoPlan.js";
 import { porQueNoPasaPorElLocal } from "./dondeEstaElCliente.js";
 import { business } from "../config.js";
 import { sql } from "../db/client.js";
@@ -183,8 +184,9 @@ export async function insistirConLoQueFalta(
     visit_date: Date | null;
     selected_product_code: string | null;
     selected_quantity: number | null;
+    phone: string;
   }[]>`
-    select nearest_store, visit_date, selected_product_code, selected_quantity
+    select phone, nearest_store, visit_date, selected_product_code, selected_quantity
     from conversations where id=${conversationId}
   `;
   const [cotizacion] = await sql<{ items: LineaCotizada[] | null }[]>`
@@ -236,6 +238,9 @@ export async function insistirConLoQueFalta(
   if (falta === "local" && preguntaElLocal(texto)) return { texto, agregado: null };
   if (falta === "dia" && preguntaElDia(texto)) return { texto, agregado: null };
 
+  if (falta === "dia" && !rechazoDias && facts?.nearest_store && cotizacion) {
+    await anotarExposicion("motivo_dia", conversationId, facts.phone);
+  }
   const pregunta = falta === "local"
     ? `${PREGUNTA_DE_LOCAL} 📍`
     : rechazoDias

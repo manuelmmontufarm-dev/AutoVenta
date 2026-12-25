@@ -1,3 +1,19 @@
+## 25-dic-2026 · Depot · Neumo: el organismo que lee chats, prueba y mejora el bot solo (`feat/organismo`)
+
+- **Qué:** un proceso dentro del servidor de Depot que late cada hora: mide pruebas, lee chats, junta errores que se repiten y arma la prueba siguiente.
+  Seis puntos que puede cambiar (saludo, invitación, motivo del día, espera y texto del primer recordatorio, y una costumbre para el vendedor); lo
+  que gana se adopta sin deploy. Uno de cada diez clientes queda de testigo permanente. Página propia en el panel, solo para Manuel, con un muñeco
+  al que se le puede preguntar y dar ideas. Arranca con cinco pruebas. El cierre corto deja de ser prueba del laboratorio en Depot y pasa a Neumo.
+- **Por qué:** Manuel hacía esto a mano: revisar chats, inventar un cambio, probarlo y decidir. Pidió algo que lo haga solo y aprenda de lo que sale.
+- **Límites:** en código, no en el prompt: ni plata, ni promos, ni existencias, ni promesas, ni más mensajes. Tope de gasto diario aparte de lo que se factura.
+- **Pruebas:** `neumo.test.ts` (42) y `neumo.integration.test.ts` (22, contra Postgres). Dos latidos reales sobre una copia local de Depot. Dos chats
+  completos en el simulador con los modelos de producción, uno por grupo. Eso encontró dos fallas que las pruebas no veían: la pregunta del día salía por un
+  segundo camino que no contaba, y de noche los dos grupos recibían el recordatorio a la misma hora. Una revisión independiente
+  encontró nueve más (la puerta «retomada» mandaba el texto viejo a quien contaba como nuevo; el filtro dejaba pasar «¡Últimas unidades!»; el tope no veía las
+  respuestas falladas…): arregladas. Suite completa con los mismos 8 fallos que `main`.
+- **Sin probar:** que las pruebas suban ventas; eso lo dirán los clientes en semanas.
+- **Horas:** 2
+
 ## 24-dic-2026 · Depot · el laboratorio mide la prueba que de verdad corre (cierre corto) y dice qué está mal con la clave
 
 - **Qué:** se cierra `2026-11-vendedor-haiku` como `decidida_antes` y se registra `2026-12-cierre-corto`. Cada prueba dice qué número la decide

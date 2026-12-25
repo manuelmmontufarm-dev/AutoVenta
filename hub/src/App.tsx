@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ConnectionChip, ConnectionGate, SalirButton, UserChip } from "./components/admin-key";
 import { hasAdminKey } from "./data/catalog";
 import { Confetti, Toasts } from "./components/overlays";
-import { IconAjustes, IconAlert, IconCampana, IconChevronR, IconSliders, IconRefresh, IconChart, IconDiana, IconDoc, IconEtiqueta, IconInbox, IconKanban, IconPhone, IconPlay, IconSilencio, IconSonido, IconStop, IconTire } from "./components/icons";
+import { IconAjustes, IconAlert, IconCampana, IconChevronR, IconSliders, IconRefresh, IconChart, IconDiana, IconDoc, IconEtiqueta, IconInbox, IconKanban, IconNeumo, IconPhone, IconPlay, IconSilencio, IconSonido, IconStop, IconTire } from "./components/icons";
 import { PageHeader } from "./components/ui";
 import { VersionBadge } from "./components/version-badge";
 import { setSonidoActivo, sonidoActivo, sonidoBoton } from "./lib/sound";
@@ -15,6 +15,7 @@ import { Inbox } from "./screens/Inbox";
 import { Inventario } from "./screens/Inventario";
 import { Promociones } from "./screens/Promociones";
 import { ParaCerrar } from "./screens/ParaCerrar";
+import { Neumo } from "./screens/Neumo";
 import { Pipeline } from "./screens/Pipeline";
 import { Reactivacion } from "./screens/Reactivacion";
 import { TicketDetail } from "./screens/TicketDetail";
@@ -29,6 +30,7 @@ import { SelectorDeMarca } from "./components/marca";
 import { cargarMarcas, seleccionActual } from "./data/marca";
 import { useHub } from "./store";
 import { recargarNegocio, useNegocio } from "./data/negocio";
+import { useNeumo } from "./data/neumo";
 import { faltanHoy, useParaCerrar } from "./data/paraCerrar";
 import { fechaDelInventario, horasDelInventario, inventarioViejo, useInventario, type EstadoInventario } from "./data/inventario";
 
@@ -48,6 +50,9 @@ const NAV: readonly { id: string; label: string; icon: typeof IconInbox; requier
   // Clientes de meses anteriores que cotizaron y no compraron (checklist v3, R-11).
   { id: "reactivacion", label: "Reactivación", icon: IconRefresh, requiere: null },
   { id: "dashboard", label: "Métricas", icon: IconChart, requiere: "fase3" },
+  // Neumo, el que mejora el bot solo. El servidor dice si este negocio y este
+  // usuario lo tienen (hoy: Depot y solo Manuel).
+  { id: "neumo", label: "Neumo", icon: IconNeumo, requiere: null },
   // ── HERRAMIENTAS (Manuel, 24-nov): lo que no se mira todo el tiempo va al
   // final, dentro de un grupo que se despliega, para que el menú no se aplaste.
   // En el teléfono no hay grupo: de estas solo queda «Validar».
@@ -93,7 +98,8 @@ const PERMISO_DE_VISTA: Record<string, keyof Permisos> = {
  * Inventario no pide permiso (lo sube quien esté: Jenny, Carlos, un asesor),
  * solo que el negocio cargue el inventario por archivo.
  */
-function pantallaPermitida(vista: string, phases: PhaseFlags, permisos: Permisos, porArchivo = false): boolean {
+function pantallaPermitida(vista: string, phases: PhaseFlags, permisos: Permisos, porArchivo = false, conNeumo = false): boolean {
+  if (vista === "neumo") return conNeumo;
   if (vista === "inventario") return porArchivo;
   const llave = PERMISO_DE_VISTA[vista];
   if (llave && !permisos[llave]) return false;
@@ -106,6 +112,7 @@ const TITULOS: Record<string, { titulo: string; sub: string }> = {
   pipeline: { titulo: "Pipeline", sub: "Tickets abiertos, de izquierda a derecha según avanzan" },
   "para-cerrar": { titulo: "Para cerrar", sub: "Ya aceptaron precio y local: a quién escribir hoy" },
   reactivacion: { titulo: "Reactivación", sub: "Cotizaron en meses anteriores y no compraron: a quién volver a escribir" },
+  neumo: { titulo: "Neumo", sub: "El que lee los chats y mejora el bot" },
   dashboard: { titulo: "Métricas", sub: "El negocio de un vistazo" },
   ajustes: { titulo: "Ajustes", sub: "Horarios, seguimientos, avisos y usuarios" },
   cotizador: { titulo: "Cotizador", sub: "Inventario y precios reales" },
@@ -119,7 +126,7 @@ const TITULOS: Record<string, { titulo: string; sub: string }> = {
 };
 
 /** Pantallas que ya dibujan su propia cabecera (tienen acciones dentro). */
-const CABECERA_PROPIA = new Set<string>(["inbox", "ticket", "pipeline", "para-cerrar", "reactivacion", "dashboard", "avisos"]);
+const CABECERA_PROPIA = new Set<string>(["inbox", "ticket", "pipeline", "para-cerrar", "reactivacion", "dashboard", "avisos", "neumo"]);
 
 function navActivo(route: Route): string {
   return route.vista === "ticket" ? "inbox" : route.vista;
@@ -199,12 +206,18 @@ export default function App() {
     return () => clearInterval(t);
   }, [dataMode, conexion, usuario?.id, cargarInventario]);
   const porArchivo = inventario.porArchivo === true;
+  const neumo = useNeumo((s) => s.disponible);
+  const cargarNeumo = useNeumo((s) => s.cargar);
+  useEffect(() => {
+    if (dataMode === "real" && conexion === "conectada") void cargarNeumo();
+  }, [dataMode, conexion, usuario?.id, cargarNeumo]);
+  const conNeumo = neumo === true;
 
   // «Las dos»: se mira el resumen de las dos marcas y nada más. Las pantallas
   // de siempre son de UNA marca; ahí se entra eligiéndola (data/marca.ts).
   const lasDos = dataMode === "real" && seleccionActual() === "ambas";
   const navVisible = lasDos ? [] : NAV.filter((item) =>
-    (!item.requiere || phases[item.requiere]) && pantallaPermitida(item.id, phases, permisos, porArchivo));
+    (!item.requiere || phases[item.requiere]) && pantallaPermitida(item.id, phases, permisos, porArchivo, conNeumo));
   const navMovil = navVisible.filter((item) => !item.soloEscritorio);
   // «Herramientas»: Inventario, Promociones, Validar y Cotizador, plegadas al final del rail.
   const herramientas = navVisible.filter((item) => item.herramienta);
@@ -237,13 +250,14 @@ export default function App() {
     if (lasDos) return;
     // Mientras no se sabe si el negocio va por archivo, no se echa a nadie de Inventario.
     if (route.vista === "inventario" && inventario.porArchivo === null) return;
-    if (!pantallaPermitida(route.vista, phases, permisos, porArchivo)) {
+    if (route.vista === "neumo" && neumo === null) return;
+    if (!pantallaPermitida(route.vista, phases, permisos, porArchivo, conNeumo)) {
       // El refugio es la primera pantalla que este usuario SÍ puede ver.
       const refugio = NAV.find((n) =>
         (!n.requiere || phases[n.requiere]) && pantallaPermitida(n.id, phases, permisos, porArchivo));
       navigate((refugio?.id ?? "inbox") as Parameters<typeof navigate>[0]);
     }
-  }, [route.vista, phases, permisos, porArchivo, inventario.porArchivo]);
+  }, [route.vista, phases, permisos, porArchivo, inventario.porArchivo, neumo, conNeumo]);
 
   // En el teléfono Pipeline, Cotizador, Inventario y Promociones no existen: un enlace viejo cae en el Inbox.
   useEffect(() => {
@@ -491,6 +505,7 @@ export default function App() {
               {route.vista === "para-cerrar" && <ParaCerrar />}
               {route.vista === "reactivacion" && <Reactivacion />}
               {route.vista === "dashboard" && phases.fase3 && <Dashboard />}
+              {route.vista === "neumo" && conNeumo && <Neumo />}
               {route.vista === "ajustes" && <Ajustes />}
               {route.vista === "cotizador" && phases.fase3 && <Cotizador />}
               {route.vista === "inventario" && <Inventario />}

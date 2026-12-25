@@ -28,6 +28,7 @@
  * implementación de «cotizar» es la forma garantizada de que dentro de un mes
  * las dos digan cosas distintas.
  */
+import { anotarExposicion } from "./neumoPlan.js";
 import { sql } from "../db/client.js";
 import { cantidadPedidaPorElCliente, esReferenciaPluralAlMenu, esRespuestaDelMenuDePreferencia, pideVariasOpciones } from "../domain/salesIntent.js";
 import { buildTools, type AgentContext } from "../agent/tools.js";
@@ -100,6 +101,7 @@ export async function tryRecotizarPorCantidad(
     customerPhone: ctx.customerPhone,
     customerName: ctx.customerName,
     currentUserText: text,
+    descartaElTexto: true,
   });
   const tool = tools.find((t) => t.function.name === "generar_cotizacion");
   if (!tool) return null;
@@ -136,6 +138,7 @@ export async function tryRecotizarPorCantidad(
   const mapas = sinVisita || preguntamosElLocal(ctx.previousOutbound)
     ? ""
     : await buildStoreLinksBlockOnce(ctx.conversation.id);
+  if (mapas) await anotarExposicion("invitacion", ctx.conversation.id, ctx.customerPhone);
   return composeBlocks(
     `Listo, se la ajusté a ${nueva} 👍`,
     mapas ? invitacionConMapas(mapas) : null,

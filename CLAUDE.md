@@ -129,6 +129,13 @@ Las guías de Opus 5.6 y GPT-5.6 coinciden en no reescribir un prompt que ya fun
 Explica el porqué de cada regla y guarda «NUNCA» y «PROHIBIDO» para lo que de verdad no puede pasar. Lo
 que tiene que cumplirse siempre va en código después del Guardián, no en el prompt.
 
+## Neumo: el bot que se mejora solo
+
+Desde el 25-dic-2026, en Depot, un proceso dentro del servidor lee chats cada hora, prueba textos y tiempos, y adopta lo que gana sin
+pedir permiso. Antes de tocar el saludo, lo que va después de cotizar, la pregunta del día o el primer recordatorio lee
+[`docs/neumo/README.md`](docs/neumo/README.md): ese texto puede estar en una prueba, y cambiarlo a mano la arruina. Los errores de código que
+encuentra quedan en el panel → Neumo → «Errores que se repiten».
+
 ## Pruebas A/B: el laboratorio
 
 Antes de empezar, cambiar o cerrar una prueba lee [`docs/laboratorio/README.md`](docs/laboratorio/README.md). Toda

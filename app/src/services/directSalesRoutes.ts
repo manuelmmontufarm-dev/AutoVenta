@@ -21,6 +21,9 @@ import { buildStoreLinksBlockOnce } from "./storeLinks.js";
 import { fraseDeAhorro } from "../domain/ahorro.js";
 import { PREGUNTA_DE_CIERRE } from "../domain/preguntaPendiente.js";
 import { ahorroVigente } from "./ahorroVigente.js";
+import { rellenar } from "../domain/neumo.js";
+import { textoDeNeumo } from "../domain/neumoPlan.js";
+import { anotarExposicion } from "./neumoPlan.js";
 import { brandProfilesForRender } from "./brandProfiles.js";
 import { getPiecesConfig } from "./settings.js";
 import { renderQuoteImage, renderVariasImage, toRenderLine } from "../render/quoteImage.js";
@@ -341,11 +344,17 @@ export async function tryDirectSalesRoute(
     // depende de que dé el día: ya está en el precio que la pieza imprime, así
     // que la frase dice lo que ES, no lo que ganaría. Ver `domain/ahorro.ts`.
     const ahorro = await ahorroVigente(ctx.conversation.id, ctx.conversation.current_cycle);
+    // Es la misma pregunta que `buildVisitPlanQuestion`, y por donde más pasa:
+    // si Neumo prueba otro motivo, tiene que probarlo también acá.
+    const motivo = hayQueElegirLocal && facts?.has_quote ? textoDeNeumo("motivo_dia") : null;
+    if (facts?.has_quote) await anotarExposicion("motivo_dia", ctx.conversation.id, ctx.customerPhone);
     reply = composeBlocks(
       // La confirmación y el mapa son el MISMO mensaje; la pregunta va sola en
       // el siguiente, que es lo que hace que la contesten.
       mapa ? `Perfecto, *${store}*.\n${mapa}` : `Perfecto, *${store}*.`,
-      ahorro
+      motivo !== null
+        ? `¿Qué día cree que puede pasar? ${rellenar(motivo, { ahorro: ahorro ? fraseDeAhorro(ahorro) : null })}`.trimEnd() + " 📅"
+        : ahorro
         ? `¿Qué día cree que puede pasar? Le aviso al asesor para que le tenga lista su cotización con ${fraseDeAhorro(ahorro)}. 📅`
         : "¿Qué día cree que puede pasar? Le aviso al asesor para que le atienda apenas llegue. 📅",
     );

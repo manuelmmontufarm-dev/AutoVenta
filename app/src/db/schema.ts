@@ -52,7 +52,8 @@ import { runRecordatorioDelDiaMigration } from "./migrations/044_recordatorio_de
 import { CASOS_SIN_ASESOR_MIGRATION_ID, runCasosSinAsesorMigration } from "./migrations/045_casos_sin_asesor.js";
 import { AVISO_ATENDIDO_MIGRATION_ID, runAvisoAtendidoMigration } from "./migrations/049_aviso_atendido.js";
 import { runReactivacionAutomaticaMigration } from "./migrations/051_reactivacion_automatica.js";
-import { REACTIVACION_GRUPO_DE_CONTROL_MIGRATION_ID, runReactivacionGrupoDeControlMigration } from "./migrations/052_reactivacion_grupo_de_control.js";
+import { runReactivacionGrupoDeControlMigration } from "./migrations/052_reactivacion_grupo_de_control.js";
+import { NEUMO_MIGRATION_ID, runNeumoMigration } from "./migrations/053_neumo.js";
 import { runAvisosASoporteMigration } from "./migrations/042_avisos_a_soporte.js";
 
 export const SCHEMA = /* sql */ `
@@ -479,8 +480,9 @@ async function aplicarEsquema(db: Sql): Promise<void> {
   await runCasosSinAsesorMigration(db);
   await runAvisoAtendidoMigration(db);
   await runReactivacionAutomaticaMigration(db);
-  // La 052 va última: es la que `ULTIMA_MIGRACION_REGISTRADA` mira.
   await runReactivacionGrupoDeControlMigration(db);
+  // La 053 va última: es la que `ULTIMA_MIGRACION_REGISTRADA` mira.
+  await runNeumoMigration(db);
   // 030 NO va acá: crea índices con CONCURRENTLY y corre después de abrir el
   // puerto (`crearIndicesEnSegundoPlano`), para que un deploy con la base
   // cargada no se quede sin contestar /health (26-oct, deploy FAILED).
@@ -491,7 +493,7 @@ async function aplicarEsquema(db: Sql): Promise<void> {
  * `schema_migrations`, todo lo de arriba ya se aplicó alguna vez. Al agregar una
  * migración nueva a la lista, actualizar esta constante.
  */
-const ULTIMA_MIGRACION_REGISTRADA = REACTIVACION_GRUPO_DE_CONTROL_MIGRATION_ID;
+const ULTIMA_MIGRACION_REGISTRADA = NEUMO_MIGRATION_ID;
 
 /**
  * Aplica el esquema (idempotente). Se llama al arrancar el bot.

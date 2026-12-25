@@ -29,6 +29,8 @@ export const TABLAS_CONFIG = [
   // Promociones que el negocio arma en el panel (24-nov-2026): cambian el
   // precio que cotiza el bot, así que el simulador las copia.
   "promociones",
+  // Lo que Neumo está probando (25-dic-2026): cambia los textos que manda el bot.
+  "neumo_pruebas",
 ];
 
 /** NO se copia: son clientes, conversaciones y su rastro. */
@@ -66,6 +68,7 @@ export const TABLAS_DATOS = [
   "follow_up_campaigns",
   "advisor_notifications",
   "recordatorios_visita",          // recordatorio de visita y «no llegó» enviados (19-nov-2026)
+  "neumo_exposiciones", "neumo_revisiones", "neumo_hallazgos", "neumo_diario", "neumo_gasto", // lo que Neumo leyó y midió (25-dic-2026)
   "reactivaciones_automaticas",   // a quién le escribió solo el bot para reactivarlo (checklist v3, 24-dic-2026)
   "sales_history",
   "facturas_importadas",

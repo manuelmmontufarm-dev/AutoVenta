@@ -4,7 +4,7 @@
  */
 import type { Server } from "node:http";
 import express from "express";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import postgres from "postgres";
 
 process.env.OPENAI_API_KEY ||= "test";
@@ -17,6 +17,13 @@ process.env.NEGOCIO = "depot";
 process.env.ADMIN_KEY = "clave-admin";
 process.env.LABORATORIO_KEY = "clave-lab";
 delete process.env.CONTIFICO_API_KEY;
+
+// Las pruebas de verdad se abren y se cierran; el mecanismo se prueba con una propia, siempre abierta.
+vi.mock("../src/laboratorio/pruebas.js", async (original) => {
+  const real = await original<typeof import("../src/laboratorio/pruebas.js")>();
+  const abierta = { ...real.PRUEBAS.find((p) => p.id === "2026-12-cierre-corto")!, estado: "corriendo" as const };
+  return { ...real, pruebaCorriendo: () => abierta };
+});
 
 const BASE = `autoventa_laboratorio_${process.pid}`;
 process.env.DATABASE_URL = `postgresql://manue@localhost/${BASE}`;

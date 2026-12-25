@@ -68,6 +68,7 @@ import { porQueNoPasaPorElLocal } from "../services/dondeEstaElCliente.js";
 import { dondeEstaElCliente } from "../domain/fueraDeCobertura.js";
 import { hayQueElegirLocal } from "../domain/storeSelection.js";
 import { varianteDelCierre } from "../domain/varianteAB.js";
+import { anotarExposicion } from "../services/neumoPlan.js";
 import { cierreSinVisita } from "../domain/compraADistancia.js";
 import {
   appendMessage,
@@ -177,6 +178,8 @@ export interface AgentContext {
   customerPhone: string;
   customerName?: string;
   currentUserText: string;
+  /** La ruta directa que llama a la herramienta manda su propio texto, no `mensaje_para_enviar`. */
+  descartaElTexto?: boolean;
   /**
    * El mensaje NUESTRO que el cliente citó con el reply de WhatsApp, ya
    * resuelto a texto. Null/ausente cuando no hubo reply: ahí se vuelve a la
@@ -4441,7 +4444,9 @@ export function buildTools(ctx: AgentContext) {
         ? avisoDeCantidad(items[0].cantidad)
         : null;
       const cierre = buildStoreChoiceBlocks();
-      const varianteDelMensaje = varianteDelCierre(ctx.customerPhone);
+      // Donde atiende Neumo, el cierre lo prueba él (docs/neumo/README.md): dos
+      // pruebas sobre el mismo mensaje no dejarían saber cuál de las dos sirvió.
+      const varianteDelMensaje = politica.neumo ? "A" : varianteDelCierre(ctx.customerPhone);
       // Con UN solo local no hay nada que elegir: es como si ya lo hubiera
       // elegido, y el cierre va directo al día con la cifra del descuento.
       const localDeLaVisita = localElegido ?? (hayQueElegirLocal ? null : business.stores[0]?.name ?? null);
@@ -4452,6 +4457,10 @@ export function buildTools(ctx: AgentContext) {
       const sinVisita = await porQueNoPasaPorElLocal(
         ctx.conversation.id, ctx.conversation.current_cycle, ctx.currentUserText,
       );
+      // Las rutas directas tiran este texto y arman el suyo: cuentan ellas, si de verdad preguntan.
+      if (!sinVisita && !descuentoAplicado && !ctx.descartaElTexto) {
+        await anotarExposicion(localDeLaVisita ? "motivo_dia" : "invitacion", ctx.conversation.id, ctx.customerPhone);
+      }
       // PRUEBA PAR / IMPAR del mensaje que acompaña la cotización (checklist v3,
       // R-24): pares = el de siempre (A), impares = el corto (B). Queda medible
       // en `metadata.variante` de la pieza de la cotización.
@@ -4815,6 +4824,9 @@ export function buildTools(ctx: AgentContext) {
           ? "*hoy*"
           : `el *${etiquetaVisita(saved.visit_date, null)}*`
         : visita ?? "el día que quedamos";
+      if (!visitaCerrada && elegido && conCotizacion && !descuentoVivo) {
+        await anotarExposicion("motivo_dia", ctx.conversation.id, ctx.customerPhone);
+      }
       const cierre = visitaCerrada
         ? `Le esperamos ${cuandoLeEsperamos} en *${elegido}*. 🏁`
         : buildVisitPlanQuestion({

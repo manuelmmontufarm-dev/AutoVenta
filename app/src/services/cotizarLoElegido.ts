@@ -20,6 +20,7 @@
  * pregunta que ella misma propone («¿Le cotizo la X en MEDIDA?») sale tal
  * cual; si no propone ninguna, sigue el agente, que sabe explicar el motivo.
  */
+import { anotarExposicion } from "./neumoPlan.js";
 import { sql } from "../db/client.js";
 import { buildTools, type AgentContext } from "../agent/tools.js";
 import { getAgentSalesFacts } from "../agent/agent.js";
@@ -278,6 +279,7 @@ export async function tryCotizarLoElegido(ctx: CotizarLoElegidoContext, texto: s
     // Elegir de la lámina ES la autorización (misma señal que el agente pone).
     aceptoCotizacion: true,
     recomendacionEntregada: true,
+    descartaElTexto: true,
   };
   const tools = buildTools(contextoDeHerramienta);
   const tool = tools.find((t) => t.function.name === "generar_cotizacion");
@@ -372,6 +374,7 @@ export async function tryCotizarLoElegido(ctx: CotizarLoElegidoContext, texto: s
     }
     console.log(`📷 Conv ${ctx.conversation.id}: foto de ${producto.code} → ${foto.estado}.`);
   }
+  if (mapas) await anotarExposicion("invitacion", ctx.conversation.id, ctx.customerPhone);
   return composeBlocks(
     confirmacion,
     lineaFoto,

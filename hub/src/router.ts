@@ -6,6 +6,7 @@ export type Route =
   | { vista: "para-cerrar" }
   | { vista: "reactivacion" }
   | { vista: "dashboard" }
+  | { vista: "neumo" }
   | { vista: "cotizador" }
   | { vista: "inventario" }
   | { vista: "promociones" }
@@ -24,6 +25,7 @@ function parse(): Route {
   if (seg === "pipeline") return { vista: "pipeline" };
   if (seg === "para-cerrar") return { vista: "para-cerrar" };
   if (seg === "reactivacion") return { vista: "reactivacion" };
+  if (seg === "neumo") return { vista: "neumo" };
   if (seg === "dashboard") return { vista: "dashboard" };
   if (seg === "cotizador") return { vista: "cotizador" };
   if (seg === "inventario") return { vista: "inventario" };

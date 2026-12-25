@@ -27,6 +27,8 @@ const INDICES: { nombre: string; definicion: string }[] = [
   // 24-dic-2026: la lista empezó a buscar el pedido de asesor de cada chat y
   // sin esto leía las 39.579 alertas de Depot una vez por chat: nadie entraba.
   { nombre: "bot_alerts_conversation_idx", definicion: "bot_alerts (conversation_id, cycle, type)" },
+  // 25-dic-2026: cuándo dio el día cada cliente, para medir las pruebas de Neumo.
+  { nombre: "funnel_events_visita_dada", definicion: "funnel_events (conversation_id, created_at) where type = 'visita_dada'" },
 ];
 
 export async function runIndicesInboxMigration(sql: Sql): Promise<void> {

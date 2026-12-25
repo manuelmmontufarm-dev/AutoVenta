@@ -72,7 +72,10 @@ export const PRUEBAS: Prueba[] = [
     chatsPorBrazo: 240,
     hasta: "2027-02-28",
     freno: "cierre_corto",
-    estado: "corriendo",
+    estado: "cerrada",
+    veredicto: "decidida_antes",
+    aprendizaje: "Pasó a Neumo el 25-dic, antes de juntar chats: no hay conclusión. La primera prueba de Neumo parte de la misma idea "
+      + "(quitar la invitación) y reparte por mitades al azar. Además arregla una fuga: tres caminos de cotización mandaban siempre el cierre de siempre.",
   },
 ];
 

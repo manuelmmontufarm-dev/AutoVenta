@@ -1,3 +1,4 @@
+import { politica } from "../negocio/politica.js";
 import { sql } from "../db/client.js";
 import { config } from "../config.js";
 import { cantidadValidaDeLaFicha } from "../domain/cantidadGrande.js";
@@ -742,6 +743,9 @@ export async function updateConversationFacts(
   if (facts.tireSize !== undefined && !tireSize) {
     console.warn(`📏 Conv ${conversationId}: medida «${facts.tireSize}» descartada, no es una medida legible.`);
   }
+  // Repetir o mover una visita que ya tenía no es darla: solo cuenta la primera.
+  const [yaVenia] = facts.visitDate && politica.neumo === true
+    ? await sql`select 1 from conversations where id = ${conversationId} and visit_date > now() - interval '12 hours'` : [];
   await sql`
     update conversations set
       tire_size = coalesce(${tireSize}, tire_size),
@@ -765,6 +769,12 @@ export async function updateConversationFacts(
       updated_at = now()
     where id = ${conversationId}
   `;
+  // `visit_date` dice para cuándo, no CUÁNDO lo dijo: sin este hecho no se puede
+  // saber si un cambio del bot trajo más visitas (docs/neumo/README.md).
+  if (facts.visitDate && politica.neumo === true && !yaVenia) {
+    await logFunnelEvent(conversationId, "visita_dada").catch((error) =>
+      console.warn(`⚠️ No se anotó la visita de la conv ${conversationId}:`, error instanceof Error ? error.message : error));
+  }
 }
 
 /**

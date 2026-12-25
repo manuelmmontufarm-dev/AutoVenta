@@ -19,6 +19,7 @@ export const POLITICA_DEPOT: PoliticaComercial = {
   // diga que NO». Lo del efectivo cambió el 8-dic-2026 (ver abajo).
   cuotasSinIntereses: "3 y 6 meses sin intereses",
   cotizacionConDescuento: true,
+  neumo: true,
   // «No gracias» se despide con el texto aprobado de siempre; ofrecer otra
   // opción como en Competimotor es decisión de Manuel. Ver politica.ts.
   noGraciasPideOtraOpcion: false,

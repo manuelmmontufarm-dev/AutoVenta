@@ -7,6 +7,8 @@ vi.mock("../src/services/settings.js", () => ({
   temporadaConfigEnMemoria: () => cfg,
 }));
 
+vi.mock("../src/services/neumoPlan.js", () => ({ planAlDia: async () => {} }));
+
 const { promocionVigente, segundaLlantaDe, fijarCompuertaDeTemporada } = await import("../src/domain/promocionDeTemporada.js");
 const { promoAbiertaPara, conElTelefonoDelTurno, comoVistaPrevia, instalarCompuertaDeTemporada } =
   await import("../src/services/temporadaDelTurno.js");
