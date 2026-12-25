@@ -6,6 +6,7 @@ import { MARCADOR_DE_ARCHIVO, marcadorDeAudio, marcadorDeFoto } from "./domain/m
 import { sembrar4x3DeAjustes, sembrarDescuentoDeSiempre, sembrarPromocionDeLaPolitica, sembrarPromocionDeTemporada } from "./services/promociones.js";
 import { business, config } from "./config.js";
 import { validarCanaryAlArrancar } from "./agent/canary.js";
+import { recuperarFrenoDelLaboratorio } from "./services/laboratorio.js";
 import { conElTelefonoDelTurno, instalarCompuertaDeTemporada } from "./services/temporadaDelTurno.js";
 import { mensajeDeTemporadaParaElSaludo } from "./services/hechosDeTemporada.js";
 import { anuncioDelSaludo } from "./domain/anuncioDelSaludo.js";
@@ -1518,6 +1519,7 @@ iniciarVigilanciaDelSaldo();
 
 const app = createServer();
 void validarCanaryAlArrancar();
+void recuperarFrenoDelLaboratorio();
 instalarCompuertaDeTemporada();
 app.listen(config.port, () => {
   console.log(`🚀 AutoVenta escuchando en :${config.port}`);

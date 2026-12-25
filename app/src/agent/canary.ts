@@ -90,6 +90,11 @@ async function avisarSiUnModeloFijoEsClaudeYNoResponde(claude?: ConModelos): Pro
  * modelo (y su esfuerzo) del VENDEDOR; el grupo de abajo y todo lo demás sigue.
  */
 let abApagado = false;
+/** Lo prende el freno del laboratorio (services/laboratorio.ts): el brazo nuevo cotizaba 3σ menos. */
+let abFrenado = false;
+export function ponerFrenoDelAB(frenado: boolean): void {
+  abFrenado = frenado;
+}
 
 async function validarABAlArrancar(cliente?: Pick<OpenAI, "models">, claude?: ConModelos): Promise<void> {
   const m = config.openai.abVendedorModel;
@@ -107,7 +112,7 @@ async function validarABAlArrancar(cliente?: Pick<OpenAI, "models">, claude?: Co
 
 /** ¿Este teléfono cae en el brazo nuevo del A/B del vendedor? */
 export function enGrupoAB(phone: string | null | undefined): boolean {
-  if (!config.openai.abVendedorModel || abApagado || config.openai.abVendedorDigits.size === 0) return false;
+  if (!config.openai.abVendedorModel || abApagado || abFrenado || config.openai.abVendedorDigits.size === 0) return false;
   const digitos = (phone ?? "").replace(/\D/g, "");
   if (!digitos) return false;
   return config.openai.abVendedorDigits.has(digitos.at(-1)!);
