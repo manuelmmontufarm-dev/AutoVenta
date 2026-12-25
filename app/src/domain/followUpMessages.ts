@@ -41,6 +41,8 @@ export interface FollowUpMessageContext {
    * relleno: escribirla convierte el recordatorio en una cita inventada.
    */
   visitTimeLabel?: string | null;
+  /** El local cierra el día de su visita (feriado cargado después de agendar). Lo decide quien llama, con el horario real. */
+  visitaEnDiaCerrado?: boolean;
   quoteNumber?: string | null;
   activeDiscountAmount?: number | null;
   activeDiscountCondition?: string | null;
@@ -486,6 +488,16 @@ function redactarSeguimiento(
     // siguiente; el mismo día, «le esperamos hoy».
     const yaPaso = visita ? yaPasoElDiaDeLaVisita(visita, now) : false;
     const esHoy = visita ? esElDiaDeLaVisita(visita, now) : false;
+
+    // Quedó para un día en que el local cierra: ni «le esperamos» ni «no
+    // alcanzó a pasar». Se le dice y se le pide otro día.
+    if (visita && context.visitaEnDiaCerrado) {
+      const cual = context.nearestStore ?? "el local";
+      const cuando = cuandoVisita(visita, null);
+      return yaPaso
+        ? `${prefix}📅 Le debo una disculpa: el ${cuando} ${cual} estuvo cerrado. ¿Qué día le queda mejor para su visita? 😊`
+        : `${prefix}📅 Le aviso que el ${cuando} ${cual} va a estar cerrado y no podremos recibirle. ¿Qué día le queda mejor para su visita? 😊`;
+    }
 
     // Día Y local ya confirmados, y el día todavía no llega: no queda NADA que
     // preguntar. Preguntarlo igual es lo que hace que el bot parezca no haber

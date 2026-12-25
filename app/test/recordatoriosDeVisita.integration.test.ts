@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import postgres from "postgres";
 
 /**
@@ -106,6 +106,44 @@ beforeEach(async () => {
   await sql`delete from recordatorios_visita`;
   await sql`delete from conversations`;
   await sql`update follow_up_templates set automatic_send = false`;
+});
+
+/**
+ * 24-dic-2026: Wilson y Manolo tenían visita el 24, Depot cargó después que
+ * cerraba, y les llegó «Ya tenemos listas sus llantas» y «hoy tiene su visita».
+ */
+describe("la visita cayó en un día que el negocio cerró en Ajustes", () => {
+  const MANANA_DE_LA_VISITA = new Date("2026-11-20T13:30:00.000Z");
+  const cerrar = async (fecha: string | null) => {
+    const { getStoreHours, saveStoreHours } = await import("../src/services/settings.js");
+    const hours = structuredClone(await getStoreHours());
+    for (const local of Object.values(hours)) local.excepciones = [];
+    // `saveStoreHours` poda las fechas ya pasadas: la excepción se pone sobre lo que quedó en memoria.
+    if (fecha) hours.cumbaya.excepciones = [{ fecha, motivo: "FERIADO", open: "08:30", close: "17:30", closed: true }];
+    await saveStoreHours(hours);
+    if (fecha) (await getStoreHours()).cumbaya.excepciones = hours.cumbaya.excepciones;
+  };
+  afterEach(async () => { await cerrar(null); });
+
+  it.each([
+    ["recordatorio", "recordatorio_visita_v1", VISPERA],
+    ["hoy", "recordatorio_visita_hoy_v1", MANANA_DE_LA_VISITA],
+    ["no_llego", "visita_no_llego_v1", DIA_DESPUES],
+  ] as const)("«%s» no sale", async (tipo, plantilla, ahora) => {
+    ultimaSync = ahora;
+    await prender(plantilla);
+    await conversacion();
+    await cerrar("2026-11-20");
+    expect(await barrerRecordatorios(tipo, ahora)).toEqual({ tipo, enviados: 0, omitidos: 1, fallos: 0 });
+    expect(plantillas).toHaveLength(0);
+  });
+
+  it("si el feriado es otro día, sale como siempre", async () => {
+    await prender("recordatorio_visita_v1");
+    await conversacion();
+    await cerrar("2026-11-23");
+    expect((await barrerRecordatorios("recordatorio", VISPERA))?.enviados).toBe(1);
+  });
 });
 
 describe("recordatorio de la víspera", () => {

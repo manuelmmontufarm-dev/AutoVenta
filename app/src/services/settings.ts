@@ -9,7 +9,7 @@ import { COLORES_INICIAL, coloresLimpios } from "../domain/coloresDePieza.js";
 import { z } from "zod";
 import { sql } from "../db/client.js";
 import { PIPELINE_STAGES, type Stage } from "../domain/pipeline.js";
-import { negocio } from "../negocio/index.js";
+import { localPorNombre, negocio } from "../negocio/index.js";
 import { MODOS_PROMOCION } from "../domain/promocion.js";
 
 export const AiConfigSchema = z.object({
@@ -221,6 +221,21 @@ export function diaDeLaSemanaEnQuito(fecha: Date): Dia {
 }
 
 /**
+ * EL HORARIO DE UN LOCAL EN UNA FECHA: el caso especial si lo hay, y si no el
+ * del día de la semana. Todo lo que pregunta «¿abre ese día?» pasa por acá.
+ *
+ * Depot cargó el 23-dic-2026 que cerraba del 24 al 27 y el bot siguió
+ * ofreciendo «Mañana» y «El viernes»: las cuatro funciones de abajo leían
+ * `dias` cada una por su cuenta y ninguna miraba `excepciones`; solo el texto
+ * del prompt las conocía.
+ */
+function tramoDeLaFecha(local: StoreHoursDeUnLocal, fecha: Date): { open: string; close: string; closed: boolean } | undefined {
+  // `excepciones` se puede omitir en el horario de un perfil (ver `negocio/perfil.ts`).
+  const especial = local.excepciones?.find((e) => e.fecha === hoyEnEcuador(fecha));
+  return especial ?? local.dias[diaDeLaSemanaEnQuito(fecha)];
+}
+
+/**
  * ¿Atiende ESE local ese día? Con `claveHorario` null vale cualquier local.
  * Es la pregunta de `agendar_visita` (Sprint Final, 26-oct): con domingo
  * cerrado el bot escribió «los domingos estamos cerrados» y, en el mismo
@@ -228,9 +243,25 @@ export function diaDeLaSemanaEnQuito(fecha: Date): Dia {
  * corrigió el Guardián; el dato quedó mal. La fecha se rechaza acá.
  */
 export function localAbre(hours: StoreHours, claveHorario: string | null, fecha: Date): boolean {
-  const dia = diaDeLaSemanaEnQuito(fecha);
   const locales = claveHorario && hours[claveHorario] ? [hours[claveHorario]] : Object.values(hours);
-  return locales.some((s) => !s.dias[dia]?.closed);
+  return locales.some((s) => !tramoDeLaFecha(s, fecha)?.closed);
+}
+
+/**
+ * El motivo del cierre especial de esa fecha («NAVIDAD»), "" si se cargó sin
+ * motivo, o null si ese día cierra por el horario de siempre (un domingo).
+ */
+export function motivoDelCierreEspecial(hours: StoreHours, claveHorario: string | null, fecha: Date): string | null {
+  const locales = claveHorario && hours[claveHorario] ? [hours[claveHorario]] : Object.values(hours);
+  const cierre = locales.flatMap((s) => s.excepciones ?? []).find((e) => e.closed && e.fecha === hoyEnEcuador(fecha));
+  return cierre ? cierre.motivo.trim() : null;
+}
+
+/** ¿La visita quedó en un día en que el local que eligió (o todos, si no eligió) cierra? */
+export function visitaEnDiaCerrado(hours: StoreHours, nombreLocal: string | null | undefined, visita: Date | null | undefined): boolean {
+  if (!visita) return false;
+  const clave = nombreLocal ? localPorNombre(negocio, nombreLocal)?.claveHorario ?? null : null;
+  return !localAbre(hours, clave, visita);
 }
 
 /**
@@ -241,14 +272,13 @@ export function localAbre(hours: StoreHours, claveHorario: string | null, fecha:
  * La hora se lee en Quito; vale si atiende cualquiera de los locales posibles.
  */
 export function localAtiendeALaHora(hours: StoreHours, claveHorario: string | null, fecha: Date): boolean {
-  const dia = diaDeLaSemanaEnQuito(fecha);
   const enQuito = new Date(fecha.getTime() - 5 * 3_600_000);
   const minuto = enQuito.getUTCHours() * 60 + enQuito.getUTCMinutes();
   const aMinutos = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
   const locales = claveHorario && hours[claveHorario] ? [hours[claveHorario]] : Object.values(hours);
   return locales.some((s) => {
-    const p = s.dias[dia];
-    return Boolean(p) && !p.closed && minuto >= aMinutos(p.open) && minuto < aMinutos(p.close);
+    const p = tramoDeLaFecha(s, fecha);
+    return p !== undefined && !p.closed && minuto >= aMinutos(p.open) && minuto < aMinutos(p.close);
   });
 }
 
@@ -257,9 +287,9 @@ export function esHoraExacta(etiqueta: string | null | undefined): boolean {
   return /^(?:a las \d|de \d|\d{1,2}(?::\d{2})?\s*[ap]m)/.test((etiqueta ?? "").trim());
 }
 
-/** El primer día (desde mañana, hasta 7) en que ese local atiende; null si ninguno. */
+/** El primer día (desde mañana, hasta 21: un cierre por vacaciones pasa de la semana) en que ese local atiende; null si ninguno. */
 export function siguienteDiaAbierto(hours: StoreHours, claveHorario: string | null, desde: Date): Date | null {
-  for (let i = 1; i <= 7; i += 1) {
+  for (let i = 1; i <= 21; i += 1) {
     const fecha = new Date(desde.getTime() + i * 86_400_000);
     if (localAbre(hours, claveHorario, fecha)) return fecha;
   }
@@ -267,14 +297,7 @@ export function siguienteDiaAbierto(hours: StoreHours, claveHorario: string | nu
 }
 
 export function algunLocalAbre(hours: StoreHours, fecha: Date): boolean {
-  // El día se lee en la zona del negocio, no en UTC: a las 22:00 de Quito ya es
-  // el día siguiente en UTC, y el botón habría ofrecido el día equivocado.
-  const abreviatura = new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    timeZone: "America/Guayaquil",
-  }).format(fecha);
-  const dia = DIA_DE_INTL[abreviatura];
-  return Object.values(hours).some((s) => !s.dias[dia].closed);
+  return localAbre(hours, null, fecha);
 }
 
 /**
